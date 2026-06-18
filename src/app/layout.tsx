@@ -1,37 +1,40 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
-  title: "Z.ai Code Scaffold - AI-Powered Development",
-  description: "Modern Next.js scaffold optimized for AI-powered development with Z.ai. Built with TypeScript, Tailwind CSS, and shadcn/ui.",
-  keywords: ["Z.ai", "Next.js", "TypeScript", "Tailwind CSS", "shadcn/ui", "AI development", "React"],
-  authors: [{ name: "Z.ai Team" }],
+  title: "ElectroSim — Publication-Ready Electrochemistry. Zero Coding Required.",
+  description:
+    "Open-source electrochemical simulation and analysis platform. Simulate cyclic voltammetry with non-uniform grid solvers, run FOWA self-consistency checks, and benchmark catalysts — all in a light, fast interface.",
+  keywords: [
+    "ElectroSim",
+    "electrochemistry",
+    "cyclic voltammetry",
+    "CV simulation",
+    "FIRM solver",
+    "FOWA",
+    "Randles-Sevcik",
+    "catalyst benchmarking",
+    "Tafel slope",
+    "kinetic parameters",
+    "open source science",
+  ],
+  authors: [{ name: "ElectroSim" }],
   icons: {
-    icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
+    icon: "/logo.svg",
   },
   openGraph: {
-    title: "Z.ai Code Scaffold",
-    description: "AI-powered development with modern React stack",
-    url: "https://chat.z.ai",
-    siteName: "Z.ai",
+    title: "ElectroSim — Publication-Ready Electrochemistry",
+    description:
+      "Simulate cyclic voltammetry with non-uniform grid solvers. FOWA validation, kinetic extraction, and benchmark analytics.",
+    siteName: "ElectroSim",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Z.ai Code Scaffold",
-    description: "AI-powered development with modern React stack",
+    title: "ElectroSim — Publication-Ready Electrochemistry",
+    description:
+      "Simulate cyclic voltammetry with non-uniform grid solvers. Zero coding required.",
   },
 };
 
@@ -42,9 +45,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
-      >
+      <body className="antialiased bg-background text-foreground font-sans">
         {children}
         <Toaster />
       </body>

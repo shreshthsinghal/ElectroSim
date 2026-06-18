@@ -1,0 +1,9 @@
+{
+  "name": "electrosim-python-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ElectroSim FastAPI backend (uvicorn) — solvers + FOWA + extract endpoints",
+  "scripts": {
+    "dev": "cd /home/z/my-project && exec /home/z/.venv/bin/uvicorn python_api.main:app --host 0.0.0.0 --port 8000 --reload"
+  }
+}
