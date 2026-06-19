@@ -16,6 +16,7 @@ import {
   FlaskConical,
   Lock,
   HelpCircle,
+  Download,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -78,10 +79,41 @@ export function SimulationStudio() {
             Run EC′ cyclic voltammetry simulations. The validator auto-switches between Randles-Ševčík (reversible) and FOWA self-consistency (catalytic).
           </p>
         </div>
-        <button onClick={run} disabled={simLoading} className="btn-shimmer btn-neon group relative inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#22D3EE] to-[#06B6D4] px-5 py-2.5 text-[14px] font-semibold text-[#05070D] hover:from-[#67E8F9] hover:to-[#22D3EE] transition-all overflow-hidden disabled:opacity-60 disabled:hover:translate-y-0">
-          {simLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4 fill-[#05070D]" />}
-          {simLoading ? "Simulating…" : "Run Simulation"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={run} disabled={simLoading} className="btn-shimmer btn-neon group relative inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#22D3EE] to-[#06B6D4] px-5 py-2.5 text-[14px] font-semibold text-[#05070D] hover:from-[#67E8F9] hover:to-[#22D3EE] transition-all overflow-hidden disabled:opacity-60 disabled:hover:translate-y-0">
+            {simLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4 fill-[#05070D]" />}
+            {simLoading ? "Simulating…" : "Run Simulation"}
+          </button>
+          {simResult && (
+            <button
+              onClick={() => {
+                const svg = document.querySelector(".recharts-surface") as SVGElement;
+                if (!svg) return;
+                const svgData = new XMLSerializer().serializeToString(svg);
+                const canvas = document.createElement("canvas");
+                const rect = svg.getBoundingClientRect();
+                canvas.width = rect.width * 2;
+                canvas.height = rect.height * 2;
+                const ctx = canvas.getContext("2d");
+                if (!ctx) return;
+                ctx.fillStyle = "#0A0E1A";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                const img = new Image();
+                img.onload = () => {
+                  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                  const a = document.createElement("a");
+                  a.href = canvas.toDataURL("image/png");
+                  a.download = `electrosim_cv_kcat${simResult.kineticParams.kcat}_${simResult.performance.solver}.png`;
+                  a.click();
+                };
+                img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#1F2937] bg-[#0F1421] px-4 py-2.5 text-[13px] font-semibold text-[#94A3B8] hover:text-[#F0F6FC] hover:border-[#22D3EE]/40 transition-all"
+            >
+              <Download className="h-4 w-4" /> Export PNG
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -101,7 +133,7 @@ export function SimulationStudio() {
                 <input type="range" min={0.1} max={0.9} step={0.05} value={simRequest.alpha} onChange={() => {}} disabled className="w-full h-2 rounded-full appearance-none cursor-not-allowed bg-[#1F2937] opacity-60" />
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none"><span className="text-[9px] font-semibold uppercase tracking-wider text-[#64748B] bg-[#0A0E1A]/80 px-1.5 py-0.5 rounded">disabled</span></div>
               </div>
-              <p className="mt-1.5 text-[10.5px] leading-relaxed text-[#64748B] flex items-start gap-1"><Info className="h-3 w-3 mt-0.5 shrink-0" />Assumes reversible (Nernstian) electron transfer — k⁰ → ∞. Quasi-reversible kinetics coming in a future release.</p>
+              <p className="mt-1.5 text-[10.5px] leading-relaxed text-[#64748B] flex items-start gap-1"><Info className="h-3 w-3 mt-0.5 shrink-0" />Assumes reversible (Nernstian) electron transfer.<br />Quasi-reversible kinetics coming in v0.2.</p>
             </div>
           </Panel>
 
@@ -178,7 +210,7 @@ export function SimulationStudio() {
               <dl className="space-y-2">
                 <ParamRow label="k_cat" value={`${simResult.kineticParams.kcat} s⁻¹`} />
                 <ParamRow label="α" value={simResult.kineticParams.alpha.toFixed(2)} muted />
-                <ParamRow label="k₀ (not yet used)" value={`${simResult.kineticParams.k0}`} muted />
+                <ParamRow label="k₀ (not yet active)" value={`${simResult.kineticParams.k0}`} muted />
                 <ParamRow label="D" value={`${simResult.kineticParams.D.toExponential(2)} cm²/s`} />
               </dl>
             </Panel>
@@ -207,7 +239,7 @@ function PeakAnalysisBlock({ result, isFowa }: { result: SimulationResponse; isF
       <div className="space-y-2.5">
         <div className="rounded-lg bg-[#FBBF24]/8 border border-[#FBBF24]/25 px-3 py-2 flex items-start gap-2">
           <AlertTriangle className="h-3.5 w-3.5 text-[#FBBF24] shrink-0 mt-0.5" />
-          <p className="text-[10.5px] leading-relaxed text-[#FBBF24]">No return peak — fully catalytic regime. The forward wave plateaus before the scan reverses, so E_pa/ΔEp are boundary artifacts.</p>
+          <p className="text-[10.5px] leading-relaxed text-[#FBBF24]">No return peak — fully catalytic plateau regime (λ &gt; 0.5). The forward wave plateaus before the scan reverses, so E_pa/ΔEp are boundary artifacts.</p>
         </div>
         <ParamRow label="Plateau current (I_pc)" value={`${p.ipc} µA`} color="#FBBF24" />
         <ParamRow label="E_pc" value="N/A — plateau" muted />
@@ -237,7 +269,8 @@ function PeakAnalysisBlock({ result, isFowa }: { result: SimulationResponse; isF
 function ValidationBlock({ validation }: { validation: Validation }) {
   if (validation.mode === "fowa") {
     const dev = validation.deviation;
-    const devColor = dev == null ? "#64748B" : dev < 10 ? "#00FF94" : dev < 25 ? "#FBBF24" : "#FF3366";
+    // Traffic light: green <10%, amber 10-30%, red >30%
+    const devColor = dev == null ? "#64748B" : dev < 10 ? "#00FF94" : dev < 30 ? "#FBBF24" : "#FF3366";
     return (
       <div className="space-y-3">
         <div className="rounded-lg bg-[#A78BFA]/8 border border-[#A78BFA]/25 px-3 py-2 glow-ai">
@@ -254,11 +287,18 @@ function ValidationBlock({ validation }: { validation: Validation }) {
           </div>
         </div>
         <ParamRow label="ψ_cat (plateau)" value={validation.psi_cat != null ? validation.psi_cat.toFixed(4) : "—"} />
-        <ParamRow label="Deviation" value={dev != null ? `${dev.toFixed(2)}%` : "—"} color={devColor} />
+        <div className="flex items-center justify-between gap-2">
+          <dt className="text-[12px] text-[#94A3B8]">Deviation</dt>
+          <dd className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: devColor, boxShadow: `0 0 8px ${devColor}` }} />
+            <span className="readout text-[12.5px] font-semibold tabular-nums" style={{ color: devColor }}>{dev != null ? `${dev.toFixed(2)}%` : "—"}</span>
+          </dd>
+        </div>
       </div>
     );
   }
   const dev = validation.deviation;
+  // Traffic light: green <10%, amber 10-30%, red >30%
   const devColor = dev < 10 ? "#00FF94" : dev < 30 ? "#FBBF24" : "#FF3366";
   return (
     <div className="space-y-3">
@@ -272,8 +312,14 @@ function ValidationBlock({ validation }: { validation: Validation }) {
           <div className="mt-1 readout text-[15px] font-semibold text-[#00FF94] tabular-nums">{validation.measured_ipa.toFixed(2)} µA</div>
         </div>
       </div>
-      <ParamRow label="Deviation" value={`${dev.toFixed(2)}%`} color={devColor} />
-      <p className="text-[10px] leading-relaxed text-[#64748B] pt-1">Randles-Ševčík predicted vs measured anodic peak current. Small deviation (under 10%) indicates a near-reversible system.</p>
+      <div className="flex items-center justify-between gap-2">
+        <dt className="text-[12px] text-[#94A3B8]">Deviation</dt>
+        <dd className="flex items-center gap-2">
+          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: devColor, boxShadow: `0 0 8px ${devColor}` }} />
+          <span className="readout text-[12.5px] font-semibold tabular-nums" style={{ color: devColor }}>{dev.toFixed(2)}%</span>
+        </dd>
+      </div>
+      <p className="text-[10px] leading-relaxed text-[#64748B] pt-1">Randles-Ševčík predicted vs measured peak current. Green &lt;10%, amber 10–30%, red &gt;30%.</p>
     </div>
   );
 }

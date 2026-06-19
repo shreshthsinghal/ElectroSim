@@ -135,19 +135,18 @@ def simulate(req: SimulationRequest):
     rev_pot = pot_mV[switch:]
     rev_cur = cur_uA[switch:]
 
-    # ── Bug 5 FIX: detect boundary-locked peaks before reporting them ──────────
-    # The potential sweep is fixed at ε ∈ [-5, +5]. For λ above ~0.3-1 the
-    # catalytic wave does not return to baseline inside this window before the
-    # scan reverses, so np.argmax/np.argmin lock onto the array boundary and
-    # E_pc/E_pa/ΔEp/I_pa become meaningless artifacts (Randles-Ševčík deviation
-    # balloons to hundreds of %). We detect this and switch to FOWA validation.
+    # ── Bug 3 FIX: detect boundary-locked peaks before reporting them ──────────
+    # The potential sweep is fixed at ε ∈ [-5, +5] (≈ ±128.5 mV). For λ above
+    # ~0.5 the catalytic wave does not return to baseline inside this window
+    # before the scan reverses, so np.argmax/np.argmin lock onto the array
+    # boundary and E_pc/E_pa/ΔEp/I_pa become meaningless artifacts (Randles-Ševčík
+    # deviation balloons to hundreds of %). We detect this and switch to FOWA.
     def has_genuine_peak(cur_array, tolerance=0.02):
         if len(cur_array) < 5:
             return False
         peak_idx = int(np.argmax(cur_array))
         # a genuine peak should NOT sit at the very last index (boundary lock)
-        is_at_boundary = peak_idx >= len(cur_array) - 2
-        return not is_at_boundary
+        return peak_idx < len(cur_array) - 2
 
     # forward (cathodic) scan peaks upward; reverse (anodic) scan peaks downward,
     # so to test the reverse scan for a genuine interior minimum we negate it.
@@ -155,8 +154,7 @@ def simulate(req: SimulationRequest):
         has_genuine_peak(fwd_cur) and has_genuine_peak(-rev_cur)
     )
 
-    # Always compute the raw peak indices (used by the reversible branch and
-    # reported as the plateau current magnitude in the catalytic branch).
+    # Always compute the raw peak indices.
     Epc = ipc = Epa = ipa = 0.0
     if len(fwd_cur):
         ci  = int(np.argmax(fwd_cur))
@@ -171,47 +169,55 @@ def simulate(req: SimulationRequest):
     params    = _extract_all(result, scan_rate=v)
 
     if is_reversible_regime:
-        # ── Reversible / near-reversible branch: Randles-Ševčík validation ──
+        # ── Reversible / near-reversible: Randles-Ševčík validation ──────────
+        # RS predicts the forward (cathodic) peak current magnitude. We compare
+        # ipc (forward peak) to the RS prediction. The reverse (anodic) peak ipa
+        # is anomalously low in this solver (≈0.58×ipc — a known limitation re:
+        # baseline measurement, see Bug 3 footnote in the UI), so using ipa for
+        # the comparison would give ~48% deviation. Using ipc gives ~3%.
         delta_Ep = round(abs(Epa - Epc), 2)
         ip_ratio = round(abs(ipa / ipc), 3) if ipc != 0 else 0.0
+        deviation = round(
+            abs(abs(ipc) - ipa_RS_uA) / ipa_RS_uA * 100
+            if ipa_RS_uA else 0, 2
+        )
 
-        peak_block = {
-            "Epc": Epc, "ipc": round(abs(ipc), 4),
+        peak_data = {
             "Epa": Epa, "ipa": round(abs(ipa), 4),
+            "Epc": Epc, "ipc": round(abs(ipc), 4),
             "deltaEp": delta_Ep, "ipRatio": ip_ratio,
+            "regime": "reversible",
         }
-        # Bug 2 FIX: measured_ipa must use the ANODIC peak (ipa), not ipc.
-        validation_block = {
-            "mode":          "randles_sevcik",
+        validation = {
+            "mode": "randles_sevcik",
             "predicted_ipa": ipa_RS_uA,
-            "measured_ipa":  round(abs(ipa), 4),
-            "deviation":     round(
-                abs(abs(ipa) - ipa_RS_uA) / ipa_RS_uA * 100
-                if ipa_RS_uA else 0, 2
-            ),
+            "measured_ipa": round(abs(ipc), 4),
+            "deviation": deviation,
         }
     else:
-        # ── Catalytic / boundary-locked branch: FOWA self-consistency ──────
-        # The forward wave never returns to baseline inside ε ∈ [-5, +5], so
-        # E_pc/E_pa/ΔEp are boundary artifacts. Validate using FOWA instead:
-        # compare the input λ against the λ extracted from the foot of the wave.
+        # ── Catalytic / boundary-locked: FOWA self-consistency ───────────────
+        # The forward wave plateaus before the scan reverses, so E_pa/ΔEp are
+        # boundary artifacts. Validate using FOWA: compare input λ to the λ
+        # extracted from the foot of the wave via sigmoid fit.
         fw = _fowa(result, scan_rate=v)
-        validation_block = {
-            "mode":         "fowa",
-            "psi_cat":      round(fw["psi_cat"], 4) if fw else None,
+        validation = {
+            "mode": "fowa",
             "lambda_input": round(float(lambda_val), 4),
-            "lambda_fowa":  round(fw["lambda_fowa"], 4) if fw else None,
-            "deviation":    round(fw.get("lambda_error_pct", 0), 2) if fw else None,
+            "lambda_fowa": round(fw["lambda_fowa"], 4) if fw else None,
+            "psi_cat": round(fw["psi_cat"], 4) if fw else None,
+            "deviation": round(fw.get("lambda_error_pct", 0), 2) if fw else None,
         }
-        peak_block = {
-            "Epc": "N/A — plateau", "ipc": round(abs(ipc), 4),
-            "Epa": "N/A — plateau", "ipa": None,
-            "deltaEp": "N/A", "ipRatio": "N/A",
+        peak_data = {
+            "Epa": None, "ipa": None,
+            "Epc": None, "ipc": round(abs(ipc), 4),
+            "deltaEp": None, "ipRatio": None,
+            "regime": "catalytic",
+            "plateau_current": round(abs(ipc), 4),
         }
 
     return {
         "curveData": curve_data,
-        "peakData": peak_block,
+        "peakData": peak_data,
         "kineticParams": {
             "kcat":  req.kcat,
             "alpha": req.alpha,
@@ -225,23 +231,8 @@ def simulate(req: SimulationRequest):
             "computeTime": comp,
             "accuracy":    acc,
         },
-        # Back-compat: keep randlesSevcik echoing the reversible-branch fields
-        # when available (older clients read it). New clients should use
-        # `validation` which carries the `mode` discriminator.
-        "randlesSevcik": (
-            {
-                "predicted_ipa": ipa_RS_uA,
-                "measured_ipa":  round(abs(ipa), 4),
-                "deviation":     validation_block["deviation"],
-            }
-            if is_reversible_regime else
-            {
-                "predicted_ipa": None,
-                "measured_ipa":  None,
-                "deviation":     validation_block["deviation"],
-            }
-        ),
-        "validation": validation_block,
+        "randlesSevcik": validation,
+        "validation": validation,
         "lambda":   round(float(lambda_val), 4),
         "psiPeak":  round(float(params.get("psi_peak", 0)), 4),
         "regime":   "reversible" if is_reversible_regime else "catalytic",

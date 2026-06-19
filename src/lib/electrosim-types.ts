@@ -14,12 +14,14 @@ export interface CurvePoint {
 }
 
 export interface PeakData {
-  Epc: number | string;
+  Epc: number | string | null;
   ipc: number;
-  Epa: number | string;
+  Epa: number | string | null;
   ipa: number | null;
-  deltaEp: number | string;
-  ipRatio: number | string;
+  deltaEp: number | string | null;
+  ipRatio: number | string | null;
+  regime?: "reversible" | "catalytic";
+  plateau_current?: number;
 }
 
 export interface KineticParams {
@@ -61,11 +63,7 @@ export interface SimulationResponse {
   peakData: PeakData;
   kineticParams: KineticParams;
   performance: Performance;
-  randlesSevcik: {
-    predicted_ipa: number | null;
-    measured_ipa: number | null;
-    deviation: number | null;
-  };
+  randlesSevcik: Validation;
   validation: Validation;
   lambda: number;
   psiPeak: number;
