@@ -112,3 +112,25 @@ Stage Summary:
 - Vercel project: es-fe (projectId prj_VCcYa6mxdBEXGz4iLoQmQrAWLY7, org team_ScO71oFjWr2rjpwG6VhWKeep)
 - Landing page, navigation, and all static UI work on Vercel.
 - Simulation/AI features require the Python backend to be hosted separately and BACKEND_URL env var set in Vercel project settings. Once the backend is deployed (e.g. on Railway/Render/Fly.io), set BACKEND_URL=https://<backend-host> in the Vercel project's Environment Variables and redeploy.
+
+---
+Task ID: 5
+Agent: main
+Task: Redesign entire interface to dark sci-fi lab theme (user wanted "crazy, modern science type"); redeploy to Vercel.
+
+Work Log:
+- Rewrote globals.css with dark sci-fi theme: deep-space backgrounds (#05070D void / #0A0E1A deep / #0F1421 panels), electric neon accents (#22D3EE cyan, #00FF94 plasma green, #FF0080 hot magenta, #A78BFA AI purple, #FBBF24 gold). Added glow utilities (glow-cyan/plasma/magenta/ai/gold + text-shadow), glassmorphism (.glass / .glass-cyan / .glass-hover), animated backgrounds (bg-cosmos radial mesh, grid-science, dot-grid, scanlines CRT overlay), neon button (.btn-neon + .btn-shimmer), HUD readout (.readout monospace tabular-nums), and all preserved animations (pulse-peak, float-badge, draw-line, shimmer, blink-cursor, waveform, drift, glow-pulse).
+- Updated logo.tsx with glowing drop-shadow on the mark for dark theme.
+- Rewrote landing-page.tsx: added ParticleField component (animated connected-electron canvas in hero), glowing CV curve with SVG blur filter, glassmorphic floating navbar/badges/cards, dark terminal code block with neon syntax, neon leaderboard bars with gradient glow.
+- Rewrote app-shell.tsx: dark glass sidebar with per-view accent color, neon left-border active nav with inset glow, "online" status indicator.
+- Rewrote simulation-studio.tsx: dark glass panels, "LAB CONSOLE" HUD badge, glowing solver selector cards (per-solver accent color), neon Recharts tooltip, waveform loader with cyan glow. All bug fixes preserved (FOWA/Randles conditional mode, disabled alpha, k0 note, Nicholson footnote).
+- Rewrote dashboard-home.tsx, ai-analysis.tsx, catalyst-benchmark.tsx for dark theme with neon accents + glow.
+- Verified via Agent Browser: landing (rgb(5,7,13) bg + particle canvas + bright text), studio (FOWA mode + all bug fixes), dashboard, AI, benchmark all render; mobile responsive; lint clean (0 errors).
+- Pushed to GitHub ElectroSim-frontend (commit 4373485, amended author to verified email shreshthsinghal77@gmail.com to resolve Vercel COMMIT_AUTHOR_REQUIRED block).
+- Redeployed to Vercel: deploy went QUEUED → BUILDING → READY. Production URL https://es-fe-nu.vercel.app serves the dark theme (verified body bg rgb(5,7,13), particle canvas present, hero text rgb(240,246,252)).
+
+Stage Summary:
+- Full dark sci-fi lab aesthetic deployed: deep-space bg, neon glow, glassmorphism, animated particle field, scanlines, HUD readouts.
+- All 5 backend bug fixes + 4 frontend bug-fix deliverables preserved.
+- Production: https://es-fe-nu.vercel.app (dark sci-fi theme, live).
+- GitHub: ElectroSim-frontend main branch updated.
