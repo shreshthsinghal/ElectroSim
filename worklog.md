@@ -191,3 +191,31 @@ Stage Summary:
 - Landing page fully redesigned per spec: teal #00F5C4 scientific-instrument aesthetic with 10 sections.
 - All animations working (CV draw-on, counters, bars, copy btn, drag-drop, table toggle).
 - Production live at https://es-fe-nu.vercel.app. GitHub updated.
+
+---
+Task ID: 8
+Agent: main
+Task: Redesign landing page to light Apple-pristine theme with hyper-interactive animations (per Claude spec).
+
+Work Log:
+- Added light-theme utilities to globals.css: text-gradient-flow (animated 300% background-position loop, cyan→blue→emerald), glass-light (frosted glass on white, backdrop-blur 16px), mesh-gradient (3 radial gradients, 18s shift animation), animate-float-window (6s translateY + rotate), dotted-grid (with hover color shift), magnetic-btn, tilt-card, shadow-blue-glow, gradient-line-vertical, ease-snap (cubic-bezier(0.25,1,0.5,1)).
+- Rewrote landing-page.tsx with 5 hyper-interactive sections:
+  1. Hero: massive headline with animated flowing gradient on "Electrochemistry" (background-position 300% loop, 6s). Floating glassmorphic UI window (6s float animation). SVG cyclic voltammetry graph draws itself via stroke-dashoffset (2000→0, 1.8s cubic-bezier). Peak markers fade in after draw. 4-cell metrics strip with pulsing TOF dot.
+  2. Features "Engine Room": 3 glassmorphic cards (backdrop-blur 16px, white border) on CSS-animated mesh gradient background. 3D tilt hover effect via useTilt hook — cards rotateX/rotateY following mouse coordinates (±8deg, perspective 1000px). Inner content translateZ(40px) for parallax depth.
+  3. Workflow: vertical timeline. Gradient line (cyan→blue→emerald) draws itself down as user scrolls via framer-motion useScroll + useSpring + useTransform. Step cards fade+slide up only when in view (whileInView, amount 0.4).
+  4. Leaderboard: data-table-that-doesn't-look-like-a-table. Overpotential + TOF bars animate from width 0 to values on mount (1s cubic-bezier, staggered 0.1s). Hover state: scale row 1.02x, soft blue drop shadow (shadow-blue-glow), dim surrounding rows to 40% opacity.
+  5. Magnetic CTA: massive footer with dotted grid background (dots shift from slate to blue on hover). Launch App button is magnetic via useMagnetic hook — JS calculates mouse distance and pulls button towards cursor within 140px threshold (0.5 strength, 0.3s cubic-bezier transition).
+- Fixed 2 production build errors:
+  * Rules of Hooks: hoisted useTransform out of JSX style prop → top-level lineHeightPct const.
+  * Name collision: renamed function Workflow → WorkflowSection (clashed with lucide-react Workflow icon import → "name defined multiple times").
+- Added useEffect to force document + body bg to white while landing mounts (global theme is dark for app shell; prevents dark overscroll).
+- Verified locally: next build passes (EXIT 0, all routes compiled). Lint clean.
+- Agent Browser verified all animations: CV draws on (strokeDashoffset 0), gradient text flows, window floats, 3D tilt responds to mouse, timeline line grows with scroll, bars animate (98.7%/100%/51.85%/77.44%/100%/52.78%/62.96%), magnetic button pulls towards cursor (matrix transform).
+- Pushed to GitHub ElectroSim-frontend (commits f412481, 6d11da1, 85200eb, 8dbe748). Vercel auto-deployed: final state READY.
+- Production verified: https://es-fe-nu.vercel.app — HTTP 200, document bg rgb(255,255,255), all sections render, all animations work.
+
+Stage Summary:
+- Landing page fully redesigned to light Apple-pristine theme: off-white bg, deep slate text, fluid cyan→blue→emerald gradients, Space Grotesk headers.
+- All 5 hyper-interactive sections implemented with complex JS animation logic (not static CSS): animated gradient text, floating glass window, self-drawing CV, 3D tilt cards, scroll-drawn timeline, animated bars, magnetic button.
+- All custom cubic-bezier(0.25,1,0.5,1) easing.
+- Production live at https://es-fe-nu.vercel.app. GitHub updated. The dark app shell (studio/dashboard/ai/benchmark) is preserved as the "instrument console" — light marketing → dark lab transition.

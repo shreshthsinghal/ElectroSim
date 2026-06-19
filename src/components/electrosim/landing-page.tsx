@@ -1,52 +1,37 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
-import { motion, AnimatePresence, useInView } from "framer-motion";
+import { useEffect, useState, useRef, useCallback, type RefObject } from "react";
+import { motion, AnimatePresence, useScroll, useTransform, useSpring } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
-  Sparkles,
-  Star,
   Github,
-  Twitter,
-  MessageCircle,
+  Star,
   Grid3x3,
   Workflow,
   TerminalSquare,
   Trophy,
-  TrendingDown,
-  TrendingUp,
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
   UploadCloud,
-  CloudUpload,
-  Download,
   Activity,
+  Download,
   Copy,
   Check,
   Menu,
   X,
+  TrendingUp,
+  TrendingDown,
+  Zap,
 } from "lucide-react";
 import { useElectrosimStore } from "@/lib/store";
 import { Logo } from "./logo";
 import { cn } from "@/lib/utils";
 
-const ease = [0.22, 1, 0.36, 1] as const;
+const EASE = [0.25, 1, 0.5, 1] as const;
 
 /* ════════════════════════════════════════════════════════════════════════════
- * HOOKS — scroll reveal + counter animation
+ * HOOKS
  * ════════════════════════════════════════════════════════════════════════════ */
-function useInViewRef<T extends HTMLElement>(threshold = 0.1) {
-  const ref = useRef<T>(null);
-  const inView = useInView(ref, { amount: threshold, once: true });
-  return { ref, inView };
-}
-
-// Mount-triggered "active" flag — animates shortly after mount regardless of
-// scroll position. More reliable than IntersectionObserver across browsers
-// (including headless). Real users still see the animation on page load.
-function useActiveAfter(delay = 600) {
+function useActiveAfter(delay = 400) {
   const [active, setActive] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setActive(true), delay);
@@ -55,73 +40,127 @@ function useActiveAfter(delay = 600) {
   return active;
 }
 
-function useCounter(target: number, active: boolean, duration = 1500, isK = false) {
-  const [val, setVal] = useState(0);
-  useEffect(() => {
-    if (!active) return;
-    let raf = 0;
-    const start = performance.now();
-    const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
-    const step = (now: number) => {
-      const p = Math.min((now - start) / duration, 1);
-      const v = Math.floor(easeOut(p) * target);
-      setVal(isK ? Math.floor(v / 100) / 10 : v);
-      if (p < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [target, active, duration, isK]);
-  return val;
+// 3D tilt hook — tracks mouse over the element and returns rotateX/rotateY
+function useTilt<T extends HTMLElement>(): {
+  ref: RefObject<T>;
+  style: React.CSSProperties;
+  onMouseMove: (e: React.MouseEvent) => void;
+  onMouseLeave: () => void;
+} {
+  const ref = useRef<T>(null);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const onMouseMove = useCallback((e: React.MouseEvent) => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width;  // 0..1
+    const py = (e.clientY - r.top) / r.height;  // 0..1
+    // max tilt ±8deg
+    const ry = (px - 0.5) * 16;
+    const rx = -(py - 0.5) * 16;
+    setTilt({ rx, ry });
+  }, []);
+  const onMouseLeave = useCallback(() => setTilt({ rx: 0, ry: 0 }), []);
+  return {
+    ref,
+    style: {
+      transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+    },
+    onMouseMove,
+    onMouseLeave,
+  };
+}
+
+// Magnetic button hook — pulls the button towards the cursor within a threshold
+function useMagnetic<T extends HTMLElement>(strength = 0.4, threshold = 120): {
+  ref: RefObject<T>;
+  onMouseMove: (e: React.MouseEvent) => void;
+  onMouseLeave: () => void;
+  style: React.CSSProperties;
+} {
+  const ref = useRef<T>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const onMouseMove = useCallback(
+    (e: React.MouseEvent) => {
+      const el = ref.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const dx = e.clientX - cx;
+      const dy = e.clientY - cy;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < threshold) {
+        setOffset({ x: dx * strength, y: dy * strength });
+      } else {
+        setOffset({ x: 0, y: 0 });
+      }
+    },
+    [strength, threshold]
+  );
+  const onMouseLeave = useCallback(() => setOffset({ x: 0, y: 0 }), []);
+  return {
+    ref,
+    onMouseMove,
+    onMouseLeave,
+    style: { transform: `translate(${offset.x}px, ${offset.y}px)` },
+  };
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * NAV — sticky glassmorphic
+ * NAV — bright, airy, glassmorphic
  * ════════════════════════════════════════════════════════════════════════════ */
 function Navbar() {
   const setView = useElectrosimStore((s) => s.setView);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 60);
+    const onScroll = () => setScrolled(window.scrollY > 40);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const navLinks = [
-    { label: "Solvers", href: "#solvers" },
-    { label: "Analytics", href: "#analytics" },
-    { label: "Pipeline", href: "#pipeline" },
-    { label: "Docs", href: "#docs" },
+  const links = [
+    { label: "Solvers", href: "#features" },
+    { label: "Workflow", href: "#workflow" },
+    { label: "Benchmark", href: "#benchmark" },
+    { label: "Docs", href: "#" },
   ];
 
   return (
     <>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[9999] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#00F5C4] focus:text-[#050B14] focus:font-semibold">
-        Skip to main content
-      </a>
       <header
         className={cn(
-          "sticky top-0 z-[1000] h-16 border-b backdrop-blur-xl transition-all duration-300",
+          "fixed top-0 inset-x-0 z-50 h-16 border-b transition-all duration-500",
           scrolled
-            ? "border-[rgba(255,255,255,0.10)] bg-[rgba(5,11,20,0.92)]"
-            : "border-[rgba(255,255,255,0.06)] bg-[rgba(5,11,20,0.82)]"
+            ? "border-[#E2E8F0] bg-white/80 backdrop-blur-xl"
+            : "border-transparent bg-transparent"
         )}
+        style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
       >
-        <div className="mx-auto max-w-[1200px] px-6 sm:px-12 h-full flex items-center justify-between">
-          <Logo theme="dark" size={28} href="#" />
+        <div className="mx-auto max-w-[1240px] px-6 sm:px-10 h-full flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden>
+              <defs>
+                <linearGradient id="nav-mark" x1="6" y1="32" x2="58" y2="32" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#06B6D4" />
+                  <stop offset="0.5" stopColor="#3B82F6" />
+                  <stop offset="1" stopColor="#10B981" />
+                </linearGradient>
+              </defs>
+              <path d="M10 38 C 20 38, 22 18, 32 18 C 42 18, 44 46, 54 46" stroke="url(#nav-mark)" strokeWidth="3.4" strokeLinecap="round" fill="none" />
+              <circle cx="32" cy="18" r="3" fill="#3B82F6" />
+            </svg>
+            <span className="text-[17px] font-semibold tracking-tight text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+              Electro<span className="text-[#3B82F6]">Sim</span>
+            </span>
+          </div>
 
           <nav className="hidden md:flex items-center gap-8">
-            {navLinks.map((link, i) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className={cn(
-                  "text-[14px] font-medium transition-colors hover:text-[#F0F6FF]",
-                  i === 0 ? "text-[#F0F6FF] border-b-2 border-[#00F5C4] pb-1" : "text-[#8899B0]"
-                )}
-              >
-                {link.label}
+            {links.map((l) => (
+              <a key={l.label} href={l.href} className="text-[14px] font-medium text-[#475569] hover:text-[#0F172A] transition-colors duration-300">
+                {l.label}
               </a>
             ))}
           </nav>
@@ -131,65 +170,45 @@ function Navbar() {
               href="https://github.com/shreshthsinghal/ElectroSim"
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-2 rounded-full border border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.03)] px-3.5 py-1.5 hover:border-[rgba(255,255,255,0.18)] hover:bg-[rgba(255,255,255,0.06)] transition-all"
+              className="hidden sm:inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 hover:border-[#3B82F6]/40 hover:shadow-sm transition-all duration-300"
             >
-              <Github className="h-4 w-4 text-[#F0F6FF]" />
-              <Star className="h-3.5 w-3.5 fill-[#FBD24D] text-[#FBD24D]" />
-              <span className="text-[13px] font-medium text-[#F0F6FF] readout">12.4k</span>
+              <Github className="h-4 w-4 text-[#0F172A]" />
+              <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
+              <span className="text-[13px] font-semibold text-[#0F172A] tabular-nums">12.4k</span>
             </a>
             <button
               onClick={() => setView("studio")}
-              className="btn-neon inline-flex items-center gap-1.5 rounded-full bg-[#00F5C4] px-5 py-2 text-[14px] font-semibold text-[#050B14]"
-              style={{ boxShadow: "0 0 20px rgba(0,245,196,0.25)" }}
+              className="group relative inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-5 py-2 text-[14px] font-semibold text-white hover:bg-[#1E293B] transition-all duration-300"
+              style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
             >
               Launch App
-              <ArrowUpRight className="h-4 w-4" />
+              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </button>
-            <button
-              onClick={() => setMobileOpen(true)}
-              className="md:hidden p-2 rounded-lg hover:bg-[rgba(255,255,255,0.06)]"
-              aria-label="Open menu"
-            >
-              <Menu className="h-5 w-5 text-[#F0F6FF]" />
+            <button onClick={() => setMobileOpen(true)} className="md:hidden p-2 rounded-lg hover:bg-[#F1F5F9]" aria-label="Open menu">
+              <Menu className="h-5 w-5 text-[#0F172A]" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile overlay */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[2000] bg-[#050B14]/95 backdrop-blur-xl md:hidden flex flex-col items-center justify-center gap-8"
+            className="fixed inset-0 z-[100] bg-white/95 backdrop-blur-xl md:hidden flex flex-col items-center justify-center gap-8"
           >
-            <button
-              onClick={() => setMobileOpen(false)}
-              className="absolute top-5 right-5 p-2 rounded-lg hover:bg-[rgba(255,255,255,0.06)]"
-              aria-label="Close menu"
-            >
-              <X className="h-6 w-6 text-[#F0F6FF]" />
+            <button onClick={() => setMobileOpen(false)} className="absolute top-5 right-5 p-2 rounded-lg hover:bg-[#F1F5F9]" aria-label="Close menu">
+              <X className="h-6 w-6 text-[#0F172A]" />
             </button>
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                onClick={() => setMobileOpen(false)}
-                className="text-[22px] font-semibold text-[#F0F6FF] hover:text-[#00F5C4] transition-colors"
-              >
-                {link.label}
+            {links.map((l) => (
+              <a key={l.label} href={l.href} onClick={() => setMobileOpen(false)} className="text-[24px] font-semibold text-[#0F172A] hover:text-[#3B82F6] transition-colors" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+                {l.label}
               </a>
             ))}
-            <button
-              onClick={() => {
-                setMobileOpen(false);
-                setView("studio");
-              }}
-              className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#00F5C4] px-6 py-3 text-[16px] font-semibold text-[#050B14]"
-            >
-              Launch App <ArrowUpRight className="h-4 w-4" />
+            <button onClick={() => { setMobileOpen(false); setView("studio"); }} className="mt-4 rounded-full bg-[#0F172A] px-6 py-3 text-[16px] font-semibold text-white">
+              Launch App <ArrowUpRight className="inline h-4 w-4" />
             </button>
           </motion.div>
         )}
@@ -199,177 +218,132 @@ function Navbar() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * ANNOUNCEMENT CHIP
+ * HERO — floating glass window with self-drawing CV curve
  * ════════════════════════════════════════════════════════════════════════════ */
-function AnnouncementChip() {
-  return (
-    <div className="flex justify-center mt-10 mb-0">
-      <a
-        href="#solvers"
-        role="status"
-        className="group inline-flex items-stretch overflow-hidden rounded-full border border-[rgba(255,255,255,0.10)] hover:border-[rgba(0,245,196,0.25)] transition-colors"
-      >
-        <span className="inline-flex items-center gap-2 bg-[rgba(255,255,255,0.06)] px-3 py-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#00F5C4] animate-glow-pulse" style={{ color: "#00F5C4" }} />
-          <span className="readout text-[12px] font-semibold text-[#00F5C4]">v2.4</span>
-        </span>
-        <span className="w-px bg-[rgba(255,255,255,0.10)]" />
-        <span className="inline-flex items-center px-3.5 py-1.5 text-[12px] text-[#8899B0]">
-          FOWA self-consistency validation is now live
-          <ArrowRight className="h-3.5 w-3.5 ml-1.5 text-[#00F5C4] inline-block transition-transform group-hover:translate-x-1" />
-        </span>
-      </a>
-    </div>
-  );
-}
-
-/* ════════════════════════════════════════════════════════════════════════════
- * HERO — instrument panel with draw-on CV curve
- * ════════════════════════════════════════════════════════════════════════════ */
-function InstrumentPanel() {
+function CVGraphPanel() {
   const [drawn, setDrawn] = useState(false);
   const [peaksVisible, setPeaksVisible] = useState(false);
-
   useEffect(() => {
-    const t1 = setTimeout(() => setDrawn(true), 600);
-    const t2 = setTimeout(() => setPeaksVisible(true), 2500);
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
+    const t1 = setTimeout(() => setDrawn(true), 500);
+    const t2 = setTimeout(() => setPeaksVisible(true), 2400);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
   }, []);
 
-  // CV curve path (viewBox 0 0 560 320) — realistic cyclic voltammogram
-  const fwdPath =
-    "M 40 160 C 100 160, 140 155, 170 140 C 200 120, 215 70, 235 50 C 245 42, 255 40, 265 50 C 275 70, 285 110, 300 135 C 320 155, 360 158, 420 158 C 470 158, 510 159, 540 160";
-  const revPath =
-    "M 540 160 C 510 161, 470 165, 430 180 C 390 200, 360 240, 340 268 C 330 278, 320 282, 310 280 C 300 270, 290 240, 280 210 C 265 180, 230 168, 180 164 C 130 162, 80 161, 40 160";
+  const fwdPath = "M 40 160 C 100 160, 140 155, 170 140 C 200 120, 215 70, 235 50 C 245 42, 255 40, 265 50 C 275 70, 285 110, 300 135 C 320 155, 360 158, 420 158 C 470 158, 510 159, 540 160";
+  const revPath = "M 540 160 C 510 161, 470 165, 430 180 C 390 200, 360 240, 340 268 C 330 278, 320 282, 310 280 C 300 270, 290 240, 280 210 C 265 180, 230 168, 180 164 C 130 162, 80 161, 40 160";
 
   return (
-    <div className="relative panel-glow">
-      <div
-        className="relative z-10 rounded-3xl border border-[rgba(255,255,255,0.10)] overflow-hidden"
-        style={{
-          background: "linear-gradient(145deg, #0D1829, #080F1C)",
-          boxShadow: "0 8px 40px rgba(0,0,0,0.60), inset 0 1px 0 rgba(255,255,255,0.06)",
-        }}
-      >
-        {/* Header bar */}
-        <div className="h-[42px] flex items-center justify-between px-3.5 border-b border-[rgba(255,255,255,0.06)] bg-[#0F1E30]">
-          <div className="flex items-center gap-2.5">
+    <div className="animate-float-window">
+      <div className="rounded-2xl glass-light overflow-hidden" style={{ boxShadow: "0 24px 64px rgba(59, 130, 246, 0.10), 0 8px 24px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255,255,255,0.9)" }}>
+        {/* Title bar */}
+        <div className="h-10 flex items-center justify-between px-4 border-b border-[#E2E8F0]/60 bg-white/40">
+          <div className="flex items-center gap-2">
             <span className="flex gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[#FF5F56]" />
-              <span className="h-2 w-2 rounded-full bg-[#FFBD2E]" />
-              <span className="h-2 w-2 rounded-full bg-[#27C93F]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F56]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#FFBD2E]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#28C840]" />
             </span>
-            <span className="readout text-[12px] text-[#4A6080] ml-1">cv_sim.py</span>
+            <span className="text-[11px] font-mono text-[#94A3B8] ml-1.5">cv_sim.py — ElectroSim Studio</span>
           </div>
-          <span className="inline-flex items-center gap-1.5 readout text-[11px] font-semibold text-[#4ADE80]" aria-live="polite" aria-label="Live simulation running">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#4ADE80] animate-glow-pulse" style={{ color: "#4ADE80" }} />
-            <span className="tracking-wider">LIVE</span>
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold text-[#10B981]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
+            LIVE
           </span>
         </div>
 
         {/* Stats strip */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[rgba(255,255,255,0.06)] bg-[rgba(255,255,255,0.03)]">
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#E2E8F0]/60 bg-[#F8FAFC]/60">
           <div>
-            <div className="readout text-[8px] uppercase tracking-wider text-[#4A6080]">K<sub>CAT</sub></div>
-            <div className="readout text-[20px] font-bold text-[#00F5C4] tabular-nums leading-tight">1.84 × 10³ <span className="text-[11px] text-[#8899B0] font-normal">s⁻¹</span></div>
+            <div className="text-[8px] font-mono uppercase tracking-wider text-[#94A3B8]">k_cat</div>
+            <div className="text-[18px] font-mono font-bold text-[#0F172A] tabular-nums leading-tight">1.84 × 10³ <span className="text-[11px] text-[#94A3B8] font-normal">s⁻¹</span></div>
           </div>
-          <div className="readout text-[11px] text-[#4A6080]">cv_sim.py · 100 mV/s · 0.1 M KCl</div>
+          <div className="text-[11px] font-mono text-[#94A3B8]">100 mV/s · 0.1 M KCl</div>
         </div>
 
-        {/* Chart area */}
-        <div className="relative px-4 pt-4 pb-2">
+        {/* Chart */}
+        <div className="px-4 pt-3 pb-1 bg-white/30">
           <svg viewBox="0 0 560 320" className="w-full h-auto block" role="img" aria-label="Cyclic voltammetry simulation curve">
             <defs>
-              <linearGradient id="cv-stroke" x1="40" y1="160" x2="540" y2="160" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#00F5C4" />
-                <stop offset="1" stopColor="#00C49A" />
+              <linearGradient id="cv-stroke-light" x1="40" y1="50" x2="540" y2="280" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#06B6D4" />
+                <stop offset="0.5" stopColor="#3B82F6" />
+                <stop offset="1" stopColor="#10B981" />
+              </linearGradient>
+              <linearGradient id="cv-fill-light" x1="0" y1="0" x2="0" y2="1">
+                <stop stopColor="#3B82F6" stopOpacity="0.12" />
+                <stop offset="1" stopColor="#3B82F6" stopOpacity="0" />
               </linearGradient>
             </defs>
 
-            {/* Grid lines */}
-            <g stroke="rgba(255,255,255,0.04)" strokeWidth="0.5">
-              {[40, 90, 140, 160, 180, 230, 280].map((y) => (
-                <line key={`h-${y}`} x1="40" y1={y} x2="540" y2={y} />
-              ))}
-              {[40, 140, 240, 340, 440, 540].map((x) => (
-                <line key={`v-${x}`} x1={x} y1="20" x2={x} y2="300" />
-              ))}
+            {/* Grid */}
+            <g stroke="#E2E8F0" strokeWidth="0.5">
+              {[40, 90, 140, 160, 180, 230, 280].map((y) => <line key={`h-${y}`} x1="40" y1={y} x2="540" y2={y} />)}
+              {[40, 140, 240, 340, 440, 540].map((x) => <line key={`v-${x}`} x1={x} y1="20" x2={x} y2="300" />)}
             </g>
-
             {/* Axes */}
-            <g stroke="rgba(255,255,255,0.12)" strokeWidth="1">
+            <g stroke="#CBD5E1" strokeWidth="1">
               <line x1="40" y1="20" x2="40" y2="300" />
               <line x1="40" y1="300" x2="540" y2="300" />
             </g>
-
-            {/* Zero baseline */}
-            <line x1="40" y1="160" x2="540" y2="160" stroke="rgba(255,255,255,0.10)" strokeWidth="0.5" strokeDasharray="4 4" />
+            <line x1="40" y1="160" x2="540" y2="160" stroke="#CBD5E1" strokeWidth="0.5" strokeDasharray="4 4" />
 
             {/* Axis labels */}
-            <text x="290" y="318" textAnchor="middle" fill="#4A6080" fontSize="10" fontFamily="ui-monospace, monospace">Potential E (V vs Ag/AgCl)</text>
-            <text x="14" y="160" textAnchor="middle" fill="#4A6080" fontSize="10" fontFamily="ui-monospace, monospace" transform="rotate(-90 14 160)">Current I (μA)</text>
-            <text x="45" y="156" textAnchor="end" fill="#4A6080" fontSize="9" fontFamily="ui-monospace, monospace">0</text>
-            <text x="45" y="54" textAnchor="end" fill="#4A6080" fontSize="9" fontFamily="ui-monospace, monospace">+30</text>
-            <text x="45" y="272" textAnchor="end" fill="#4A6080" fontSize="9" fontFamily="ui-monospace, monospace">-30</text>
+            <text x="290" y="318" textAnchor="middle" fill="#94A3B8" fontSize="10" fontFamily="ui-monospace, monospace">Potential E (V vs Ag/AgCl)</text>
+            <text x="14" y="160" textAnchor="middle" fill="#94A3B8" fontSize="10" fontFamily="ui-monospace, monospace" transform="rotate(-90 14 160)">Current I (μA)</text>
+
+            {/* Fill under forward scan */}
+            <path d={`${fwdPath} L 540 160 L 40 160 Z`} fill="url(#cv-fill-light)" opacity={drawn ? 1 : 0} style={{ transition: "opacity 1s ease 1.4s" }} />
 
             {/* Forward scan — draw on */}
             <path
               d={fwdPath}
               fill="none"
-              stroke="url(#cv-stroke)"
+              stroke="url(#cv-stroke-light)"
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
               style={{
                 strokeDasharray: 2000,
                 strokeDashoffset: drawn ? 0 : 2000,
-                transition: "stroke-dashoffset 1.8s ease-in-out",
-                filter: "drop-shadow(0 0 4px rgba(0,245,196,0.5))",
+                transition: "stroke-dashoffset 1.8s cubic-bezier(0.25, 1, 0.5, 1)",
               }}
             />
-            {/* Reverse scan — dashed */}
+            {/* Reverse scan — dashed, fades in */}
             <path
               d={revPath}
               fill="none"
-              stroke="rgba(0,245,196,0.40)"
+              stroke="#3B82F6"
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeDasharray="6 3"
-              style={{
-                opacity: peaksVisible ? 1 : 0,
-                transition: "opacity 0.8s ease",
-              }}
+              opacity={peaksVisible ? 0.5 : 0}
+              style={{ transition: "opacity 0.8s ease" }}
             />
 
-            {/* Peak markers (appear after draw) */}
+            {/* Peak markers */}
             <g style={{ opacity: peaksVisible ? 1 : 0, transition: "opacity 0.6s ease" }}>
-              {/* Oxidation peak (top) */}
-              <line x1="265" y1="50" x2="265" y2="300" stroke="#FF6B9D" strokeWidth="1" strokeDasharray="4 3" opacity="0.6" />
-              <circle cx="265" cy="50" r="7" fill="rgba(255,107,157,0.12)" stroke="#FF6B9D" strokeWidth="1.5" />
-              <circle cx="265" cy="50" r="3" fill="#FF6B9D" />
-              {/* Reduction peak (bottom) */}
-              <circle cx="310" cy="280" r="7" fill="rgba(0,245,196,0.14)" stroke="#00F5C4" strokeWidth="1.5" />
-              <circle cx="310" cy="280" r="3" fill="#00F5C4" />
+              <line x1="265" y1="50" x2="265" y2="300" stroke="#EF4444" strokeWidth="1" strokeDasharray="4 3" opacity="0.5" />
+              <circle cx="265" cy="50" r="7" fill="rgba(239,68,68,0.12)" stroke="#EF4444" strokeWidth="1.5" />
+              <circle cx="265" cy="50" r="3" fill="#EF4444" />
+              <circle cx="310" cy="280" r="7" fill="rgba(16,185,129,0.12)" stroke="#10B981" strokeWidth="1.5" />
+              <circle cx="310" cy="280" r="3" fill="#10B981" />
             </g>
           </svg>
         </div>
 
-        {/* Bottom metrics strip */}
-        <div className="grid grid-cols-4 border-t border-[rgba(255,255,255,0.06)] bg-[#0F1E30]">
+        {/* Metrics */}
+        <div className="grid grid-cols-4 border-t border-[#E2E8F0]/60 bg-[#F8FAFC]/60">
           {[
-            { label: "ΔE_P", value: "59 mV", color: "#00F5C4" },
-            { label: "I_PC/I_PA", value: "0.98", color: "#818CF8" },
-            { label: "SCAN RATE", value: "100 mV/s", color: "#F0F6FF" },
-            { label: "TOF", value: "912 s⁻¹", color: "#4ADE80", pulse: true },
+            { label: "ΔE_P", value: "59 mV", color: "#06B6D4" },
+            { label: "I_pc/I_pa", value: "0.98", color: "#3B82F6" },
+            { label: "Scan rate", value: "100 mV/s", color: "#0F172A" },
+            { label: "TOF", value: "912 s⁻¹", color: "#10B981", pulse: true },
           ].map((m, i) => (
-            <div key={m.label} className={cn("px-3.5 py-2.5", i < 3 && "border-r border-[rgba(255,255,255,0.06)]")}>
-              <div className="readout text-[9px] uppercase tracking-wider text-[#4A6080]">{m.label}</div>
-              <div className="readout text-[15px] font-semibold tabular-nums mt-0.5 flex items-center gap-1.5" style={{ color: m.color }}>
-                {m.pulse && <span className="h-1.5 w-1.5 rounded-full animate-glow-pulse" style={{ backgroundColor: m.color, color: m.color }} />}
+            <div key={m.label} className={cn("px-3.5 py-2.5", i < 3 && "border-r border-[#E2E8F0]/60")}>
+              <div className="text-[9px] font-mono uppercase tracking-wider text-[#94A3B8]">{m.label}</div>
+              <div className="text-[14px] font-mono font-semibold tabular-nums mt-0.5 flex items-center gap-1.5" style={{ color: m.color }}>
+                {m.pulse && <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ backgroundColor: m.color }} />}
                 {m.value}
               </div>
             </div>
@@ -382,232 +356,197 @@ function InstrumentPanel() {
 
 function Hero() {
   const setView = useElectrosimStore((s) => s.setView);
-  const [dragOver, setDragOver] = useState(false);
-  const [fileMsg, setFileMsg] = useState<string | null>(null);
-
-  const onDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setDragOver(false);
-    const name = e.dataTransfer.files[0]?.name || "file";
-    setFileMsg(`✓ ${name} received`);
-    setTimeout(() => setFileMsg(null), 2500);
-  }, []);
-
   return (
-    <section className="relative">
-      <div className="mx-auto max-w-[1200px] px-6 sm:px-12 py-12 sm:py-16">
-        <AnnouncementChip />
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-12 items-center mt-12">
-          {/* Left column */}
-          <div>
-            <h1 className="text-[clamp(44px,5.8vw,72px)] font-extrabold leading-[1.05] tracking-[-0.03em] text-[#F0F6FF] mb-6" style={{ fontFamily: "var(--font-inter)" }}>
-              Publication-Ready<br />
-              <span className="text-gradient-neon">Electrochemistry.</span><br />
-              Zero Coding Required.
-            </h1>
-            <p className="text-[17px] text-[#8899B0] leading-[1.65] mb-5">
-              Simulate cyclic voltammetry with a non-uniform grid solver built for diffusion-gradient precision — no code required.
-            </p>
-            <div className="flex flex-wrap gap-2 mb-8">
-              {["⚡ CV Simulation", "◈ FOWA Extraction", "◉ Peak Detection"].map((pill) => (
-                <span key={pill} className="rounded-full border border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.06)] px-3.5 py-1 text-[12px] text-[#8899B0]">
-                  {pill}
-                </span>
-              ))}
-            </div>
+    <section className="relative pt-32 pb-20 px-6 sm:px-10 overflow-hidden">
+      {/* Mesh gradient bg */}
+      <div className="absolute inset-0 mesh-gradient opacity-70" />
+      <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse 80% 50% at 50% 0%, rgba(59,130,246,0.06), transparent 70%)" }} />
 
-            {/* Upload zone */}
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragOver(true);
-              }}
-              onDragLeave={() => setDragOver(false)}
-              onDrop={onDrop}
-              role="button"
-              tabIndex={0}
-              aria-label="Upload CV data file"
-              className={cn(
-                "rounded-2xl border-[1.5px] border-dashed text-center cursor-pointer transition-all duration-200 px-6 py-9 mb-7",
-                dragOver
-                  ? "border-[#00F5C4] bg-[rgba(0,245,196,0.14)] scale-[1.01]"
-                  : fileMsg
-                  ? "border-[#4ADE80] bg-[rgba(74,222,128,0.06)]"
-                  : "border-[rgba(0,245,196,0.25)] bg-[rgba(255,255,255,0.03)] hover:bg-[rgba(0,245,196,0.14)] hover:border-[#00F5C4]"
-              )}
-            >
-              <UploadCloud className="h-12 w-12 text-[#00F5C4] mx-auto mb-3 animate-float-badge" style={{ animation: "float-badge 2.2s ease-in-out infinite" }} />
-              <div className="text-[15px] font-medium text-[#F0F6FF]">
-                {fileMsg || "Drop your CV data here"}
-              </div>
-              {!fileMsg && (
-                <div className="mt-1 text-[13px] text-[#8899B0]">
-                  or <span className="text-[#00F5C4] underline underline-offset-2">browse files</span> · .csv · .txt · .dat
-                </div>
-              )}
-            </div>
-
-            {/* Action row */}
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                onClick={() => setView("studio")}
-                className="btn-neon inline-flex items-center gap-2 rounded-full bg-[#00F5C4] px-7 py-3 text-[15px] font-semibold text-[#050B14]"
-                style={{ boxShadow: "0 0 24px rgba(0,245,196,0.30), 0 2px 8px rgba(0,0,0,0.30)" }}
-              >
-                Launch App <ArrowRight className="h-4 w-4" />
-              </button>
-              <a
-                href="#pipeline"
-                className="inline-flex items-center gap-2 rounded-full border border-[rgba(255,255,255,0.18)] px-7 py-3 text-[15px] font-medium text-[#F0F6FF] hover:bg-[rgba(255,255,255,0.06)] hover:border-[rgba(0,245,196,0.25)] transition-all"
-              >
-                View Python API
-              </a>
-            </div>
-            <p className="text-[12px] text-[#4A6080] mt-3">Free &amp; open-source · MIT licensed</p>
-          </div>
-
-          {/* Right column — instrument panel */}
+      <div className="relative mx-auto max-w-[1240px] grid grid-cols-1 lg:grid-cols-[1fr_1.05fr] gap-12 items-center">
+        {/* Left — copy */}
+        <div>
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.8, ease, delay: 0.2 }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: EASE }}
+            className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white/80 backdrop-blur px-3.5 py-1.5 mb-7"
           >
-            <InstrumentPanel />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#06B6D4]/10 to-[#10B981]/10 px-2 py-0.5 text-[11px] font-semibold text-[#3B82F6]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" /> v2.4
+            </span>
+            <span className="text-[12px] text-[#475569]">FOWA self-consistency validation is now live</span>
+            <ArrowRight className="h-3.5 w-3.5 text-[#3B82F6]" />
+          </motion.div>
+
+          <motion.h1
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: EASE, delay: 0.05 }}
+            className="text-[clamp(40px,5.5vw,68px)] font-bold leading-[1.05] tracking-[-0.03em] text-[#0F172A]"
+            style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}
+          >
+            Publication-Ready<br />
+            <span className="text-gradient-flow">Electrochemistry.</span><br />
+            Zero Coding Required.
+          </motion.h1>
+
+          <motion.p
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: EASE, delay: 0.15 }}
+            className="mt-6 max-w-[520px] text-[17px] text-[#475569] leading-[1.65]"
+          >
+            Simulate cyclic voltammetry with a non-uniform grid solver built for diffusion-gradient precision — no code required. Drop a CSV, get publication-ready figures in seconds.
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: EASE, delay: 0.25 }}
+            className="mt-8 flex flex-wrap gap-3"
+          >
+            <button
+              onClick={() => setView("studio")}
+              className="group inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-7 py-3.5 text-[15px] font-semibold text-white hover:bg-[#1E293B] transition-all duration-300"
+              style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)", boxShadow: "0 8px 24px rgba(15,23,42,0.15)" }}
+            >
+              Launch App
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </button>
+            <a
+              href="#workflow"
+              className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-7 py-3.5 text-[15px] font-semibold text-[#0F172A] hover:border-[#3B82F6]/40 hover:shadow-sm transition-all duration-300"
+              style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
+            >
+              See how it works
+            </a>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.7, delay: 0.4 }}
+            className="mt-6 text-[12px] text-[#94A3B8]"
+          >
+            Free &amp; open-source · MIT licensed · Trusted by 2,400+ researchers
           </motion.div>
         </div>
+
+        {/* Right — floating glass window */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: 0.9, ease: EASE, delay: 0.3 }}
+        >
+          <CVGraphPanel />
+        </motion.div>
       </div>
     </section>
   );
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * SOCIAL PROOF BAR
+ * FEATURES — glassmorphic cards with 3D tilt + mesh gradient bg
  * ════════════════════════════════════════════════════════════════════════════ */
-function SocialProofBar() {
-  const institutions = ["MIT", "Stanford", "ETH Zürich", "Oxford", "KAIST", "Caltech", "TU Berlin"];
+function FeatureCard({
+  icon: Icon,
+  badge,
+  badgeColor,
+  title,
+  body,
+  children,
+}: {
+  icon: typeof Grid3x3;
+  badge: string;
+  badgeColor: string;
+  title: string;
+  body: string;
+  children?: React.ReactNode;
+}) {
+  const tilt = useTilt<HTMLDivElement>();
   return (
-    <section className="border-t border-b border-[rgba(255,255,255,0.06)] py-5 overflow-hidden">
-      <div className="mx-auto max-w-[1200px] px-6 sm:px-12">
-        <div className="flex items-center gap-0 whitespace-nowrap">
-          <span className="text-[12px] font-medium text-[#4A6080] shrink-0 pr-6">Trusted by researchers at</span>
-          <span className="flex-1 h-px bg-[rgba(255,255,255,0.06)] mr-8" />
-          <div className="hidden md:flex items-center">
-            {institutions.map((inst, i) => (
-              <span key={inst} className="flex items-center">
-                <span className="text-[13px] font-medium text-[#4A6080] opacity-55 px-5">{inst}</span>
-                {i < institutions.length - 1 && <span className="text-[#4A6080] opacity-40">·</span>}
-              </span>
-            ))}
+    <div
+      ref={tilt.ref}
+      onMouseMove={tilt.onMouseMove}
+      onMouseLeave={tilt.onMouseLeave}
+      style={tilt.style}
+      className="tilt-card glass-light glass-light-hover rounded-2xl p-7 relative overflow-hidden"
+    >
+      {/* Glow accent that follows tilt */}
+      <div
+        className="absolute -top-20 -right-20 h-40 w-40 rounded-full opacity-30 blur-3xl pointer-events-none"
+        style={{ background: badgeColor }}
+      />
+      <div className="relative" style={{ transform: "translateZ(40px)" }}>
+        <div className="flex justify-between items-start mb-5">
+          <div
+            className="flex h-11 w-11 items-center justify-center rounded-xl"
+            style={{ background: `${badgeColor}15`, border: `1px solid ${badgeColor}30`, color: badgeColor }}
+          >
+            <Icon className="h-5 w-5" />
           </div>
-          {/* Mobile marquee */}
-          <div className="md:hidden overflow-hidden flex-1">
-            <div className="flex animate-marquee">
-              {[...institutions, ...institutions].map((inst, i) => (
-                <span key={i} className="text-[13px] font-medium text-[#4A6080] opacity-55 px-5 shrink-0">
-                  {inst}<span className="ml-10 text-[#4A6080] opacity-40">·</span>
-                </span>
-              ))}
-            </div>
-          </div>
-          <span className="hidden md:block flex-1 h-px bg-[rgba(255,255,255,0.06)] ml-8" />
+          <span
+            className="text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full"
+            style={{ background: `${badgeColor}12`, color: badgeColor, border: `1px solid ${badgeColor}25` }}
+          >
+            {badge}
+          </span>
         </div>
+        <h3 className="text-[22px] font-semibold text-[#0F172A] mb-2.5" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+          {title}
+        </h3>
+        <p className="text-[14px] text-[#475569] leading-[1.65] mb-5">{body}</p>
+        {children}
       </div>
-    </section>
+    </div>
   );
 }
 
-/* ════════════════════════════════════════════════════════════════════════════
- * FEATURES — 3 cards with accent bars + visualizations + code block
- * ════════════════════════════════════════════════════════════════════════════ */
-function FeatureCard1() {
-  // FIRM Solver — non-uniform grid viz
+function FirmViz() {
   const lines: number[] = [];
-  for (let i = 0; i < 12; i++) {
-    const x = 10 + Math.pow(i, 1.7) * 2.2;
+  for (let i = 0; i < 14; i++) {
+    const x = 10 + Math.pow(i, 1.7) * 1.9;
     if (x <= 200) lines.push(x);
   }
   return (
-    <article className="group relative rounded-2xl border border-[rgba(255,255,255,0.10)] bg-[#080F1C] p-7 overflow-hidden transition-all duration-200 hover:bg-[#0D1829] hover:border-[rgba(255,255,255,0.18)] hover:-translate-y-1 hover:shadow-[0_8px_40px_rgba(0,0,0,0.60)]">
-      <div className="absolute top-0 left-0 right-0 h-[3px] rounded-t-2xl bg-[#00F5C4]" />
-      <div className="flex justify-between items-start mb-4">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[rgba(0,245,196,0.10)] border border-[rgba(0,245,196,0.25)] text-[#00F5C4]">
-          <Grid3x3 className="h-5 w-5" />
-        </div>
-        <span className="readout text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[rgba(251,210,77,0.18)] text-[#FBD24D] border border-[rgba(251,210,77,0.25)]">
-          48× faster
-        </span>
-      </div>
-      <h3 className="text-[22px] font-semibold text-[#F0F6FF] mb-2" style={{ fontFamily: "var(--font-inter)" }}>FIRM Solver</h3>
-      <p className="text-[14px] text-[#8899B0] leading-relaxed mb-5">
-        Fully Implicit Runge–Kutta on a non-uniform sinh grid that adapts near the electrode — capturing sharp diffusion gradients with a fraction of the nodes.
-      </p>
-      {/* Visualization: electrode + concentration curve + non-uniform grid */}
-      <svg viewBox="0 0 210 120" className="w-full h-[120px] block mb-4">
-        <line x1="10" y1="0" x2="10" y2="120" stroke="#00F5C4" strokeWidth="2" />
-        <text x="13" y="70" fontSize="9" fill="#4A6080" fontFamily="ui-monospace, monospace" transform="rotate(90 13 70)">electrode</text>
-        <g stroke="rgba(255,255,255,0.10)" strokeWidth="0.5">
-          {lines.map((x, i) => (
-            <line key={i} x1={x} y1="10" x2={x} y2="110" />
-          ))}
-        </g>
-        <path d="M 10 95 C 40 95, 80 70, 120 45 C 160 25, 190 18, 205 15" fill="none" stroke="#00F5C4" strokeWidth="2" strokeLinecap="round" />
-        <text x="135" y="38" fontSize="9" fill="#00F5C4" fontFamily="ui-monospace, monospace">C(x,t)</text>
-        <text x="195" y="115" fontSize="9" fill="#4A6080" fontFamily="ui-monospace, monospace">bulk</text>
-      </svg>
-      <div className="flex flex-wrap gap-2">
-        {["Crank-Nicolson", "sinh spacing"].map((chip) => (
-          <span key={chip} className="readout text-[11px] rounded-full bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.10)] px-2.5 py-1 text-[#8899B0]">{chip}</span>
-        ))}
-      </div>
-    </article>
+    <svg viewBox="0 0 210 110" className="w-full h-[110px] block">
+      <line x1="10" y1="5" x2="10" y2="105" stroke="#06B6D4" strokeWidth="2" />
+      <g stroke="#CBD5E1" strokeWidth="0.5">
+        {lines.map((x, i) => <line key={i} x1={x} y1="10" x2={x} y2="100" />)}
+      </g>
+      <path d="M 10 88 C 40 88, 80 62, 120 38 C 160 22, 190 16, 205 14" fill="none" stroke="#3B82F6" strokeWidth="2" strokeLinecap="round" />
+      <text x="130" y="32" fontSize="9" fill="#3B82F6" fontFamily="ui-monospace, monospace">C(x,t)</text>
+      <text x="14" y="60" fontSize="8" fill="#94A3B8" fontFamily="ui-monospace, monospace" transform="rotate(90 14 60)">electrode</text>
+    </svg>
   );
 }
 
-function FeatureCard2() {
-  // Automated Mechanism ID — Venn + confidence bar
+function MechanismViz() {
   return (
-    <article className="group relative rounded-2xl border border-[rgba(255,255,255,0.10)] bg-[#080F1C] p-7 overflow-hidden transition-all duration-200 hover:bg-[#0D1829] hover:border-[rgba(255,255,255,0.18)] hover:-translate-y-1 hover:shadow-[0_8px_40px_rgba(0,0,0,0.60)]">
-      <div className="absolute top-0 left-0 right-0 h-[3px] rounded-t-2xl bg-[#818CF8]" />
-      <div className="flex justify-between items-start mb-4">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[rgba(129,140,248,0.10)] border border-[rgba(129,140,248,0.25)] text-[#818CF8]">
-          <Workflow className="h-5 w-5" />
-        </div>
-        <span className="readout text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[rgba(0,245,196,0.14)] text-[#00F5C4] border border-[rgba(0,245,196,0.25)] inline-flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]" />
-          98.7% match
-        </span>
-      </div>
-      <h3 className="text-[22px] font-semibold text-[#F0F6FF] mb-2" style={{ fontFamily: "var(--font-inter)" }}>Automated Mechanism ID</h3>
-      <p className="text-[14px] text-[#8899B0] leading-relaxed mb-5">
-        Match experimental waveforms against a library of E, EC, EC′ and catalytic templates. Confidence-scored in milliseconds, no manual fitting.
-      </p>
-      {/* Viz: two mini charts + arrow */}
+    <div>
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex-1">
-          <div className="readout text-[9px] uppercase tracking-wider text-[#4A6080] mb-1">EXPERIMENTAL</div>
-          <svg viewBox="0 0 90 50" className="w-full"><path d="M 6 32 C 22 32, 28 8, 42 8 C 56 8, 60 42, 76 42" fill="none" stroke="#F0F6FF" strokeWidth="1.8" strokeLinecap="round" /></svg>
+          <div className="text-[9px] font-mono uppercase tracking-wider text-[#94A3B8] mb-1">Experimental</div>
+          <svg viewBox="0 0 90 45" className="w-full"><path d="M 6 30 C 22 30, 28 6, 42 6 C 56 6, 60 38, 76 38" fill="none" stroke="#475569" strokeWidth="1.8" strokeLinecap="round" /></svg>
         </div>
-        <ArrowRight className="h-5 w-5 text-[#00F5C4] shrink-0" />
+        <ArrowRight className="h-5 w-5 text-[#3B82F6] shrink-0" />
         <div className="flex-1">
-          <div className="readout text-[9px] uppercase tracking-wider text-[#4A6080] mb-1">TEMPLATE</div>
-          <svg viewBox="0 0 90 50" className="w-full"><path d="M 6 32 C 22 32, 28 8, 42 8 C 56 8, 60 42, 76 42" fill="none" stroke="#00F5C4" strokeWidth="1.8" strokeLinecap="round" /></svg>
+          <div className="text-[9px] font-mono uppercase tracking-wider text-[#94A3B8] mb-1">Template</div>
+          <svg viewBox="0 0 90 45" className="w-full"><path d="M 6 30 C 22 30, 28 6, 42 6 C 56 6, 60 38, 76 38" fill="none" stroke="#3B82F6" strokeWidth="1.8" strokeLinecap="round" /></svg>
         </div>
       </div>
-      <div className="text-[11px] text-[#00F5C4] readout mb-2">• 98.7% match</div>
-      <div className="h-1 rounded-full bg-[rgba(255,255,255,0.06)] overflow-hidden">
-        <div className="h-full rounded-full" style={{ width: "98.7%", background: "linear-gradient(90deg, #00F5C4, #00E5FF)", boxShadow: "0 0 8px rgba(0,245,196,0.45)" }} />
+      <div className="flex items-center gap-2 mb-2">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+        <span className="text-[11px] font-mono text-[#10B981] font-semibold">98.7% match</span>
       </div>
-      <div className="flex flex-wrap gap-2 mt-4">
-        {["EC′", "E + C", "★ Catalytic"].map((chip) => (
-          <span key={chip} className="readout text-[11px] rounded-full bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.10)] px-2.5 py-1 text-[#8899B0]">{chip}</span>
-        ))}
+      <div className="h-1.5 rounded-full bg-[#F1F5F9] overflow-hidden">
+        <div className="h-full rounded-full" style={{ width: "98.7%", background: "linear-gradient(90deg, #06B6D4, #3B82F6, #10B981)" }} />
       </div>
-    </article>
+    </div>
   );
 }
 
-function FeatureCard3() {
-  // Python Pipeline — code block with copy button
+function PipelineViz() {
   const [copied, setCopied] = useState(false);
   const code = `from electrosim import simulate_firm, fowa
 
@@ -616,70 +555,73 @@ fw     = fowa(result, scan_rate=0.1)
 print(fw["lambda_fowa"], fw["k_cat"])
 # → 12.06  18.78  (self-consistent)`;
   return (
-    <article className="group relative rounded-2xl border border-[rgba(255,255,255,0.10)] bg-[#080F1C] p-7 overflow-hidden transition-all duration-200 hover:bg-[#0D1829] hover:border-[rgba(255,255,255,0.18)] hover:-translate-y-1 hover:shadow-[0_8px_40px_rgba(0,0,0,0.60)]">
-      <div className="absolute top-0 left-0 right-0 h-[3px] rounded-t-2xl bg-[#FBD24D]" />
-      <div className="flex justify-between items-start mb-4">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[rgba(129,140,248,0.10)] border border-[rgba(129,140,248,0.25)] text-[#818CF8]">
-          <TerminalSquare className="h-5 w-5" />
-        </div>
-        <span className="readout text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[rgba(129,140,248,0.18)] text-[#818CF8] border border-[rgba(129,140,248,0.25)]">4 lines</span>
-      </div>
-      <h3 className="text-[22px] font-semibold text-[#F0F6FF] mb-2" style={{ fontFamily: "var(--font-inter)" }}>Python Pipeline</h3>
-      <p className="text-[14px] text-[#8899B0] leading-relaxed mb-4">
-        A clean, typed API. Run simulations, detect peaks and extract kinetics via FOWA in four lines. Publish-ready figures out of the box.
-      </p>
-      <div className="code-surface relative rounded-[10px] p-3.5 readout text-[12.5px] leading-[1.7] my-4">
+    <div className="relative rounded-xl border border-[#E2E8F0] bg-[#0F172A] overflow-hidden">
+      <div className="flex items-center justify-between px-3 py-1.5 border-b border-[#1E293B] bg-[#0F172A]">
+        <span className="text-[10px] font-mono text-[#64748B]">analysis.py</span>
         <button
-          onClick={() => {
-            navigator.clipboard.writeText(code);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          }}
-          className="absolute top-2 right-2 rounded-md border border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.06)] px-2 py-1 text-[11px] text-[#4A6080] opacity-0 group-hover:opacity-100 transition-opacity hover:text-[#F0F6FF]"
-          aria-label="Copy code"
+          onClick={() => { navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+          className="inline-flex items-center gap-1 text-[10px] font-mono text-[#94A3B8] hover:text-white transition-colors"
         >
-          {copied ? <span className="text-[#4ADE80]">Copied ✓</span> : <span className="inline-flex items-center gap-1"><Copy className="h-3 w-3" />Copy</span>}
+          {copied ? <><Check className="h-3 w-3 text-[#10B981]" /><span className="text-[#10B981]">Copied</span></> : <><Copy className="h-3 w-3" />Copy</>}
         </button>
-        <pre className="overflow-x-auto custom-scroll"><code>
-<span className="tok-key">from</span><span className="tok-txt"> electrosim </span><span className="tok-key">import</span><span className="tok-txt"> simulate_firm, fowa</span>{"\n\n"}
-<span className="tok-txt">result </span><span className="tok-com">=</span><span className="tok-txt"> simulate_firm(lambda_val=</span><span className="tok-num">12.8</span><span className="tok-txt">)</span>{"\n"}
-<span className="tok-txt">fw     </span><span className="tok-com">=</span><span className="tok-txt"> fowa(result, scan_rate=</span><span className="tok-num">0.1</span><span className="tok-txt">)</span>{"\n"}
-<span className="tok-fn">print</span><span className="tok-txt">(fw[</span><span className="tok-str">"lambda_fowa"</span><span className="tok-txt">], fw[</span><span className="tok-str">"k_cat"</span><span className="tok-txt">])</span>{"\n"}
-<span className="tok-com"># → 12.06  18.78  (self-consistent)</span>
-        </code></pre>
       </div>
-    </article>
+      <pre className="px-3.5 py-3 text-[11.5px] leading-[1.7] font-mono overflow-x-auto"><code>
+<span className="text-[#A78BFA]">from</span><span className="text-[#E2E8F0]"> electrosim </span><span className="text-[#A78BFA]">import</span><span className="text-[#E2E8F0]"> simulate_firm, fowa</span>{"\n\n"}
+<span className="text-[#E2E8F0]">result </span><span className="text-[#94A3B8]">=</span><span className="text-[#E2E8F0]"> simulate_firm(lambda_val=</span><span className="text-[#FBBF24]">12.8</span><span className="text-[#E2E8F0]">)</span>{"\n"}
+<span className="text-[#E2E8F0]">fw     </span><span className="text-[#94A3B8]">=</span><span className="text-[#E2E8F0]"> fowa(result, scan_rate=</span><span className="text-[#FBBF24]">0.1</span><span className="text-[#E2E8F0]">)</span>{"\n"}
+<span className="text-[#22D3EE]">print</span><span className="text-[#E2E8F0]">(fw[</span><span className="text-[#4ADE80]">"lambda_fowa"</span><span className="text-[#E2E8F0]">], fw[</span><span className="text-[#4ADE80]">"k_cat"</span><span className="text-[#E2E8F0]">])</span>{"\n"}
+<span className="text-[#64748B]"># → 12.06  18.78  (self-consistent)</span>
+      </code></pre>
+    </div>
   );
 }
 
 function Features() {
-  const active = useActiveAfter(300);
   return (
-    <section id="solvers" className="py-20 sm:py-28 relative">
-      <div className="mx-auto max-w-[1200px] px-6 sm:px-12">
-        <div className="max-w-[640px] mb-12">
-          <span className="readout text-[11px] uppercase tracking-[0.08em] text-[#00F5C4] mb-3.5 inline-block">• SOLVERS &amp; ANALYTICS</span>
-          <h2 className="text-[clamp(36px,4vw,52px)] font-bold tracking-[-0.025em] text-[#F0F6FF] leading-[1.1]" style={{ fontFamily: "var(--font-inter)" }}>
-            The engine room of modern <span className="text-[#00F5C4]">electroanalysis.</span>
+    <section id="features" className="relative py-24 px-6 sm:px-10 overflow-hidden">
+      {/* Mesh gradient background behind cards */}
+      <div className="absolute inset-0 mesh-gradient opacity-50" />
+      <div className="absolute inset-0 bg-gradient-to-b from-white via-transparent to-white" />
+
+      <div className="relative mx-auto max-w-[1240px]">
+        <div className="max-w-[680px] mb-14">
+          <span className="text-[12px] font-mono font-semibold uppercase tracking-[0.1em] text-[#3B82F6] mb-4 inline-block">• Solvers &amp; Analytics</span>
+          <h2 className="text-[clamp(36px,4.5vw,56px)] font-bold leading-[1.08] tracking-[-0.025em] text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+            The engine room of modern <span className="text-gradient-flow">electroanalysis.</span>
           </h2>
-          <p className="mt-4 text-[17px] text-[#8899B0] leading-[1.65] max-w-[560px]">
+          <p className="mt-5 text-[17px] text-[#475569] leading-[1.65] max-w-[560px]">
             Three pillars: a non-uniform grid solver for speed, an automated mechanism classifier for insight, and a Python API that ships figures straight to your manuscript.
           </p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {active && (
-            <>
-              <motion.div initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0 }}>
-                <FeatureCard1 />
-              </motion.div>
-              <motion.div initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.08 }}>
-                <FeatureCard2 />
-              </motion.div>
-              <motion.div initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.16 }}>
-                <FeatureCard3 />
-              </motion.div>
-            </>
-          )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <FeatureCard
+            icon={Grid3x3}
+            badge="48× faster"
+            badgeColor="#06B6D4"
+            title="FIRM Solver"
+            body="Fully Implicit Runge–Kutta on a non-uniform sinh grid that adapts near the electrode — capturing sharp diffusion gradients with a fraction of the nodes."
+          >
+            <FirmViz />
+          </FeatureCard>
+          <FeatureCard
+            icon={Workflow}
+            badge="98.7% match"
+            badgeColor="#3B82F6"
+            title="Automated Mechanism ID"
+            body="Match experimental waveforms against a library of E, EC, EC′ and catalytic templates. Confidence-scored in milliseconds, no manual fitting."
+          >
+            <MechanismViz />
+          </FeatureCard>
+          <FeatureCard
+            icon={TerminalSquare}
+            badge="4 lines"
+            badgeColor="#10B981"
+            title="Python Pipeline"
+            body="A clean, typed API. Run simulations, detect peaks and extract kinetics via FOWA in four lines. Publish-ready figures out of the box."
+          >
+            <PipelineViz />
+          </FeatureCard>
         </div>
       </div>
     </section>
@@ -687,49 +629,110 @@ function Features() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * HOW IT WORKS — 3 steps with connectors
+ * WORKFLOW — scroll-triggered vertical timeline with drawing line
  * ════════════════════════════════════════════════════════════════════════════ */
-function HowItWorks() {
+function WorkflowSection() {
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start 60%", "end 40%"],
+  });
+  // Smooth the line height growth
+  const lineHeight = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
+  // Hoisted to top-level (Rules of Hooks — can't call useTransform inside JSX)
+  const lineHeightPct = useTransform(lineHeight, (v) => `${v * 100}%`);
+
   const steps = [
-    { num: "01", icon: CloudUpload, title: "Upload", body: "Drop a raw .csv, .txt, or .dat file. ElectroSim detects scan rate, file format, and potential range automatically." },
-    { num: "02", icon: Activity, title: "Simulate & Analyze", body: "The FIRM solver runs in milliseconds. FOWA extracts λ, k_cat, and TOF. The mechanism classifier identifies EC, catalytic, or E schemes." },
-    { num: "03", icon: Download, title: "Export", body: "One-click export generates a publication-ready figure at 300 DPI — formatted for ACS, RSC, or Wiley journals." },
+    {
+      num: "01",
+      icon: UploadCloud,
+      title: "Upload",
+      body: "Drop a raw .csv, .txt, or .dat file. ElectroSim detects scan rate, file format, and potential range automatically — no manual configuration.",
+      color: "#06B6D4",
+    },
+    {
+      num: "02",
+      icon: Activity,
+      title: "Simulate & Analyze",
+      body: "The FIRM solver runs in milliseconds. FOWA extracts λ, k_cat, and TOF. The mechanism classifier identifies EC, catalytic, or E schemes.",
+      color: "#3B82F6",
+    },
+    {
+      num: "03",
+      icon: Download,
+      title: "Export",
+      body: "One-click export generates a publication-ready figure at 300 DPI — formatted for ACS, RSC, or Wiley journals. Ship it straight to your manuscript.",
+      color: "#10B981",
+    },
   ];
+
   return (
-    <section id="pipeline" className="py-20 sm:py-28 bg-[#080F1C] border-y border-[rgba(255,255,255,0.06)]">
-      <div className="mx-auto max-w-[1200px] px-6 sm:px-12">
-        <div className="max-w-[640px] mb-14">
-          <span className="readout text-[11px] uppercase tracking-[0.08em] text-[#00F5C4] mb-3.5 inline-block">• WORKFLOW</span>
-          <h2 className="text-[clamp(36px,4vw,52px)] font-bold tracking-[-0.025em] text-[#F0F6FF] leading-[1.1]" style={{ fontFamily: "var(--font-inter)" }}>
+    <section id="workflow" className="relative py-24 px-6 sm:px-10 bg-[#F8FAFC]">
+      <div ref={sectionRef} className="relative mx-auto max-w-[1000px]">
+        <div className="max-w-[680px] mb-16 text-center mx-auto">
+          <span className="text-[12px] font-mono font-semibold uppercase tracking-[0.1em] text-[#3B82F6] mb-4 inline-block">• Workflow</span>
+          <h2 className="text-[clamp(36px,4.5vw,56px)] font-bold leading-[1.08] tracking-[-0.025em] text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
             From raw data to published figure.
           </h2>
-          <p className="mt-4 text-[17px] text-[#8899B0] leading-[1.65]">Three steps. No PhD in numerical methods required.</p>
+          <p className="mt-5 text-[17px] text-[#475569] leading-[1.65]">
+            Three steps. No PhD in numerical methods required.
+          </p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-[1fr_40px_1fr_40px_1fr] items-center gap-6">
-          {steps.map((s, i) => {
-            const Icon = s.icon;
-            return (
-              <div key={s.num} className="contents">
-                <div className="relative rounded-2xl border border-[rgba(255,255,255,0.10)] bg-[#0D1829] p-7 overflow-hidden hover:border-[rgba(255,255,255,0.18)] transition-colors">
-                  <span className="absolute top-3 right-4 readout text-[72px] font-extrabold text-[#00F5C4] opacity-[0.07] leading-none select-none" style={{ fontFamily: "var(--font-inter)" }}>{s.num}</span>
-                  <div className="readout text-[11px] font-semibold uppercase tracking-wider text-[#00F5C4] mb-2">{s.num}</div>
-                  <div className="h-9 w-9 rounded-lg bg-[rgba(0,245,196,0.10)] border border-[rgba(0,245,196,0.25)] flex items-center justify-center text-[#00F5C4] mb-3">
-                    <Icon className="h-5 w-5" />
+
+        <div className="relative">
+          {/* Track (background) line */}
+          <div className="absolute left-[28px] sm:left-1/2 top-0 bottom-0 w-[2px] -translate-x-1/2 bg-[#E2E8F0]" />
+          {/* Animated gradient line — grows with scroll */}
+          <motion.div
+            className="absolute left-[28px] sm:left-1/2 top-0 w-[2px] -translate-x-1/2 gradient-line-vertical"
+            style={{ height: lineHeightPct }}
+          />
+
+          <div className="space-y-16">
+            {steps.map((s, i) => {
+              const Icon = s.icon;
+              const isLeft = i % 2 === 0;
+              return (
+                <motion.div
+                  key={s.num}
+                  initial={{ opacity: 0, y: 40 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.4 }}
+                  transition={{ duration: 0.7, ease: EASE }}
+                  className={cn("relative flex items-center gap-6 sm:gap-10", isLeft ? "sm:flex-row" : "sm:flex-row-reverse")}
+                >
+                  {/* Node dot on the line */}
+                  <div className="absolute left-[28px] sm:left-1/2 -translate-x-1/2 z-10">
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      whileInView={{ scale: 1 }}
+                      viewport={{ once: true, amount: 0.5 }}
+                      transition={{ duration: 0.5, ease: EASE, delay: 0.2 }}
+                      className="h-14 w-14 rounded-2xl bg-white flex items-center justify-center shadow-lg"
+                      style={{ border: `2px solid ${s.color}`, boxShadow: `0 8px 24px ${s.color}30` }}
+                    >
+                      <Icon className="h-6 w-6" style={{ color: s.color }} />
+                    </motion.div>
                   </div>
-                  <h3 className="text-[18px] font-semibold text-[#F0F6FF] mb-2" style={{ fontFamily: "var(--font-inter)" }}>{s.title}</h3>
-                  <p className="text-[14px] text-[#8899B0] leading-[1.6]">{s.body}</p>
-                </div>
-                {i < steps.length - 1 && (
-                  <div className="hidden md:flex items-center justify-center">
-                    <svg width="40" height="20" viewBox="0 0 40 20">
-                      <line x1="0" y1="10" x2="32" y2="10" stroke="#00F5C4" strokeWidth="1.5" strokeDasharray="5 3" opacity="0.4" />
-                      <path d="M 28 5 L 34 10 L 28 15" fill="none" stroke="#00F5C4" strokeWidth="1.5" opacity="0.4" />
-                    </svg>
+
+                  {/* Spacer for the line side on desktop */}
+                  <div className="hidden sm:block sm:w-[calc(50%-3rem)]" />
+
+                  {/* Card */}
+                  <div className={cn("flex-1 sm:w-[calc(50%-3rem)] pl-20 sm:pl-0", !isLeft && "sm:text-right")}>
+                    <div className="glass-light rounded-2xl p-6 inline-block w-full text-left">
+                      <div className="flex items-center gap-3 mb-3">
+                        <span className="text-[12px] font-mono font-semibold uppercase tracking-wider" style={{ color: s.color }}>{s.num}</span>
+                        <span className="h-px flex-1" style={{ background: `linear-gradient(90deg, ${s.color}40, transparent)` }} />
+                      </div>
+                      <h3 className="text-[20px] font-semibold text-[#0F172A] mb-2" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>{s.title}</h3>
+                      <p className="text-[14px] text-[#475569] leading-[1.65]">{s.body}</p>
+                    </div>
                   </div>
-                )}
-              </div>
-            );
-          })}
+                </motion.div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>
@@ -737,312 +740,209 @@ function HowItWorks() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * LEADERBOARD — table + chart toggle, rank gradients
+ * LEADERBOARD — animated bars, hover scale + dim siblings
  * ════════════════════════════════════════════════════════════════════════════ */
-type Catalyst = { name: string; formula: string; overpotential: number; tafel: number; tof: number; abbr: string; bg: string; text: string };
+type Catalyst = { name: string; formula: string; overpotential: number; tof: number; color: string; abbr: string };
 const CATALYSTS: Catalyst[] = [
-  { name: "Fe-N-C", formula: "Fe–N₄/C", overpotential: 380, tafel: 75, tof: 1540, abbr: "Fe", bg: "rgba(251,210,77,0.14)", text: "#FBD24D" },
-  { name: "NiFe-LDH", formula: "NiFe-LDH", overpotential: 240, tafel: 42, tof: 1240, abbr: "Ni", bg: "rgba(56,189,248,0.14)", text: "#38BDF8" },
-  { name: "Pt/C", formula: "Pt/C 20%", overpotential: 110, tafel: 30, tof: 912, abbr: "Pt", bg: "rgba(255,255,255,0.08)", text: "#8899B0" },
-  { name: "CoP", formula: "CoP nano", overpotential: 210, tafel: 51, tof: 670, abbr: "Co", bg: "rgba(167,139,250,0.14)", text: "#A78BFA" },
-  { name: "RuO₂", formula: "RuO₂", overpotential: 180, tafel: 55, tof: 480, abbr: "Ru", bg: "rgba(74,222,128,0.14)", text: "#4ADE80" },
-  { name: "MoS₂", formula: "MoS₂ edge", overpotential: 320, tafel: 68, tof: 210, abbr: "Mo", bg: "rgba(251,146,60,0.14)", text: "#FB923C" },
+  { name: "Fe-N-C", formula: "Fe–N₄/C", overpotential: 380, tof: 1540, color: "#10B981", abbr: "Fe" },
+  { name: "NiFe-LDH", formula: "NiFe-LDH", overpotential: 240, tof: 1240, color: "#06B6D4", abbr: "Ni" },
+  { name: "Pt/C", formula: "Pt/C 20%", overpotential: 110, tof: 912, color: "#3B82F6", abbr: "Pt" },
+  { name: "CoP", formula: "CoP nano", overpotential: 210, tof: 670, color: "#8B5CF6", abbr: "Co" },
+  { name: "RuO₂", formula: "RuO₂", overpotential: 180, tof: 480, color: "#F59E0B", abbr: "Ru" },
+  { name: "MoS₂", formula: "MoS₂ edge", overpotential: 320, tof: 210, color: "#EF4444", abbr: "Mo" },
 ];
 
 function Leaderboard() {
-  const [sortKey, setSortKey] = useState<"overpotential" | "tafel" | "tof">("tof");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-  const [view, setView] = useState<"table" | "chart">("table");
-  const active = useActiveAfter(800);
+  const active = useActiveAfter(500);
+  const [hovered, setHovered] = useState<number | null>(null);
 
   const ranges = {
     overpotential: { min: Math.min(...CATALYSTS.map((d) => d.overpotential)), max: Math.max(...CATALYSTS.map((d) => d.overpotential)) },
-    tafel: { min: Math.min(...CATALYSTS.map((d) => d.tafel)), max: Math.max(...CATALYSTS.map((d) => d.tafel)) },
     tof: { min: Math.min(...CATALYSTS.map((d) => d.tof)), max: Math.max(...CATALYSTS.map((d) => d.tof)) },
   };
-  // bar width: for "higher is better" (tof) → val/max; for "lower is better" → (max-val)/max
-  const barWidth = (key: typeof sortKey, val: number) => {
-    const { min, max } = ranges[key];
-    if (max === min) return 100;
-    return key === "tof" ? ((val - min) / (max - min)) * 100 : ((max - val) / (max - min)) * 100;
-  };
-  const barGradient = (rank: number) => {
-    if (rank === 1) return "linear-gradient(90deg, #00F5C4, #00E5FF)";
-    if (rank === 2) return "linear-gradient(90deg, #00C49A, #00F5C4)";
-    if (rank === 3) return "#00C49A";
-    if (rank === 4) return "rgba(0,245,196,0.6)";
-    if (rank === 5) return "rgba(0,245,196,0.4)";
-    return "rgba(0,245,196,0.25)";
-  };
-  const sorted = [...CATALYSTS].sort((a, b) => {
-    const diff = a[sortKey] - b[sortKey];
-    return sortDir === "asc" ? diff : -diff;
-  });
-  const toggleSort = (key: typeof sortKey) => {
-    if (sortKey === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-    else {
-      setSortKey(key);
-      setSortDir(key === "tof" ? "desc" : "asc");
-    }
-  };
-  const SortIcon = ({ k }: { k: typeof sortKey }) =>
-    sortKey !== k ? (
-      <ArrowUpDown className="inline h-3 w-3 opacity-50 ml-0.5" />
-    ) : sortDir === "asc" ? (
-      <ArrowUp className="inline h-3 w-3 text-[#00F5C4] ml-0.5" />
-    ) : (
-      <ArrowDown className="inline h-3 w-3 text-[#00F5C4] ml-0.5" />
-    );
+  const opWidth = (v: number) => ((ranges.overpotential.max - v) / (ranges.overpotential.max - ranges.overpotential.min)) * 100; // lower is better → wider bar
+  const tofWidth = (v: number) => ((v - ranges.tof.min) / (ranges.tof.max - ranges.tof.min)) * 100;
 
   return (
-    <section id="analytics" className="py-20 sm:py-28">
-      <div className="mx-auto max-w-[1200px] px-6 sm:px-12">
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
-          <div className="max-w-[640px]">
-            <span className="readout text-[11px] uppercase tracking-[0.08em] text-[#00F5C4] mb-3.5 inline-block">• BENCHMARKING</span>
-            <h2 className="text-[clamp(36px,4vw,52px)] font-bold tracking-[-0.025em] text-[#F0F6FF] leading-[1.1]" style={{ fontFamily: "var(--font-inter)" }}>
+    <section id="benchmark" className="relative py-24 px-6 sm:px-10">
+      <div className="mx-auto max-w-[1100px]">
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
+          <div className="max-w-[560px]">
+            <span className="text-[12px] font-mono font-semibold uppercase tracking-[0.1em] text-[#3B82F6] mb-4 inline-block">• Benchmarking</span>
+            <h2 className="text-[clamp(36px,4.5vw,56px)] font-bold leading-[1.08] tracking-[-0.025em] text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
               Compare catalysts at a glance.
             </h2>
-            <p className="mt-3 text-[17px] text-[#8899B0] leading-[1.65]">
-              Every uploaded dataset is normalised and ranked against the community benchmark. Longer bars = better performance.
+            <p className="mt-4 text-[16px] text-[#475569] leading-[1.6]">
+              Every uploaded dataset is normalised and ranked. Bars animate when scrolled into view. Hover a row to focus it.
             </p>
           </div>
-          <div className="text-[12px] text-[#4A6080] flex items-center gap-4">
-            <span className="inline-flex items-center gap-1.5">
-              <TrendingDown className="h-3.5 w-3.5 text-[#00F5C4]" /> lower is better
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <TrendingUp className="h-3.5 w-3.5 text-[#4ADE80]" /> higher is better
-            </span>
+          <div className="flex gap-4 text-[12px] text-[#94A3B8]">
+            <span className="inline-flex items-center gap-1.5"><TrendingDown className="h-3.5 w-3.5 text-[#06B6D4]" />overpotential (lower = better)</span>
+            <span className="inline-flex items-center gap-1.5"><TrendingUp className="h-3.5 w-3.5 text-[#10B981]" />TOF (higher = better)</span>
           </div>
         </div>
 
-        {/* Toggle */}
-        <div className="flex justify-end mb-4">
-          <div className="inline-flex rounded-lg border border-[rgba(255,255,255,0.10)] overflow-hidden">
-            <button
-              onClick={() => setView("table")}
-              className={cn("px-3.5 py-1.5 text-[12px] font-medium transition-colors", view === "table" ? "bg-[rgba(255,255,255,0.06)] text-[#F0F6FF] border-r border-[rgba(255,255,255,0.10)]" : "text-[#4A6080] hover:text-[#8899B0]")}
-            >
-              ⊞ Table
-            </button>
-            <button
-              onClick={() => setView("chart")}
-              className={cn("px-3.5 py-1.5 text-[12px] font-medium transition-colors", view === "chart" ? "bg-[rgba(255,255,255,0.06)] text-[#F0F6FF]" : "text-[#4A6080] hover:text-[#8899B0]")}
-            >
-              ▰ Chart
-            </button>
+        <div className="rounded-3xl border border-[#E2E8F0] bg-white overflow-hidden" style={{ boxShadow: "0 8px 32px rgba(15,23,42,0.04)" }}>
+          {/* Header */}
+          <div className="grid grid-cols-[1fr_1.4fr_1.4fr] gap-4 px-6 sm:px-8 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC]">
+            <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-[#94A3B8]">Catalyst</div>
+            <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-[#94A3B8]">Overpotential (mV)</div>
+            <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-[#94A3B8]">TOF (s⁻¹)</div>
           </div>
-        </div>
 
-        <div
-          className="rounded-3xl border border-[rgba(255,255,255,0.10)] bg-[#080F1C] overflow-hidden"
-          style={{ boxShadow: "0 4px 24px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.05)" }}
-        >
-          {view === "table" ? (
-            <>
-              {/* Header */}
-              <div className="grid grid-cols-[48px_1fr_1fr_1fr_1fr] gap-2 px-6 h-11 items-center border-b border-[rgba(255,255,255,0.10)] bg-[#0F1E30]">
-                <div className="readout text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6A80A0]">#</div>
-                {[
-                  { k: null, label: "CATALYST" },
-                  { k: "overpotential" as const, label: "OVERPOTENTIAL ↓ (mV)" },
-                  { k: "tafel" as const, label: "TAFEL SLOPE ↓ (mV/dec)" },
-                  { k: "tof" as const, label: "TOF ↑ (s⁻¹)" },
-                ].map((col) => (
-                  <button
-                    key={col.label}
-                    onClick={() => col.k && toggleSort(col.k)}
-                    className={cn("readout text-[11px] font-semibold uppercase tracking-[0.06em] text-left hover:text-[#00F5C4] transition-colors", !col.k && "cursor-default")}
-                  >
-                    {col.label}
-                    {col.k && <SortIcon k={col.k} />}
-                  </button>
-                ))}
-              </div>
-              {/* Rows */}
-              {sorted.map((c, i) => {
-                const rank = i + 1;
-                return (
-                  <div
-                    key={c.name}
-                    className="grid grid-cols-[48px_1fr_1fr_1fr_1fr] gap-2 px-6 h-[72px] items-center border-b border-[rgba(255,255,255,0.06)] last:border-b-0 hover:bg-[#0D1829] hover:border-l-[3px] hover:border-l-[rgba(0,245,196,0.4)] hover:pl-[21px] transition-all group"
-                  >
-                    <div>
-                      {rank === 1 ? (
-                        <Trophy className="h-4 w-4 text-[#FBD24D]" />
-                      ) : rank === 2 ? (
-                        <span className="readout text-[14px] font-semibold text-[#9BA3AF]">2</span>
-                      ) : rank === 3 ? (
-                        <span className="readout text-[14px] font-semibold text-[#CD8A5A]">3</span>
-                      ) : (
-                        <span className="readout text-[14px] font-medium text-[#4A6080]">{rank}</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="h-[34px] w-[34px] rounded-full flex items-center justify-center readout text-[12px] font-semibold shrink-0" style={{ background: c.bg, color: c.text }}>
-                        {c.abbr}
-                      </span>
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-[14px] font-medium text-[#F0F6FF] truncate">{c.name}</span>
-                        {rank === 1 && (
-                          <span className="readout text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#FBD24D] text-[#050B14]">TOP</span>
-                        )}
-                        <span className="readout text-[12px] text-[#4A6080] truncate hidden lg:block">{c.formula}</span>
+          {/* Rows */}
+          <div
+            className="divide-y divide-[#F1F5F9]"
+            onMouseLeave={() => setHovered(null)}
+          >
+            {CATALYSTS.map((c, i) => {
+              const isHovered = hovered === i;
+              const dimmed = hovered !== null && !isHovered;
+              return (
+                <div
+                  key={c.name}
+                  onMouseEnter={() => setHovered(i)}
+                  className={cn(
+                    "grid grid-cols-[1fr_1.4fr_1.4fr] gap-4 px-6 sm:px-8 py-5 items-center transition-all duration-400 cursor-default",
+                    isHovered && "scale-[1.02] shadow-blue-glow z-10 relative bg-white rounded-xl",
+                    dimmed && "opacity-40"
+                  )}
+                  style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
+                >
+                  {/* Catalyst cell */}
+                  <div className="flex items-center gap-3">
+                    <span className="h-10 w-10 rounded-xl flex items-center justify-center text-[12px] font-mono font-bold shrink-0" style={{ background: `${c.color}15`, color: c.color, border: `1px solid ${c.color}30` }}>
+                      {c.abbr}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[15px] font-semibold text-[#0F172A] truncate">{c.name}</span>
+                        {i === 0 && <Trophy className="h-3.5 w-3.5 text-[#F59E0B]" />}
                       </div>
+                      <div className="text-[12px] text-[#94A3B8] font-mono truncate">{c.formula}</div>
                     </div>
-                    {(["overpotential", "tafel", "tof"] as const).map((k) => (
-                      <div key={k} className="min-w-0">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="readout text-[15px] font-semibold text-[#F0F6FF] tabular-nums">{k === "tof" ? c[k].toLocaleString() : c[k]}</span>
-                          <span className="text-[11px] text-[#4A6080]">{k === "tof" ? "↑" : "↓"}</span>
-                        </div>
-                        <div className="h-1 rounded-full bg-[rgba(255,255,255,0.06)] mt-1.5 overflow-hidden">
-                          <div
-                            className="h-full rounded-full"
-                            style={{
-                              width: active ? `${barWidth(k, c[k])}%` : "0%",
-                              background: k === "tof" ? barGradient(rank) : barGradient(rank),
-                              boxShadow: rank === 1 && k === "tof" ? "0 0 8px rgba(0,245,196,0.45)" : undefined,
-                              transition: "width 0.85s ease-out",
-                              transitionDelay: `${i * 0.1}s`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    ))}
                   </div>
-                );
-              })}
-              {/* Footer */}
-              <div className="flex justify-between items-center px-6 py-3 border-t border-[rgba(255,255,255,0.06)]">
-                <span className="text-[12px] text-[#4A6080]">Showing 6 catalysts · normalised to 1 M, 25 °C</span>
-                <span className="text-[12px]">
-                  <span className="readout text-[#4A6080]">⟳ last sync: 2 min ago</span>
-                  <span className="text-[#00F5C4] ml-4 hover:underline cursor-pointer">Submit your catalyst →</span>
-                </span>
-              </div>
-            </>
-          ) : (
-            // Chart view — simple bar chart
-            <div className="p-8">
-              <div className="space-y-4">
-                {sorted.map((c, i) => (
-                  <div key={c.name} className="flex items-center gap-4">
-                    <div className="flex items-center gap-2.5 w-32 shrink-0">
-                      <span className="h-7 w-7 rounded-full flex items-center justify-center readout text-[11px] font-semibold shrink-0" style={{ background: c.bg, color: c.text }}>{c.abbr}</span>
-                      <span className="text-[13px] font-medium text-[#F0F6FF] truncate">{c.name}</span>
+
+                  {/* Overpotential bar */}
+                  <div>
+                    <div className="flex items-baseline gap-2 mb-1.5">
+                      <span className="text-[16px] font-mono font-semibold text-[#0F172A] tabular-nums">{c.overpotential}</span>
+                      <span className="text-[11px] text-[#94A3B8]">mV</span>
                     </div>
-                    <div className="flex-1 h-7 rounded-md bg-[rgba(255,255,255,0.03)] overflow-hidden relative">
+                    <div className="h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
                       <div
-                        className="h-full rounded-md flex items-center justify-end pr-3"
+                        className="h-full rounded-full"
                         style={{
-                          width: active ? `${barWidth("tof", c.tof)}%` : "0%",
-                          background: barGradient(i + 1),
-                          boxShadow: i === 0 ? "0 0 12px rgba(0,245,196,0.45)" : undefined,
-                          transition: "width 0.85s ease-out",
+                          width: active ? `${opWidth(c.overpotential)}%` : "0%",
+                          background: "linear-gradient(90deg, #06B6D4, #3B82F6)",
+                          transition: "width 1s cubic-bezier(0.25, 1, 0.5, 1)",
                           transitionDelay: `${i * 0.1}s`,
                         }}
-                      >
-                        <span className="readout text-[12px] font-semibold text-[#050B14]">{c.tof.toLocaleString()}</span>
-                      </div>
+                      />
                     </div>
                   </div>
-                ))}
-              </div>
-              <div className="mt-6 text-center text-[12px] text-[#4A6080] readout">Turnover frequency (s⁻¹) · higher is better</div>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
 
-/* ════════════════════════════════════════════════════════════════════════════
- * STATS BAR — animated counters
- * ════════════════════════════════════════════════════════════════════════════ */
-function StatsBar() {
-  const active = useActiveAfter(1000);
-  const researchers = useCounter(2400, active);
-  const publications = useCounter(340, active);
-  const stars = useCounter(12400, active, 1500, true);
-
-  return (
-    <section className="py-16">
-      <div className="mx-auto max-w-[1200px] px-6 sm:px-12">
-        <div className="flex flex-col md:flex-row items-center justify-center gap-8 md:gap-0 rounded-3xl border border-[rgba(255,255,255,0.10)] bg-[#080F1C] p-12">
-          {[
-            { num: researchers.toLocaleString(), suffix: "+", label: "Researchers" },
-            { num: publications.toLocaleString(), suffix: "+", label: "Publications" },
-            { num: String(stars), suffix: "k", label: "GitHub Stars" },
-          ].map((s, i) => (
-            <div key={s.label} className="contents">
-              <div className="flex-1 text-center">
-                <div className="readout font-extrabold text-[#00F5C4] tabular-nums" style={{ fontSize: "52px", lineHeight: 1 }}>
-                  {s.num}<span className="font-bold" style={{ fontSize: "32px" }}>{s.suffix}</span>
-                </div>
-                <div className="text-[14px] text-[#8899B0] mt-2">{s.label}</div>
-              </div>
-              {i < 2 && <div className="w-px h-15 md:h-[60px] bg-[rgba(255,255,255,0.10)]" style={{ height: "60px", width: "1px" }} />}
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ════════════════════════════════════════════════════════════════════════════
- * FINAL CTA — trust badge + avatar stack
- * ════════════════════════════════════════════════════════════════════════════ */
-function FinalCTA() {
-  const setView = useElectrosimStore((s) => s.setView);
-  return (
-    <section className="py-20">
-      <div className="mx-auto max-w-[1200px] px-6 sm:px-12">
-        <div className="cta-grid relative rounded-3xl border border-[rgba(0,245,196,0.25)] px-8 sm:px-16 py-16 sm:py-22 text-center overflow-hidden" style={{ background: "radial-gradient(ellipse 80% 100% at 50% 110%, rgba(0,245,196,0.09) 0%, transparent 70%), #080F1C" }}>
-          <div className="relative z-10">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[rgba(251,210,77,0.25)] bg-[rgba(251,210,77,0.10)] px-4 py-1.5 mb-8">
-              <Star className="h-3.5 w-3.5 fill-[#FBD24D] text-[#FBD24D]" />
-              <span className="readout text-[11px] font-semibold text-[#FBD24D] uppercase tracking-[0.06em]">TRUSTED BY 2,400+ RESEARCHERS</span>
-              <div className="flex ml-1">
-                {[
-                  { bg: "#2D3B55", fg: "#7B9EC7", t: "AR" },
-                  { bg: "#2A3B2D", fg: "#6BAA72", t: "CL" },
-                  { bg: "#3B2D3B", fg: "#AA72AA", t: "MK" },
-                ].map((av) => (
-                  <div key={av.t} className="h-[22px] w-[22px] rounded-full flex items-center justify-center readout text-[9px] font-semibold -ml-1.5 first:ml-0 border-[1.5px] border-[#080F1C]" style={{ background: av.bg, color: av.fg }}>
-                    {av.t}
+                  {/* TOF bar */}
+                  <div>
+                    <div className="flex items-baseline gap-2 mb-1.5">
+                      <span className="text-[16px] font-mono font-semibold text-[#0F172A] tabular-nums">{c.tof.toLocaleString()}</span>
+                      <span className="text-[11px] text-[#94A3B8]">s⁻¹</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: active ? `${tofWidth(c.tof)}%` : "0%",
+                          background: "linear-gradient(90deg, #3B82F6, #10B981)",
+                          transition: "width 1s cubic-bezier(0.25, 1, 0.5, 1)",
+                          transitionDelay: `${i * 0.1 + 0.05}s`,
+                        }}
+                      />
+                    </div>
                   </div>
-                ))}
-              </div>
-            </div>
-            <h2 className="text-[clamp(36px,5vw,60px)] font-extrabold tracking-[-0.02em] text-[#F0F6FF] leading-[1.05]" style={{ fontFamily: "var(--font-inter)" }}>
-              Run your next <span className="text-gradient-neon">publication</span>
-              <br />
-              on ElectroSim.
-            </h2>
-            <p className="mt-4 text-[17px] text-[#8899B0] leading-[1.65] max-w-[500px] mx-auto">
-              Free forever for academics. Open-source under MIT. Ship reproducible figures in minutes, not weeks.
-            </p>
-            <div className="mt-10 flex flex-wrap justify-center gap-3.5">
-              <button
-                onClick={() => setView("studio")}
-                className="btn-neon inline-flex items-center gap-2 rounded-full bg-[#00F5C4] px-10 py-3.5 text-[16px] font-semibold text-[#050B14]"
-                style={{ boxShadow: "0 0 24px rgba(0,245,196,0.30)" }}
-              >
-                Launch App <ArrowRight className="h-4 w-4" />
-              </button>
-              <a
-                href="https://github.com/shreshthsinghal/ElectroSim"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-[rgba(255,255,255,0.18)] px-10 py-3.5 text-[16px] font-medium text-[#F0F6FF] hover:bg-[rgba(255,255,255,0.06)] hover:border-[rgba(0,245,196,0.25)] transition-all"
-              >
-                <Github className="h-4 w-4" /> Star on GitHub
-              </a>
-            </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex justify-between items-center px-6 sm:px-8 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC]">
+            <span className="text-[12px] text-[#94A3B8]">Showing 6 catalysts · normalised to 1 M, 25 °C</span>
+            <span className="text-[12px] text-[#3B82F6] font-medium hover:underline cursor-pointer">Submit your catalyst →</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * MAGNETIC CTA — dotted grid + magnetic button
+ * ════════════════════════════════════════════════════════════════════════════ */
+function MagneticCTA() {
+  const setView = useElectrosimStore((s) => s.setView);
+  const [hovered, setHovered] = useState(false);
+  const mag = useMagnetic<HTMLButtonElement>(0.5, 140);
+
+  return (
+    <section className="relative py-24 px-6 sm:px-10 overflow-hidden">
+      <div
+        className="relative mx-auto max-w-[1100px] rounded-3xl border border-[#E2E8F0] bg-white overflow-hidden"
+        style={{ boxShadow: "0 16px 48px rgba(59,130,246,0.08)" }}
+        onMouseMove={(e) => {
+          // Tint the dotted grid based on cursor proximity — simple hover-state toggle
+          const r = e.currentTarget.getBoundingClientRect();
+          const inside = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
+          setHovered(inside);
+        }}
+        onMouseLeave={() => setHovered(false)}
+      >
+        {/* Dotted grid bg — dots shift color on hover */}
+        <div
+          className="absolute inset-0 transition-all duration-500"
+          style={{
+            backgroundImage: `radial-gradient(circle, ${hovered ? "rgba(59,130,246,0.22)" : "rgba(15,23,42,0.10)"} 1.5px, transparent 1.5px)`,
+            backgroundSize: "24px 24px",
+            transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)",
+          }}
+        />
+        {/* Gradient glow */}
+        <div className="absolute -bottom-32 left-1/2 -translate-x-1/2 h-64 w-3/4 rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(ellipse, rgba(59,130,246,0.25), transparent 70%)" }} />
+
+        <div className="relative px-8 sm:px-16 py-20 text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white/80 backdrop-blur px-3.5 py-1.5 mb-8">
+            <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
+            <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.06em] text-[#475569]">Trusted by 2,400+ researchers</span>
+          </div>
+          <h2 className="text-[clamp(36px,5vw,64px)] font-bold leading-[1.05] tracking-[-0.025em] text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+            Run your next <span className="text-gradient-flow">publication</span>
+            <br />on ElectroSim.
+          </h2>
+          <p className="mt-6 text-[17px] text-[#475569] leading-[1.65] max-w-[520px] mx-auto">
+            Free forever for academics. Open-source under MIT. Ship reproducible figures in minutes, not weeks.
+          </p>
+
+          <div className="mt-12 flex flex-wrap justify-center gap-4">
+            <button
+              ref={mag.ref}
+              onMouseMove={mag.onMouseMove}
+              onMouseLeave={mag.onMouseLeave}
+              style={mag.style}
+              onClick={() => setView("studio")}
+              className="magnetic-btn group inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-10 py-4 text-[16px] font-semibold text-white hover:bg-[#1E293B]"
+            >
+              <Zap className="h-4 w-4 fill-white" />
+              Launch App
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </button>
+            <a
+              href="https://github.com/shreshthsinghal/ElectroSim"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-10 py-4 text-[16px] font-semibold text-[#0F172A] hover:border-[#3B82F6]/40 hover:shadow-sm transition-all duration-300"
+              style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
+            >
+              <Github className="h-4 w-4" /> Star on GitHub
+            </a>
           </div>
         </div>
       </div>
@@ -1054,69 +954,51 @@ function FinalCTA() {
  * FOOTER
  * ════════════════════════════════════════════════════════════════════════════ */
 function Footer() {
-  const linkGroups = [
-    { title: "PRODUCT", links: ["Solvers", "Analytics", "Pipeline", "Benchmarking", "Changelog"] },
-    { title: "RESOURCES", links: ["Documentation", "API Reference", "Tutorials", "Examples", "FAQ"] },
-    { title: "COMMUNITY", links: ["GitHub", "Discussions (2.4k members)", "Contributing", "Code of Conduct", "Roadmap"] },
+  const groups = [
+    { title: "Product", links: ["Solvers", "Analytics", "Pipeline", "Benchmarking", "Changelog"] },
+    { title: "Resources", links: ["Documentation", "API Reference", "Tutorials", "Examples", "FAQ"] },
+    { title: "Community", links: ["GitHub", "Discussions", "Contributing", "Code of Conduct", "Roadmap"] },
   ];
   return (
-    <footer className="border-t border-[rgba(255,255,255,0.06)] pt-16 mt-auto">
-      <div className="mx-auto max-w-[1200px] px-6 sm:px-12">
-        <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr_1fr] gap-12">
-          {/* Brand col */}
+    <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC] mt-auto">
+      <div className="mx-auto max-w-[1240px] px-6 sm:px-10 py-14">
+        <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr_1fr] gap-10">
           <div>
-            <Logo theme="dark" size={28} />
-            <p className="mt-4 text-[14px] text-[#4A6080] leading-[1.65] max-w-[260px]">
+            <div className="flex items-center gap-2.5">
+              <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden>
+                <defs><linearGradient id="ft-mark" x1="6" y1="32" x2="58" y2="32" gradientUnits="userSpaceOnUse"><stop stopColor="#06B6D4" /><stop offset="0.5" stopColor="#3B82F6" /><stop offset="1" stopColor="#10B981" /></linearGradient></defs>
+                <path d="M10 38 C 20 38, 22 18, 32 18 C 42 18, 44 46, 54 46" stroke="url(#ft-mark)" strokeWidth="3.4" strokeLinecap="round" fill="none" />
+                <circle cx="32" cy="18" r="3" fill="#3B82F6" />
+              </svg>
+              <span className="text-[17px] font-semibold tracking-tight text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+                Electro<span className="text-[#3B82F6]">Sim</span>
+              </span>
+            </div>
+            <p className="mt-4 text-[13px] text-[#94A3B8] leading-[1.65] max-w-[260px]">
               Open-source electrochemical simulation &amp; data analysis. Publication-ready electrochemistry, zero coding required.
             </p>
-            <div className="inline-flex items-center gap-2 mt-5 rounded-full border border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.03)] px-3 py-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#4ADE80] animate-glow-pulse" style={{ color: "#4ADE80" }} />
-              <span className="text-[12px] text-[#8899B0]">All systems operational</span>
-            </div>
-            <div className="flex gap-4 mt-5">
-              {[
-                { icon: Github, href: "https://github.com/shreshthsinghal/ElectroSim", label: "GitHub" },
-                { icon: Twitter, href: "#", label: "Twitter" },
-                { icon: MessageCircle, href: "#", label: "Discord" },
-              ].map((s) => {
-                const Icon = s.icon;
-                return (
-                  <a
-                    key={s.label}
-                    href={s.href}
-                    target={s.href.startsWith("http") ? "_blank" : undefined}
-                    rel="noopener noreferrer"
-                    aria-label={s.label}
-                    className="text-[#4A6080] hover:text-[#F0F6FF] hover:scale-110 transition-all"
-                  >
-                    <Icon className="h-[18px] w-[18px]" />
-                  </a>
-                );
-              })}
+            <div className="inline-flex items-center gap-2 mt-5 rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
+              <span className="text-[12px] text-[#475569]">All systems operational</span>
             </div>
           </div>
-          {/* Link cols */}
-          {linkGroups.map((group) => (
-            <div key={group.title}>
-              <h4 className="readout text-[11px] font-semibold uppercase tracking-[0.07em] text-[#4A6080] mb-5">{group.title}</h4>
-              <ul className="space-y-3">
-                {group.links.map((link) => (
-                  <li key={link}>
-                    <a href="#" className="text-[14px] text-[#8899B0] hover:text-[#F0F6FF] transition-colors">
-                      {link}
-                    </a>
-                  </li>
+          {groups.map((g) => (
+            <div key={g.title}>
+              <h4 className="text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-[#94A3B8] mb-4">{g.title}</h4>
+              <ul className="space-y-2.5">
+                {g.links.map((l) => (
+                  <li key={l}><a href="#" className="text-[13.5px] text-[#475569] hover:text-[#0F172A] transition-colors">{l}</a></li>
                 ))}
               </ul>
             </div>
           ))}
         </div>
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-3 border-t border-[rgba(255,255,255,0.06)] py-6 mt-16">
-          <span className="text-[13px] text-[#4A6080]">© 2025 ElectroSim · MIT License</span>
-          <div className="flex gap-5 text-[13px] text-[#4A6080]">
-            <a href="#" className="hover:text-[#8899B0] transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-[#8899B0] transition-colors">Terms of Service</a>
-            <a href="#" className="hover:text-[#8899B0] transition-colors">Cookie Preferences</a>
+        <div className="flex flex-col sm:flex-row justify-between items-center gap-3 border-t border-[#E2E8F0] mt-12 pt-6">
+          <span className="text-[12px] text-[#94A3B8]">© 2025 ElectroSim · MIT License</span>
+          <div className="flex gap-5 text-[12px] text-[#94A3B8]">
+            <a href="#" className="hover:text-[#475569]">Privacy</a>
+            <a href="#" className="hover:text-[#475569]">Terms</a>
+            <a href="#" className="hover:text-[#475569]">License</a>
           </div>
         </div>
       </div>
@@ -1125,25 +1007,34 @@ function Footer() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * LANDING PAGE — composition
+ * LANDING PAGE
  * ════════════════════════════════════════════════════════════════════════════ */
 export function LandingPage() {
+  // Force the document background to white while the landing page is mounted,
+  // so overscroll rubber-banding stays pristine (the global theme is dark for
+  // the app shell; the landing page is light).
+  useEffect(() => {
+    const prev = document.documentElement.style.backgroundColor;
+    const prevBody = document.body.style.backgroundColor;
+    document.documentElement.style.backgroundColor = "#FFFFFF";
+    document.body.style.backgroundColor = "#FFFFFF";
+    return () => {
+      document.documentElement.style.backgroundColor = prev;
+      document.body.style.backgroundColor = prevBody;
+    };
+  }, []);
+
   return (
-    <div className="relative min-h-screen flex flex-col bg-cosmos">
-      <div aria-hidden className="pointer-events-none fixed inset-0 dot-grid opacity-100 z-0" />
-      <div className="relative z-10 flex-1 flex flex-col">
-        <Navbar />
-        <main id="main" className="flex-1">
-          <Hero />
-          <SocialProofBar />
-          <Features />
-          <HowItWorks />
-          <Leaderboard />
-          <StatsBar />
-          <FinalCTA />
-          <Footer />
-        </main>
-      </div>
+    <div className="relative min-h-screen flex flex-col bg-white text-[#0F172A]">
+      <Navbar />
+      <main className="flex-1">
+        <Hero />
+        <Features />
+        <WorkflowSection />
+        <Leaderboard />
+        <MagneticCTA />
+        <Footer />
+      </main>
     </div>
   );
 }
