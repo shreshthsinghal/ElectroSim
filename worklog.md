@@ -160,3 +160,34 @@ Stage Summary:
 - Frontend deployed to Vercel: https://es-fe-nu.vercel.app (dark sci-fi theme, BACKEND_URL wired).
 - Full production stack working: Vercel → /api/* proxy → Railway backend → simulation + FOWA validation.
 - GitHub: ElectroSim (backend, private) + ElectroSim-frontend both updated with deploy configs.
+
+---
+Task ID: 7
+Agent: main
+Task: Implement Claude's 10× landing-page enhancement spec (teal #00F5C4 palette, new sections, instrument panel, animations).
+
+Work Log:
+- Updated globals.css with exact spec design tokens: teal #00F5C4 primary, indigo #818CF8, amber #FBD24D, green #4ADE80, deep navy #050B14 bg. Updated bg-cosmos, grid-science, dot-grid, gradient-text (teal→indigo→purple), border-pulse, scrollbar, code-surface syntax colors (indigo keywords, teal fn names, green strings, amber numbers), nav-active, btn-neon. Added panel-glow, cta-grid, marquee, ::selection, :focus-visible utilities.
+- Updated logo.tsx to teal #00F5C4 gradient + drop-shadow glow.
+- Rewrote landing-page.tsx with all 10 spec sections:
+  1. Nav: sticky glassmorphic, scroll opacity change, active link underline, GitHub stars badge, Launch App button, mobile hamburger overlay.
+  2. Announcement chip: pulsing dot + v2.4 + FOWA text + arrow hover.
+  3. Hero: instrument-panel with draw-on CV curve (stroke-dashoffset animation), oxidation/reduction peak markers, stats strip (k_cat), 4-cell metrics (ΔE_p/I_pc/I_pa/scan rate/TOF with pulsing dot), feature pills, drag-drop upload zone with file-received feedback.
+  4. Social proof bar: institution names + mobile marquee.
+  5. Features: 3 cards with top accent bars (teal/indigo/amber), badges, SVG visualizations (electrode grid, Venn match w/ confidence bar, code block with copy-to-clipboard button).
+  6. How It Works: 3-step workflow (Upload/Simulate/Export) with dashed connector arrows + watermark step numbers.
+  7. Leaderboard: table/chart toggle, rank-based bar gradients (gold crown #1, TOP badge), sortable columns, animated bars, hover left-border highlight.
+  8. Stats bar: animated counters (2,400+ researchers, 340+ publications, 12.4k GitHub stars) with ease-out cubic.
+  9. Final CTA: trust badge with avatar stack, grid texture overlay, teal glow, gradient headline.
+  10. Footer: 4-col grid, social icons, status badge, member count, copyright + legal links.
+- Switched from IntersectionObserver to mount-triggered `useActiveAfter` hook for counter/bar animations (more reliable across headless + real browsers).
+- Updated app-shell NAV accent colors to teal palette for consistency.
+- Fixed `FileChart` → `Download` (not a lucide-react export).
+- Verified via Agent Browser: all sections render, CV draw-on animates, counters animate (2,400+/340+/12.4k), leaderboard bars fill (98.7%/100%/51.85%/73.33%), table/chart toggle works, copy button works, mobile hamburger works. Lint clean.
+- Pushed to GitHub ElectroSim-frontend (commit e3bdf9b). Vercel auto-deployed: QUEUED → BUILDING → READY.
+- Production verified: https://es-fe-nu.vercel.app — bg rgb(5,11,20), all sections present, counters animated.
+
+Stage Summary:
+- Landing page fully redesigned per spec: teal #00F5C4 scientific-instrument aesthetic with 10 sections.
+- All animations working (CV draw-on, counters, bars, copy btn, drag-drop, table toggle).
+- Production live at https://es-fe-nu.vercel.app. GitHub updated.

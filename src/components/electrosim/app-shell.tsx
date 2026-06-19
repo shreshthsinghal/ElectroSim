@@ -23,10 +23,10 @@ import { CatalystBenchmark } from "./catalyst-benchmark";
 import { cn } from "@/lib/utils";
 
 const NAV: { id: AppView; label: string; icon: typeof LayoutDashboard; desc: string; color: string }[] = [
-  { id: "studio", label: "Simulation Studio", icon: FlaskConical, desc: "Run CV simulations", color: "#22D3EE" },
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, desc: "Overview & recent runs", color: "#00FF94" },
-  { id: "ai", label: "AI Analysis", icon: Sparkles, desc: "Mechanism ID & extraction", color: "#A78BFA" },
-  { id: "benchmark", label: "Catalyst Benchmark", icon: Trophy, desc: "Compare catalysts", color: "#FBBF24" },
+  { id: "studio", label: "Simulation Studio", icon: FlaskConical, desc: "Run CV simulations", color: "#00F5C4" },
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, desc: "Overview & recent runs", color: "#4ADE80" },
+  { id: "ai", label: "AI Analysis", icon: Sparkles, desc: "Mechanism ID & extraction", color: "#818CF8" },
+  { id: "benchmark", label: "Catalyst Benchmark", icon: Trophy, desc: "Compare catalysts", color: "#FBD24D" },
 ];
 
 export function AppShell() {

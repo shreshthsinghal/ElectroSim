@@ -1,0 +1,1001 @@
+# ElectroSim Landing Page — 10× Enhancement Prompt for GLM
+
+## YOUR ROLE
+You are a senior UI/UX engineer and design systems architect specializing in scientific SaaS products. Build a complete, production-ready HTML + CSS + JavaScript landing page for **ElectroSim** — an open-source electrochemical simulation and data analysis platform for academic researchers.
+
+## OUTPUT FORMAT
+Single `.html` file. All CSS in one `<style>` tag. All JS in one `<script>` tag at the end. External dependencies allowed:
+- Google Fonts: `Inter` (weights 400, 500, 600, 700, 800) and `JetBrains Mono` (weights 400, 600)
+- No other frameworks. All animations, layouts, and interactions must be pure CSS + vanilla JS.
+
+---
+
+## DESIGN PHILOSOPHY
+The aesthetic fuses:
+- High-end scientific instrument interface (oscilloscope meets lab software)
+- Linear.app's dark, precise, zero-decoration design language
+- Vercel's technical confidence and whitespace discipline
+
+**The mood: "This is serious science, made elegant."**
+Convey trust, precision, and speed without sacrificing warmth. Every element earns its place.
+
+---
+
+## DESIGN TOKENS — USE THESE EXACT VALUES
+
+```css
+:root {
+  /* ── Backgrounds ── */
+  --bg-primary:      #050B14;
+  --bg-secondary:    #080F1C;
+  --bg-tertiary:     #0D1829;
+  --bg-elevated:     #0F1E30;
+
+  /* ── Surfaces (for overlays, hover fills) ── */
+  --surface-01: rgba(255,255,255,0.03);
+  --surface-02: rgba(255,255,255,0.06);
+  --surface-03: rgba(255,255,255,0.09);
+
+  /* ── Borders ── */
+  --border-subtle:  rgba(255,255,255,0.06);
+  --border-default: rgba(255,255,255,0.10);
+  --border-strong:  rgba(255,255,255,0.18);
+  --border-accent:  rgba(0,245,196,0.25);
+
+  /* ── Teal (Primary Accent) ── */
+  --teal-400:      #00F5C4;
+  --teal-500:      #00C49A;
+  --teal-600:      #008F6F;
+  --teal-glow:     rgba(0,245,196,0.14);
+  --teal-glow-lg:  rgba(0,245,196,0.28);
+
+  /* ── Indigo (Secondary Accent) ── */
+  --indigo-400:    #818CF8;
+  --indigo-500:    #6366F1;
+  --indigo-glow:   rgba(99,102,241,0.18);
+
+  /* ── Amber (Rank 1 / badges) ── */
+  --amber-400:     #FBD24D;
+  --amber-glow:    rgba(251,210,77,0.18);
+
+  /* ── Green (Status / TOF) ── */
+  --green-400:     #4ADE80;
+  --green-glow:    rgba(74,222,128,0.18);
+
+  /* ── Text ── */
+  --text-primary:   #F0F6FF;
+  --text-secondary: #8899B0;
+  --text-tertiary:  #4A6080;
+  --text-accent:    #00F5C4;
+
+  /* ── Typography ── */
+  --font-display: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono:    'JetBrains Mono', 'Fira Code', monospace;
+
+  /* ── 8px Spacing Grid ── */
+  --sp-1:  4px;  --sp-2:  8px;  --sp-3:  12px;
+  --sp-4:  16px; --sp-5:  20px; --sp-6:  24px;
+  --sp-8:  32px; --sp-10: 40px; --sp-12: 48px;
+  --sp-16: 64px; --sp-20: 80px; --sp-24: 96px;
+
+  /* ── Border Radii ── */
+  --r-sm:   6px;
+  --r-md:   10px;
+  --r-lg:   16px;
+  --r-xl:   24px;
+  --r-full: 9999px;
+
+  /* ── Shadows ── */
+  --shadow-card:     0 4px 24px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.05);
+  --shadow-elevated: 0 8px 40px rgba(0,0,0,0.60), inset 0 1px 0 rgba(255,255,255,0.06);
+  --shadow-teal:     0 0 40px rgba(0,245,196,0.12), 0 0 80px rgba(0,245,196,0.06);
+}
+```
+
+---
+
+## GLOBAL RULES
+
+### Body & Container
+```css
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 16px; }
+body { background: var(--bg-primary); color: var(--text-primary);
+       font-family: var(--font-display); overflow-x: hidden; }
+.container { max-width: 1200px; margin: 0 auto; padding: 0 48px; }
+```
+
+### Background Layering
+Apply to `<body>` or a fixed `#bg-layer` element:
+1. **Base**: `var(--bg-primary)` solid
+2. **Teal radial** (top-center): `radial-gradient(ellipse 80% 60% at 50% -5%, rgba(0,245,196,0.07) 0%, transparent 70%)`
+3. **Indigo radial** (bottom-right): `radial-gradient(ellipse 60% 50% at 85% 105%, rgba(99,102,241,0.05) 0%, transparent 70%)`
+4. **Dot grid**: `background-image: radial-gradient(circle, rgba(255,255,255,0.035) 1px, transparent 1px); background-size: 24px 24px;`
+
+Stack all four with `background: [layer3], [layer2], [layer1], var(--bg-primary)`.
+
+### Scroll Animations
+Use `IntersectionObserver` with `{ threshold: 0.08, rootMargin: '0px 0px -50px 0px' }`.
+Default: `opacity:0; transform:translateY(22px); transition: opacity 0.6s ease, transform 0.6s ease;`
+On intersect: add class `visible` → `opacity:1; transform:translateY(0);`
+Stagger grid children: add `transition-delay: calc(var(--i) * 80ms)` where `--i` is set via `el.style.setProperty('--i', index)` in JS.
+
+### Custom Selection & Scrollbar
+```css
+::selection { background: rgba(0,245,196,0.22); color: var(--text-primary); }
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+```
+
+### Focus Visible
+```css
+:focus-visible { outline: 2px solid var(--teal-400); outline-offset: 3px; border-radius: 4px; }
+```
+
+---
+
+## SECTION 1 — NAVIGATION
+
+**Structure**: `[Logo] ........... [Links] [GitHub Stars] [Launch App]`
+
+**Container styles:**
+- `position: sticky; top: 0; z-index: 1000; height: 64px;`
+- Background: `rgba(5,11,20,0.82)` with `backdrop-filter: blur(20px) saturate(180%)`
+- Border bottom: `1px solid var(--border-subtle)`
+- When scrolled > 60px: JS adds class `nav--scrolled` → border-bottom becomes `var(--border-default)`, background alpha increases to 0.92
+- Transition: `all 0.3s ease`
+
+**Logo:**
+- SVG icon (28×28px): A single teal sine wave with a sharp peak — represents a voltammetry trace. Use `<polyline>` with these approximate points (scaled to 28×28): flat left → rise → sharp peak → fall → flat right. Stroke: `var(--teal-400)`, stroke-width 2, no fill.
+- Text: `<span class="logo-text">Electro<span class="logo-accent">Sim</span></span>` — "Electro" in `var(--text-primary)`, "Sim" in `var(--teal-400)`. Font size 17px, weight 600.
+
+**Nav links:**
+- Items: `Solvers`, `Analytics`, `Pipeline`, `Docs`
+- Font: 14px, weight 450, color `var(--text-secondary)`
+- Hover: color `→ var(--text-primary)`, transition 0.2s ease
+- Active state: `border-bottom: 2px solid var(--teal-400); color: var(--text-primary);`
+- Gap between links: 32px
+
+**GitHub Stars badge:**
+- Structure: `[GitHub SVG icon] [⭐] [12.4k]`
+- Star character in `var(--amber-400)`, number in `var(--text-primary)` weight 500
+- Background: `var(--surface-01)`, border: `1px solid var(--border-default)`, border-radius: `var(--r-full)`, padding: `6px 14px`
+- Hover: border-color → `var(--border-strong)`, background → `var(--surface-02)`
+
+**"Launch App ↗" button:**
+- Background: `var(--teal-400)`, color: `var(--bg-primary)`, weight 600, 14px
+- Padding: `8px 20px`, border-radius: `var(--r-full)`
+- Box-shadow: `0 0 20px rgba(0,245,196,0.25)`
+- Hover: `filter: brightness(1.10)`, shadow → `0 0 32px rgba(0,245,196,0.40)`
+- Transition: `all 0.2s ease`
+
+---
+
+## SECTION 2 — ANNOUNCEMENT CHIP
+
+Centered below nav, `margin: 40px auto 0`.
+
+**Structure:**
+`[• v2.4] | [FOWA self-consistency validation is now live →]`
+
+- Outer: `display: inline-flex; align-items: center; border: 1px solid var(--border-default); border-radius: var(--r-full); overflow: hidden; cursor: pointer;`
+- Hover: `border-color: var(--border-accent);`
+- Left badge: `background: var(--surface-02); padding: 5px 12px;` — contains animated teal dot (6px, pulsing `@keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.35);opacity:0.6} }`, 1.8s infinite) + " v2.4" in `var(--teal-400)` 12px weight 600 mono
+- Vertical separator: `1px solid var(--border-default)`
+- Right text: `padding: 5px 14px; font-size: 12px; color: var(--text-secondary);` — "FOWA self-consistency validation is now live"
+- Arrow `→` at the end: `color: var(--teal-400); margin-left: 4px; display:inline-block; transition: transform 0.2s;`
+- Chip hover: arrow `transform: translateX(3px)`
+
+---
+
+## SECTION 3 — HERO (most important section)
+
+### Layout
+Two-column CSS Grid: `grid-template-columns: 1fr 1.1fr; gap: 64px; align-items: center;`
+`min-height: calc(100vh - 64px); padding: 80px 0;`
+
+---
+
+### Left Column
+
+**Headline `<h1>`:**
+```html
+<h1>Publication-Ready<br>
+<span class="gradient-text">Electrochemistry.</span><br>
+Zero Coding Required.</h1>
+```
+`.gradient-text { background: linear-gradient(130deg, #00F5C4 0%, #818CF8 55%, #C084FC 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }`
+
+- Font: `clamp(44px, 5.8vw, 72px)`, weight 800, line-height 1.05, letter-spacing -0.03em
+- Color: `var(--text-primary)` (the span overrides with gradient)
+- Margin-bottom: 24px
+
+**Sub-headline:**
+One concise sentence (max 20 words):
+> "Simulate cyclic voltammetry with a non-uniform grid solver built for diffusion-gradient precision — no code required."
+
+- Font: 17px, color `var(--text-secondary)`, line-height 1.65
+- Margin-bottom: 20px
+
+**Feature pills row** (below the sentence):
+Three `<span>` pills: `⚡ CV Simulation` | `◈ FOWA Extraction` | `◉ Peak Detection`
+- Each: `background: var(--surface-02); border: 1px solid var(--border-default); border-radius: var(--r-full); padding: 4px 14px; font-size: 12px; color: var(--text-secondary);`
+- `display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px;`
+
+**Drag & Drop Upload Zone:**
+```css
+.upload-zone {
+  border: 1.5px dashed var(--border-accent);
+  border-radius: var(--r-lg);
+  background: var(--surface-01);
+  padding: 36px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  margin-bottom: 28px;
+}
+.upload-zone:hover,
+.upload-zone.drag-over {
+  background: var(--teal-glow);
+  border-color: var(--teal-400);
+  transform: scale(1.01);
+}
+```
+Interior content:
+- Cloud-upload SVG icon: 48×48, teal fill (`var(--teal-400)`), with CSS animation `@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }` 2.2s ease-in-out infinite
+- Text below icon: "Drop your CV data here" — 15px weight 500 `var(--text-primary)`, margin-top 12px
+- Sub-text: `or <span class="link-teal">browse files</span> · .csv · .txt · .dat` — 13px, `.link-teal { color: var(--teal-400); text-decoration: underline; text-underline-offset: 3px; }`
+
+Add drag events to `.upload-zone`: `dragover.preventDefault()`, add class `drag-over`; `dragleave` removes it; `drop.preventDefault()`, show brief "File received ✓" message with green border flash.
+
+**Action Row:**
+```html
+<div class="action-row">
+  <button class="btn-primary">Launch App →</button>
+  <button class="btn-secondary">View Python API</button>
+</div>
+<p class="fine-print">Free & open-source · MIT licensed</p>
+```
+`.btn-primary`:
+- `background: var(--teal-400); color: var(--bg-primary); font-size: 15px; font-weight: 600; padding: 12px 30px; border-radius: var(--r-full); border: none; cursor: pointer;`
+- `box-shadow: 0 0 24px rgba(0,245,196,0.30), 0 2px 8px rgba(0,0,0,0.30);`
+- Hover: `filter: brightness(1.08); transform: translateY(-2px) scale(1.02);`
+- Active: `transform: scale(0.97);`
+- `transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);`
+
+`.btn-secondary`:
+- `background: transparent; border: 1px solid var(--border-strong); color: var(--text-primary); font-size: 15px; font-weight: 500; padding: 12px 30px; border-radius: var(--r-full); cursor: pointer;`
+- Hover: `background: var(--surface-02); border-color: var(--border-accent);`
+
+`.action-row`: `display: flex; gap: 12px; align-items: center; flex-wrap: wrap;`
+`.fine-print`: `font-size: 12px; color: var(--text-tertiary); margin-top: 12px;`
+
+---
+
+### Right Column — Instrument Panel
+
+**Outer wrapper** — creates the glow effect:
+```css
+.panel-wrapper {
+  position: relative;
+}
+.panel-wrapper::before {
+  content: '';
+  position: absolute;
+  inset: -30px;
+  background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(0,245,196,0.10), transparent);
+  z-index: 0;
+  filter: blur(20px);
+}
+```
+
+**Panel card** (`.panel`):
+```css
+.panel {
+  position: relative; z-index: 1;
+  background: linear-gradient(145deg, #0D1829, #080F1C);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-elevated);
+}
+```
+
+**Panel Header Bar** (`.panel-header`):
+- Height 42px; `background: var(--bg-elevated); border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; padding: 0 14px; justify-content: space-between;`
+- Left: Three dots `(8px circles: #FF5F56, #FFBD2E, #27C93F, gap 6px)` + `"cv_sim.py"` in `var(--font-mono)` 12px `var(--text-tertiary)` margin-left 10px
+- Right: `<span class="live-badge">• LIVE</span>` — dot is a `<span>` with `animation: pulse 1.8s infinite`, color `var(--green-400)`, font 11px mono weight 600; `letter-spacing: 0.05em`
+
+**Stats Strip** (`.panel-stats`):
+- `display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: var(--surface-01); border-bottom: 1px solid var(--border-subtle);`
+- Left: `K<sub>CAT</sub>` in 8px mono `var(--text-tertiary)` uppercase + below: `1.84 × 10³ s⁻¹` in 22px mono `var(--teal-400)` weight 700
+- Right: `cv_sim.py · 100 mV/s · 0.1 M KCl` in 11px mono `var(--text-tertiary)`
+
+**Chart Area** (`.panel-chart`):
+- Padding: `40px 60px 56px 64px` (left for y-axis label, bottom for x-axis label)
+- Y-axis label: `writing-mode: vertical-rl; transform: rotate(180deg); font: 10px var(--font-mono); color: var(--text-tertiary);` — "Current I (μA)"
+- X-axis label: `text-align: center; font: 10px var(--font-mono); color: var(--text-tertiary);` — "Potential E (V vs Ag/AgCl)"
+- Grid lines: SVG `<line>` elements, `stroke: rgba(255,255,255,0.04)`, stroke-width 0.5
+- **CV Curve**: SVG `<path>` — draw a realistic cyclic voltammogram shape. The path should:
+  - Start at leftmost point (E=+0.6 V) at zero current
+  - Rise gently, then sharply peak at oxidation potential (~E=0.1 V, Ip_a positive)
+  - Fall back through zero and continue to reduction peak (~E=-0.1 V, Ip_c negative)
+  - Return to baseline at E=-0.6 V
+  - Forward scan: stroke `var(--teal-400)`, stroke-width 2.5, fill none
+  - Reverse scan: stroke `rgba(0,245,196,0.40)`, stroke-width 2, dashed `stroke-dasharray: 6 3`
+  - **Animate**: Set `stroke-dasharray` and `stroke-dashoffset` to the path's total length. On page load (after 400ms delay) add class `drawn` → `stroke-dashoffset: 0` with `transition: stroke-dashoffset 1.8s ease-in-out`
+- **Peak markers** (appear after draw animation via `transition-delay: 1.8s`):
+  - Oxidation peak: `<circle>` at peak point, `stroke: #FF6B9D`, `fill: rgba(255,107,157,0.12)`, r=7
+  - Dashed vertical line from peak to x-axis: `stroke: #FF6B9D`, `stroke-dasharray: 4 3`
+  - Reduction peak: `<circle>` stroke `var(--teal-400)`, fill `var(--teal-glow)`, r=7
+
+**Bottom Metrics Strip** (`.panel-metrics`):
+- `display: grid; grid-template-columns: repeat(4,1fr); border-top: 1px solid var(--border-subtle); background: var(--bg-elevated);`
+- Dividers: each cell except last has `border-right: 1px solid var(--border-subtle)`
+- Each cell: `padding: 10px 14px;`
+  - Label: 9px, uppercase, `var(--text-tertiary)`, mono
+  - Value: 16px, weight 600, mono
+  - Cell 1 (ΔE_P 59 mV): value in `var(--teal-400)`
+  - Cell 2 (I_PC/I_PA 0.98): value in `var(--indigo-400)`
+  - Cell 3 (SCAN RATE 100 mV/s): value in `var(--text-primary)`
+  - Cell 4 (TOF 912 s⁻¹): a small pulsing dot `(var(--green-400))` + value in `var(--green-400)`
+
+---
+
+## SECTION 4 — SOCIAL PROOF BAR (NEW)
+
+Placed immediately after the hero, before the features section. Full-width.
+
+```css
+.proof-bar {
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 20px 0;
+  overflow: hidden;
+}
+```
+
+Inner layout: `display: flex; align-items: center; gap: 0; white-space: nowrap;`
+- Left label: `"Trusted by researchers at"` — 12px `var(--text-tertiary)` weight 500, shrink 0, padding-right 24px
+- Separator line left: `flex: 1; height: 1px; background: var(--border-subtle); margin-right: 32px;`
+- Institution names (text only, no logos): `MIT · Stanford · ETH Zürich · Oxford · KAIST · Caltech · TU Berlin`
+  - Each: 13px, weight 500, `var(--text-tertiary)`, opacity 0.55, padding 0 20px
+  - Separator `·` between each
+- Separator line right: mirror of left
+- On screens < 768px: wrap in a marquee container with CSS animation `@keyframes marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }` 25s linear infinite
+
+---
+
+## SECTION 5 — FEATURES
+
+### Section Header
+- Overline: `<span class="overline">• SOLVERS & ANALYTICS</span>` — 11px, uppercase, letter-spacing 0.08em, `var(--teal-400)`, margin-bottom 14px
+- Headline: `"The engine room of modern"` / `<span class="accent">electroanalysis.</span>` — accent class: `color: var(--teal-400)`
+  - Font: clamp(36px, 4vw, 52px), weight 700, letter-spacing -0.025em
+- Body: 17px `var(--text-secondary)`, max-width 560px, line-height 1.65
+
+### Three Feature Cards
+
+**Grid:** `grid-template-columns: repeat(3, 1fr); gap: 20px;`
+
+**Base card styles:**
+```css
+.feat-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-lg);
+  padding: 28px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+.feat-card::before {
+  /* Top accent bar — 3px wide, full width, unique per card */
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+.feat-card:hover {
+  background: var(--bg-tertiary);
+  border-color: var(--border-strong);
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-elevated);
+}
+```
+- Card 1 `::before`: `background: var(--teal-400);`
+- Card 2 `::before`: `background: var(--indigo-400);`
+- Card 3 `::before`: `background: var(--amber-400);`
+
+**Card Header Pattern (each card):**
+```html
+<div class="card-head">
+  <div class="card-icon"><!-- SVG icon --></div>
+  <span class="card-badge card-badge--[color]">METRIC TEXT</span>
+</div>
+<h3>Card Title</h3>
+<p>Card body...</p>
+<div class="card-viz"><!-- visualization --></div>
+<div class="card-chips"><!-- small tech chips --></div>
+```
+`.card-head`: `display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;`
+
+`.card-badge`:
+```css
+.card-badge {
+  font-size: 11px; font-weight: 600;
+  padding: 3px 10px; border-radius: var(--r-full);
+  white-space: nowrap; font-family: var(--font-mono);
+}
+.card-badge--teal   { background: var(--teal-glow);   color: var(--teal-400);   border: 1px solid rgba(0,245,196,0.25); }
+.card-badge--indigo { background: var(--indigo-glow); color: var(--indigo-400); border: 1px solid rgba(99,102,241,0.25); }
+.card-badge--amber  { background: var(--amber-glow);  color: var(--amber-400);  border: 1px solid rgba(251,210,77,0.25); }
+```
+
+**Card 1 — FIRM Solver:**
+- Badge: `"48× faster"` with `.card-badge--amber`
+- Icon: 4×4 dot-grid SVG (20×20px, teal color) suggesting a non-uniform mesh
+- Title: "FIRM Solver" 22px weight 600
+- Body: "Fully Implicit Runge–Kutta on a non-uniform sinh grid that adapts near the electrode — capturing sharp diffusion gradients with a fraction of the nodes."
+- Visualization (SVG 100%×120px):
+  - Electrode wall: vertical `<line>` at x=10, full height, `var(--teal-400)` stroke-width 2
+  - Concentration curve: `<path>` starting at (10, bottom) curving up to (width, ~20% height), representing C(x,t), stroke `var(--teal-400)` width 2
+  - Non-uniform vertical grid lines: 12 lines, densely spaced near x=10 and progressively wider apart toward the right. `stroke: var(--border-default)`, width 0.5
+  - Label "C(x,t)" near curve midpoint; "electrode" rotated 90° at left edge; "bulk" at right edge — all 9px mono `var(--text-tertiary)`
+- Chips below: `[Crank-Nicolson]` `[sinh spacing]` in `.card-chip` (background `var(--surface-02)`, border `var(--border-default)`, border-radius `var(--r-full)`, padding `3px 10px`, font 11px)
+
+**Card 2 — Automated Mechanism ID:**
+- Badge: `"98.7% match"` with `.card-badge--teal` (add green dot prefix: `🟢 98.7%`)
+- Icon: Two overlapping circles (Venn-style, 20×20px, indigo color)
+- Title: "Automated Mechanism ID"
+- Body: "Match experimental waveforms against a library of E, EC, EC2 and catalytic templates. Confidence-scored in milliseconds, no manual fitting."
+- Visualization:
+  - Two side-by-side mini SVG charts (each 42% width) with `"→"` arrow between them (teal colored)
+  - Left chart: white/gray waveform on dark background — label "EXPERIMENTAL" 9px above
+  - Right chart: teal waveform — label "TEMPLATE" 9px above
+  - Below arrow: `"• 98.7% match"` in `var(--teal-400)` 11px
+  - Confidence bar: `height: 4px; border-radius: 9999px; background: var(--surface-02); margin-top: 8px;` with fill div `width: 98.7%; background: linear-gradient(90deg, var(--teal-400), #00E5FF); border-radius: 9999px;`
+- Chips: `[EC²]` `[E + C]` `[★ Catalytic]`
+
+**Card 3 — Python Pipeline:**
+- Badge: `"4 lines"` with `.card-badge--indigo`
+- Icon: Terminal `>_` SVG (20px, indigo)
+- Title: "Python Pipeline"
+- Body: "A clean, typed API. Run simulations, detect peaks and extract kinetics via FOWA in four lines. Publish-ready figures out of the box."
+- Code block:
+```css
+.code-block {
+  background: #040A12;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  padding: 14px 16px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.7;
+  position: relative;
+  margin: 16px 0;
+}
+```
+Content with syntax highlighting spans:
+- `from`, `import` keywords: `color: var(--indigo-400)`
+- `simulate_firm`, `fowa`, `print` function names: `color: var(--teal-400)`
+- Number literals `12.8`, `0.1`: `color: var(--amber-400)`
+- String keys `"lambda_fowa"`, `"k_cat"`: `color: #FCA5A5`
+- Comments `#`: `color: var(--text-tertiary); font-style: italic;`
+- Other text: `var(--text-primary)`
+
+Copy button (top-right, shown on card hover):
+```css
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  background: var(--surface-02); border: 1px solid var(--border-default);
+  border-radius: var(--r-sm); padding: 4px 8px; font-size: 11px;
+  color: var(--text-tertiary); cursor: pointer; opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.feat-card:hover .copy-btn { opacity: 1; }
+```
+On click: copy code to clipboard, change text to "Copied ✓" in `var(--green-400)` for 2 seconds.
+
+---
+
+## SECTION 6 — HOW IT WORKS (NEW SECTION)
+
+### Section Header
+- Overline: `"• WORKFLOW"`
+- Headline: `"From raw data to published figure."`
+- Sub: `"Three steps. No PhD in numerical methods required."`
+
+### Step Grid
+`display: grid; grid-template-columns: 1fr 40px 1fr 40px 1fr; align-items: center; margin-top: 60px;`
+
+**Connector arrows** (the `40px` columns):
+- SVG arrow with teal dashed line: `stroke: var(--teal-400); stroke-dasharray: 5 3; opacity: 0.4;`
+
+**Each step card:**
+- Background: `var(--bg-secondary)`, border `var(--border-default)`, border-radius `var(--r-lg)`, padding 28px
+- Step number (background element): `position: absolute; top: 12px; right: 16px; font-size: 72px; font-weight: 800; color: var(--teal-400); opacity: 0.07; font-family: var(--font-mono); line-height: 1; user-select: none;`
+- Step label: e.g. `"01"` in 11px mono `var(--teal-400)` weight 600 uppercase, margin-bottom 8px
+- Icon: 36px SVG icon in teal
+- Title: 18px weight 600 `var(--text-primary)`, margin-top 12px
+- Body: 14px `var(--text-secondary)`, line-height 1.6, max 2 sentences
+
+Steps:
+1. **Upload** (icon: cloud-upload) — "Drop a raw .csv, .txt, or .dat file. ElectroSim detects scan rate, file format, and potential range automatically."
+2. **Simulate & Analyze** (icon: waveform/chart-line) — "The FIRM solver runs in milliseconds. FOWA extracts λ, k_cat, and TOF. The mechanism classifier identifies EC, catalytic, or E schemes."
+3. **Export** (icon: download/file-chart) — "One-click export generates a publication-ready figure at 300 DPI — formatted for ACS, RSC, or Wiley journals."
+
+---
+
+## SECTION 7 — BENCHMARKING LEADERBOARD
+
+### Header Row
+Left: overline + headline + sub
+Right (aligned to right): `lower is better ↓ · higher is better ↑` in 12px `var(--text-tertiary)`, with small colored arrow icons
+
+### Table Container
+```css
+.table-wrap {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  margin-top: 32px;
+}
+```
+
+**Table controls row** (above table, right-aligned):
+- Toggle: `[⊞ Table] [▰ Chart]` — two buttons, active one has `background: var(--surface-02); color: var(--text-primary); border: 1px solid var(--border-default);`, inactive has `background: transparent; color: var(--text-tertiary);`. Clicking switches view.
+
+**Table Header Row:**
+```css
+.table-head {
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-default);
+  display: grid;
+  grid-template-columns: 48px 1fr 1fr 1fr 1fr;
+  padding: 0 24px;
+  height: 44px;
+  align-items: center;
+}
+.table-head th {
+  font: 600 11px/1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-tertiary);  /* NOT --text-secondary, needs more contrast — use #6A80A0 */
+  cursor: pointer;
+}
+.table-head th:hover { color: var(--teal-400); }
+.table-head th .sort-icon { opacity: 0.5; font-size: 9px; margin-left: 3px; }
+```
+Columns: `#` | `CATALYST` | `OVERPOTENTIAL ↓ (mV)` | `TAFEL SLOPE ↓ (mV/dec)` | `TOF ↑ (s⁻¹)`
+
+**Table Rows:**
+```css
+.table-row {
+  display: grid;
+  grid-template-columns: 48px 1fr 1fr 1fr 1fr;
+  padding: 0 24px;
+  height: 72px;
+  align-items: center;
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background 0.15s ease;
+  cursor: default;
+}
+.table-row:last-child { border-bottom: none; }
+.table-row:hover {
+  background: var(--bg-tertiary);
+  border-left: 3px solid rgba(0,245,196,0.4);
+  padding-left: 21px; /* compensate for 3px border */
+}
+```
+
+**Rank Cell:**
+- Rank 1: Gold crown SVG icon (14px) in `var(--amber-400)` color
+- Rank 2: `"2"` in `#9BA3AF` weight 600
+- Rank 3: `"3"` in `#CD8A5A` weight 600
+- Rank 4-6: number in `var(--text-tertiary)` weight 500
+
+**Catalyst Cell:**
+- Avatar circle (34×34): unique background + 2-letter abbreviation
+  - Fe-N-C → bg `rgba(251,210,77,0.14)`, text `var(--amber-400)`, abbr "Fe"
+  - NiFe-LDH → bg `rgba(56,189,248,0.14)`, text `#38BDF8`, abbr "Ni"
+  - Pt/C → bg `rgba(255,255,255,0.08)`, text `var(--text-secondary)`, abbr "Pt"
+  - CoP → bg `rgba(167,139,250,0.14)`, text `#A78BFA`, abbr "Co"
+  - RuO₂ → bg `rgba(74,222,128,0.14)`, text `var(--green-400)`, abbr "Ru"
+  - MoS₂ → bg `rgba(251,146,60,0.14)`, text `#FB923C`, abbr "Mo"
+- Name: 14px weight 500 `var(--text-primary)` + "TOP" badge on row 1: `background: var(--amber-400); color: var(--bg-primary); font: 700 10px var(--font-display); padding: 1px 7px; border-radius: var(--r-full);`
+- Formula: 12px `var(--text-tertiary)`
+
+**Metric Cells:**
+- Value: 15px `var(--font-mono)` weight 600 `var(--text-primary)` with tiny direction arrow 11px `var(--text-tertiary)` after
+- Progress bar (4px tall, full width, below value):
+  ```css
+  .bar { height: 4px; border-radius: 9999px; background: var(--surface-02); margin-top: 7px; }
+  .bar-fill {
+    height: 100%; border-radius: 9999px;
+    width: 0; /* starts at 0, animated on scroll */
+    transition: width 0.85s ease-out;
+  }
+  ```
+  Bar gradients by rank:
+  - Rank 1: `linear-gradient(90deg, var(--teal-400), #00E5FF)` with `box-shadow: 0 0 8px rgba(0,245,196,0.45)`
+  - Rank 2: `linear-gradient(90deg, var(--teal-500), var(--teal-400))`
+  - Rank 3: `var(--teal-500)`
+  - Rank 4: teal 60% opacity
+  - Rank 5: teal 40% opacity
+  - Rank 6: teal 25% opacity
+
+  Target widths (normalize to rank-1 TOF = 100% for TOF column; similar logic for others):
+  - TOF: 100%, 80%, 59%, 43%, 31%, 14%
+  - Overpotential (lower=better, invert): Rank 1 (380mV) gets shortest bar if raw — but since lower is better and Fe-N-C is ranked first, normalize differently. Use `(max_val - val) / max_val` for ↓ metrics.
+  - Implement bar width animation via IntersectionObserver: when `.table-wrap` enters viewport, set each `.bar-fill` width to target value with `transition-delay: calc(var(--row-i) * 100ms)`.
+
+**Table Footer:**
+- `padding: 12px 24px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center;`
+- Left: "Showing 6 catalysts · normalised to 1 M, 25 °C" — 12px `var(--text-tertiary)`
+- Right: `"⟳ last sync: 2 min ago"` + `"Submit your catalyst →"` (teal link, 12px, hover underline)
+
+---
+
+## SECTION 8 — STATS BAR (NEW)
+
+Placed between leaderboard and final CTA.
+
+```html
+<div class="stats-bar">
+  <div class="stat-item">
+    <span class="stat-num" data-target="2400">0</span><span class="stat-suffix">+</span>
+    <p class="stat-label">Researchers</p>
+  </div>
+  <div class="stat-divider"></div>
+  <div class="stat-item">
+    <span class="stat-num" data-target="340">0</span><span class="stat-suffix">+</span>
+    <p class="stat-label">Publications</p>
+  </div>
+  <div class="stat-divider"></div>
+  <div class="stat-item">
+    <span class="stat-num" data-target="12400">0</span><span class="stat-suffix">k</span>
+    <p class="stat-label">GitHub Stars</p>
+  </div>
+</div>
+```
+```css
+.stats-bar {
+  display: flex; align-items: center; justify-content: center;
+  gap: 0;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-xl);
+  padding: 48px;
+}
+.stat-item { flex: 1; text-align: center; }
+.stat-num { font: 800 52px/1 var(--font-mono); color: var(--teal-400); }
+.stat-suffix { font: 700 32px/1 var(--font-mono); color: var(--teal-400); }
+.stat-label { font-size: 14px; color: var(--text-secondary); margin-top: 8px; }
+.stat-divider { width: 1px; height: 60px; background: var(--border-default); flex-shrink: 0; }
+```
+
+**Counter animation (JS):**
+```javascript
+function animateCounter(el, target, duration = 1500) {
+  const start = performance.now();
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
+  const isK = el.nextElementSibling.textContent === 'k';
+  function step(now) {
+    const p = Math.min((now - start) / duration, 1);
+    const val = Math.floor(easeOut(p) * target);
+    el.textContent = isK ? Math.floor(val / 100) / 10 : val.toLocaleString();
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+```
+Trigger via IntersectionObserver when `.stats-bar` enters viewport.
+
+---
+
+## SECTION 9 — FINAL CTA
+
+```css
+.cta-section {
+  position: relative;
+  background: radial-gradient(ellipse 80% 100% at 50% 110%, rgba(0,245,196,0.09) 0%, transparent 70%), var(--bg-secondary);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--r-xl);
+  padding: 88px 64px;
+  text-align: center;
+  overflow: hidden;
+}
+/* Grid texture overlay */
+.cta-section::before {
+  content: '';
+  position: absolute; inset: 0; z-index: 0;
+  background-image: linear-gradient(var(--border-subtle) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+  background-size: 40px 40px;
+  opacity: 0.5;
+}
+/* Teal glow at bottom center */
+.cta-section::after {
+  content: '';
+  position: absolute; bottom: -50px; left: 50%; transform: translateX(-50%);
+  width: 55%; height: 180px; z-index: 0;
+  background: radial-gradient(ellipse, rgba(0,245,196,0.18), transparent);
+  filter: blur(30px);
+}
+.cta-inner { position: relative; z-index: 1; }
+```
+
+**Trust Badge:**
+```html
+<div class="trust-badge">
+  <span class="star">⭐</span>
+  TRUSTED BY 2,400+ RESEARCHERS
+  <div class="avatar-stack">
+    <div class="av" style="background:#2D3B55;color:#7B9EC7">AR</div>
+    <div class="av" style="background:#2A3B2D;color:#6BAA72">CL</div>
+    <div class="av" style="background:#3B2D3B;color:#AA72AA">MK</div>
+  </div>
+</div>
+```
+```css
+.trust-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(251,210,77,0.10); border: 1px solid rgba(251,210,77,0.25);
+  border-radius: var(--r-full); padding: 6px 16px;
+  font: 600 11px/1 var(--font-display); color: var(--amber-400);
+  text-transform: uppercase; letter-spacing: 0.06em;
+  margin-bottom: 32px;
+}
+.avatar-stack { display: flex; margin-left: 4px; }
+.av { width: 22px; height: 22px; border-radius: 50%; font: 600 9px/22px var(--font-display); text-align: center; border: 1.5px solid var(--bg-secondary); margin-left: -6px; }
+.avatar-stack .av:first-child { margin-left: 0; }
+```
+
+**Headline:**
+```html
+<h2>Run your next <span class="gradient-text">publication</span><br>on ElectroSim.</h2>
+```
+- Font: `clamp(36px, 5vw, 60px)`, weight 800, letter-spacing -0.02em
+
+**Subtext:** "Free forever for academics. Open-source under MIT. Ship reproducible figures in minutes, not weeks."
+- 17px `var(--text-secondary)`, max-width 500px, margin 0 auto, margin-top 16px
+
+**Button Row:**
+- Same `.btn-primary` and `.btn-secondary` as hero but padding `14px 40px`, font 16px
+- Add `margin-top: 40px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;`
+
+---
+
+## SECTION 10 — FOOTER
+
+```css
+.footer {
+  border-top: 1px solid var(--border-subtle);
+  padding: 64px 0 0;
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 48px;
+}
+```
+
+**Column 1 — Brand:**
+- Logo (same as nav)
+- Description: 14px `var(--text-tertiary)` line-height 1.65, max-width 260px, margin 16px 0
+- Status badge: `<span class="status-badge"><span class="status-dot"></span>All systems operational</span>`
+  - `.status-dot`: 6px circle, `var(--green-400)`, animation `pulse 2s infinite`
+  - Badge: `background: var(--surface-01); border: 1px solid var(--border-default); border-radius: var(--r-full); padding: 5px 12px; font-size: 12px; color: var(--text-secondary);`
+- Social icons row (margin-top 20px):
+  - GitHub, Twitter/X, Discord SVG icons (18px, `var(--text-tertiary)`)
+  - Hover: `var(--text-primary)` + `transform: scale(1.1)`
+  - `display: flex; gap: 16px;`
+
+**Columns 2-4:**
+Column header: `font: 600 11px/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-tertiary); margin-bottom: 20px;`
+Links: `font-size: 14px; color: var(--text-secondary); text-decoration: none; display: block; margin-bottom: 12px; transition: color 0.15s;`
+Link hover: `color: var(--text-primary);`
+
+PRODUCT: Solvers, Analytics, Pipeline, Benchmarking, Changelog
+RESOURCES: Documentation, API Reference, Tutorials, Examples, FAQ
+COMMUNITY: GitHub, Discussions `(2.4k members)`, Contributing, Code of Conduct, Roadmap
+
+Note: "2.4k members" on Discord link in small `var(--text-tertiary)` text after the word "Discussions".
+
+**Bottom Bar:**
+```css
+.footer-bottom {
+  border-top: 1px solid var(--border-subtle);
+  padding: 24px 0;
+  margin-top: 64px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+```
+- Left: `"© 2025 ElectroSim · MIT License"` — 13px `var(--text-tertiary)`
+- Right: `Privacy Policy · Terms of Service · Cookie Preferences` — 13px `var(--text-tertiary)` links, gap 20px, hover `var(--text-secondary)`
+
+---
+
+## ANIMATIONS MASTER LIST
+
+### 1. Scroll Reveal (All Sections)
+```javascript
+const reveals = document.querySelectorAll('.reveal');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    entry.target.classList.add('visible');
+    const children = entry.target.querySelectorAll('.reveal-child');
+    children.forEach((el, i) => {
+      el.style.transitionDelay = `${i * 80}ms`;
+      el.classList.add('visible');
+    });
+    obs.unobserve(entry.target);
+  });
+}, { threshold: 0.08, rootMargin: '0px 0px -50px 0px' });
+reveals.forEach(el => obs.observe(el));
+```
+
+### 2. CV Curve Draw-on
+On `DOMContentLoaded` + 400ms delay:
+```javascript
+const path = document.getElementById('cv-curve');
+const len = path.getTotalLength();
+path.style.strokeDasharray = len;
+path.style.strokeDashoffset = len;
+setTimeout(() => {
+  path.style.transition = 'stroke-dashoffset 1.8s ease-in-out';
+  path.style.strokeDashoffset = 0;
+  setTimeout(() => {
+    document.querySelectorAll('.peak-marker').forEach(el => el.classList.add('visible'));
+  }, 1900);
+}, 400);
+```
+
+### 3. Progress Bars
+```javascript
+const tableObs = new IntersectionObserver(entries => {
+  if (!entries[0].isIntersecting) return;
+  document.querySelectorAll('.bar-fill').forEach((el, i) => {
+    setTimeout(() => { el.style.width = el.dataset.target + '%'; }, i * 100);
+  });
+  tableObs.disconnect();
+}, { threshold: 0.2 });
+tableObs.observe(document.querySelector('.table-wrap'));
+```
+
+### 4. Announcement Dot Pulse
+```css
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.4); opacity: 0.55; }
+}
+.pulse-dot { animation: pulse 1.8s ease-in-out infinite; }
+```
+
+### 5. Upload Zone Float Icon
+```css
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.upload-icon { animation: float 2.2s ease-in-out infinite; }
+```
+
+### 6. Upload Zone Drag Events
+```javascript
+const zone = document.querySelector('.upload-zone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', e => {
+  e.preventDefault(); zone.classList.remove('drag-over');
+  const name = e.dataTransfer.files[0]?.name || 'file';
+  zone.querySelector('.upload-text').textContent = `✓ ${name} received`;
+  zone.style.borderColor = 'var(--green-400)';
+  setTimeout(() => {
+    zone.querySelector('.upload-text').textContent = 'Drop your CV data here';
+    zone.style.borderColor = '';
+  }, 2500);
+});
+```
+
+### 7. Copy Button
+```javascript
+document.querySelectorAll('.copy-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const code = btn.closest('.code-block').querySelector('code').innerText;
+    navigator.clipboard.writeText(code);
+    btn.textContent = 'Copied ✓';
+    btn.style.color = 'var(--green-400)';
+    setTimeout(() => { btn.textContent = 'Copy'; btn.style.color = ''; }, 2000);
+  });
+});
+```
+
+### 8. Nav Scroll Effect
+```javascript
+window.addEventListener('scroll', () => {
+  document.querySelector('.nav').classList.toggle('nav--scrolled', window.scrollY > 60);
+}, { passive: true });
+```
+
+---
+
+## RESPONSIVE BREAKPOINTS
+
+### Tablet (max-width: 1024px)
+- Hero: `grid-template-columns: 1fr` (stack columns), visualization moves below text, max-width 560px, margin: 0 auto
+- Feature cards: `grid-template-columns: repeat(2,1fr)` — third card spans full width
+- Stats bar: `flex-direction: column; gap: 32px;` — dividers become horizontal 1px lines
+
+### Mobile (max-width: 768px)
+- `.container`: `padding: 0 20px`
+- Nav: hide links, show hamburger icon (3 horizontal lines SVG). Click → full-screen overlay with links centered, X to close. Smooth `opacity` + `transform` transition.
+- Hero headline: `font-size: clamp(38px, 8vw, 56px)`
+- Feature cards: `grid-template-columns: 1fr`
+- Leaderboard: `overflow-x: auto` on table wrapper; CATALYST column: `position: sticky; left: 0; background: var(--bg-secondary);`
+- Footer grid: `grid-template-columns: 1fr 1fr`, brand column spans full width on first row
+- How it works: `grid-template-columns: 1fr`, connectors rotate 90°
+
+---
+
+## ACCESSIBILITY REQUIREMENTS
+
+1. `<html lang="en">`
+2. Skip link: `<a href="#main" class="skip-link">Skip to main content</a>` — visually hidden until focused: `position: absolute; transform: translateY(-100%); :focus { transform: translateY(0); z-index: 9999; }`
+3. All SVG icons: `aria-hidden="true"` on decorative; `aria-label="..."` on interactive
+4. Upload zone: `role="button" tabindex="0" aria-label="Upload CV data file"`
+5. Table: `<thead>` with `<th scope="col">`, `<tbody>`, proper semantics
+6. Announcement chip: `role="status"`
+7. Live badge in panel: `aria-live="polite" aria-label="Live simulation running"`
+8. All `:focus-visible` rings use `outline: 2px solid var(--teal-400); outline-offset: 3px;`
+9. Color is never the sole differentiator — rank numbers + bar widths + badge text all provide parallel information
+
+---
+
+## META TAGS (include in `<head>`)
+
+```html
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ElectroSim — Publication-Ready Electrochemistry. Zero Coding Required.</title>
+<meta name="description" content="Simulate cyclic voltammetry with non-uniform grid solvers. Drop raw CSVs for instant peak detection, FOWA kinetic extraction, and benchmark analytics." />
+<meta property="og:title" content="ElectroSim" />
+<meta property="og:description" content="Publication-ready electrochemistry. Zero coding required. Free for academics." />
+<meta property="og:type" content="website" />
+<meta name="theme-color" content="#050B14" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+```
+
+---
+
+## CHECKLIST BEFORE FINALIZING
+
+- [ ] All colors use CSS custom properties from the token list — no hardcoded hex except inside gradient definitions
+- [ ] The teal value is **exactly** `#00F5C4` everywhere — no variation between nav, buttons, and chart
+- [ ] The gradient text on "Electrochemistry." and "publication" uses the exact same gradient definition
+- [ ] CV curve SVG has `stroke-dasharray` and `stroke-dashoffset` animation set up
+- [ ] Progress bars all start at `width: 0` and animate on IntersectionObserver trigger
+- [ ] Number counters in stats bar animate from 0 on scroll
+- [ ] Upload zone responds to `dragover`, `dragleave`, and `drop` events
+- [ ] Copy button appears on feature card 3 hover, copies code, shows "Copied ✓"
+- [ ] Nav becomes slightly more opaque on scroll > 60px
+- [ ] Announcement chip arrow shifts 3px right on hover
+- [ ] All progress bars on leaderboard use the rank-appropriate gradient
+- [ ] Rank 1 bar has the glowing box-shadow
+- [ ] Footer has copyright, privacy/terms links, and social icons
+- [ ] Hamburger menu works on mobile
+- [ ] `::selection` custom color is set
+- [ ] Custom scrollbar is set
+- [ ] `:focus-visible` rings are set on all interactive elements
+- [ ] HTML lang attribute is `en`
+- [ ] Skip to content link is present

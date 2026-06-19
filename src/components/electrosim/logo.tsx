@@ -33,7 +33,7 @@ export function Logo({
       )}
     >
       Electro
-      <span className={theme === "light" ? "text-[#22D3EE]" : "text-[#22D3EE] glow-text-cyan"}>
+      <span className={theme === "light" ? "text-[#00F5C4]" : "text-[#00F5C4] glow-text-cyan"}>
         Sim
       </span>
     </span>
@@ -48,17 +48,17 @@ export function Logo({
       xmlns="http://www.w3.org/2000/svg"
       className="transition-transform duration-300 group-hover:scale-105 shrink-0"
       aria-hidden="true"
-      style={theme === "dark" ? { filter: "drop-shadow(0 0 8px rgba(34, 211, 238, 0.5))" } : undefined}
+      style={theme === "dark" ? { filter: "drop-shadow(0 0 8px rgba(0, 245, 196, 0.5))" } : undefined}
     >
       <defs>
         <linearGradient id={gradId} x1="6" y1="32" x2="58" y2="32" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#22D3EE" />
-          <stop offset="0.55" stopColor="#06B6D4" />
-          <stop offset="1" stopColor="#00FF94" />
+          <stop stopColor="#00F5C4" />
+          <stop offset="0.55" stopColor="#00C49A" />
+          <stop offset="1" stopColor="#818CF8" />
         </linearGradient>
         <linearGradient id={gradId2} x1="6" y1="32" x2="58" y2="32" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#00FF94" />
-          <stop offset="1" stopColor="#22D3EE" />
+          <stop stopColor="#818CF8" />
+          <stop offset="1" stopColor="#00F5C4" />
         </linearGradient>
       </defs>
       <path
