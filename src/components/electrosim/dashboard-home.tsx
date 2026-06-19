@@ -52,7 +52,7 @@ function useDecode(value: string, trigger: unknown, duration = 400) {
       return;
     }
     const target = value;
-    const chars = "0123456789.ABCDEFabcdefλψμ—";
+    const chars = "0123456789.ABCDEFabcdefλψμ-";
     let frame = 0;
     const totalFrames = Math.floor(duration / 25);
     const interval = setInterval(() => {
@@ -85,7 +85,7 @@ function useSpotlight() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * STAT CARD — count-up + pastel SVG area chart + ripple on hover
+ * STAT CARD - count-up + pastel SVG area chart + ripple on hover
  * ════════════════════════════════════════════════════════════════════════════ */
 function StatCard({
   label,
@@ -156,7 +156,7 @@ function StatCard({
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * RECENT SIM ROW — staggered spring + hover expand + convex glass lens icon
+ * RECENT SIM ROW - staggered spring + hover expand + convex glass lens icon
  * ════════════════════════════════════════════════════════════════════════════ */
 function RecentSimRow({ run, index }: { run: typeof RECENT_RUNS[0]; index: number }) {
   const [expanded, setExpanded] = useState(false);
@@ -221,7 +221,7 @@ const RECENT_RUNS = [
 ];
 
 /* ════════════════════════════════════════════════════════════════════════════
- * QUICK ACTION BUTTON — spotlight + click depress + border glow
+ * QUICK ACTION BUTTON - spotlight + click depress + border glow
  * ════════════════════════════════════════════════════════════════════════════ */
 function QuickAction({
   icon: Icon,
@@ -257,7 +257,7 @@ function QuickAction({
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * LAST RESULT READOUT — cybernetic decode text reveal
+ * LAST RESULT READOUT - cybernetic decode text reveal
  * ════════════════════════════════════════════════════════════════════════════ */
 function DecodeValue({ value, trigger, suffix, color }: { value: string; trigger: unknown; suffix?: string; color?: string }) {
   const display = useDecode(value, trigger);
@@ -314,7 +314,7 @@ export function DashboardHome() {
           </p>
         </div>
 
-        {/* Stat cards — 4 with count-up + pastel SVG charts */}
+        {/* Stat cards - 4 with count-up + pastel SVG charts */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           {stats.map((s) => (
             <StatCard key={s.label} {...s} />
@@ -322,7 +322,7 @@ export function DashboardHome() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          {/* Recent Simulations — staggered spring cascade + hover expand */}
+          {/* Recent Simulations - staggered spring cascade + hover expand */}
           <div className="lg:col-span-2 dash-card rounded-2xl overflow-hidden">
             <div className="flex items-center justify-between px-5 py-4 border-b border-[#F1F5F9]">
               <h2 className="text-[15px] font-semibold text-[#0F172A]">Recent Simulations</h2>
@@ -339,7 +339,7 @@ export function DashboardHome() {
 
           {/* Right panel: Quick Actions + Last Result */}
           <div className="space-y-5">
-            {/* Quick Actions — spotlight + click glow */}
+            {/* Quick Actions - spotlight + click glow */}
             <div className="dash-card rounded-2xl p-5">
               <h2 className="text-[15px] font-semibold text-[#0F172A] mb-4">Quick Actions</h2>
               <div className="space-y-2.5">
@@ -349,7 +349,7 @@ export function DashboardHome() {
               </div>
             </div>
 
-            {/* Last Result — cybernetic decode */}
+            {/* Last Result - cybernetic decode */}
             {simResult ? (
               <div className="dash-card rounded-2xl p-5">
                 <h2 className="text-[15px] font-semibold text-[#0F172A] mb-4">Last Result</h2>

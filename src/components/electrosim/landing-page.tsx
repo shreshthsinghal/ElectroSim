@@ -40,7 +40,7 @@ function useActiveAfter(delay = 400) {
   return active;
 }
 
-// 3D tilt hook — tracks mouse over the element and returns rotateX/rotateY
+// 3D tilt hook - tracks mouse over the element and returns rotateX/rotateY
 function useTilt<T extends HTMLElement>(): {
   ref: RefObject<T>;
   style: React.CSSProperties;
@@ -71,7 +71,7 @@ function useTilt<T extends HTMLElement>(): {
   };
 }
 
-// Magnetic button hook — pulls the button towards the cursor within a threshold
+// Magnetic button hook - pulls the button towards the cursor within a threshold
 function useMagnetic<T extends HTMLElement>(strength = 0.4, threshold = 120): {
   ref: RefObject<T>;
   onMouseMove: (e: React.MouseEvent) => void;
@@ -108,7 +108,7 @@ function useMagnetic<T extends HTMLElement>(strength = 0.4, threshold = 120): {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * NAV — bright, airy, glassmorphic
+ * NAV - bright, airy, glassmorphic
  * ════════════════════════════════════════════════════════════════════════════ */
 function Navbar() {
   const setView = useElectrosimStore((s) => s.setView);
@@ -218,7 +218,7 @@ function Navbar() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * HERO — floating glass window with self-drawing CV curve
+ * HERO - floating glass window with self-drawing CV curve
  * ════════════════════════════════════════════════════════════════════════════ */
 function CVGraphPanel() {
   const [drawn, setDrawn] = useState(false);
@@ -243,7 +243,7 @@ function CVGraphPanel() {
               <span className="h-2.5 w-2.5 rounded-full bg-[#FFBD2E]" />
               <span className="h-2.5 w-2.5 rounded-full bg-[#28C840]" />
             </span>
-            <span className="text-[11px] font-mono text-[#94A3B8] ml-1.5">cv_sim.py — ElectroSim Studio</span>
+            <span className="text-[11px] font-mono text-[#94A3B8] ml-1.5">cv_sim.py - ElectroSim Studio</span>
           </div>
           <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold text-[#10B981]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
@@ -294,7 +294,7 @@ function CVGraphPanel() {
             {/* Fill under forward scan */}
             <path d={`${fwdPath} L 540 160 L 40 160 Z`} fill="url(#cv-fill-light)" opacity={drawn ? 1 : 0} style={{ transition: "opacity 1s ease 1.4s" }} />
 
-            {/* Forward scan — draw on */}
+            {/* Forward scan - draw on */}
             <path
               d={fwdPath}
               fill="none"
@@ -308,7 +308,7 @@ function CVGraphPanel() {
                 transition: "stroke-dashoffset 1.8s cubic-bezier(0.25, 1, 0.5, 1)",
               }}
             />
-            {/* Reverse scan — dashed, fades in */}
+            {/* Reverse scan - dashed, fades in */}
             <path
               d={revPath}
               fill="none"
@@ -363,7 +363,7 @@ function Hero() {
       <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse 80% 50% at 50% 0%, rgba(59,130,246,0.06), transparent 70%)" }} />
 
       <div className="relative mx-auto max-w-[1240px] grid grid-cols-1 lg:grid-cols-[1fr_1.05fr] gap-12 items-center">
-        {/* Left — copy */}
+        {/* Left - copy */}
         <div>
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -396,7 +396,7 @@ function Hero() {
             transition={{ duration: 0.7, ease: EASE, delay: 0.15 }}
             className="mt-6 max-w-[520px] text-[17px] text-[#475569] leading-[1.65]"
           >
-            Simulate cyclic voltammetry with a non-uniform grid solver built for diffusion-gradient precision — no code required. Drop a CSV, get publication-ready figures in seconds.
+            Simulate cyclic voltammetry with a non-uniform grid solver built for diffusion-gradient precision - no code required. Drop a CSV, get publication-ready figures in seconds.
           </motion.p>
 
           <motion.div
@@ -432,7 +432,7 @@ function Hero() {
           </motion.div>
         </div>
 
-        {/* Right — floating glass window */}
+        {/* Right - floating glass window */}
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -446,7 +446,7 @@ function Hero() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * FEATURES — glassmorphic cards with 3D tilt + mesh gradient bg
+ * FEATURES - glassmorphic cards with 3D tilt + mesh gradient bg
  * ════════════════════════════════════════════════════════════════════════════ */
 function FeatureCard({
   icon: Icon,
@@ -600,7 +600,7 @@ function Features() {
             badge="48× faster"
             badgeColor="#06B6D4"
             title="FIRM Solver"
-            body="Fully Implicit Runge–Kutta on a non-uniform sinh grid that adapts near the electrode — capturing sharp diffusion gradients with a fraction of the nodes."
+            body="Fully Implicit Runge–Kutta on a non-uniform sinh grid that adapts near the electrode - capturing sharp diffusion gradients with a fraction of the nodes."
           >
             <FirmViz />
           </FeatureCard>
@@ -629,7 +629,7 @@ function Features() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * WORKFLOW — scroll-triggered vertical timeline with drawing line
+ * WORKFLOW - scroll-triggered vertical timeline with drawing line
  * ════════════════════════════════════════════════════════════════════════════ */
 function WorkflowSection() {
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -639,7 +639,7 @@ function WorkflowSection() {
   });
   // Smooth the line height growth
   const lineHeight = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
-  // Hoisted to top-level (Rules of Hooks — can't call useTransform inside JSX)
+  // Hoisted to top-level (Rules of Hooks - can't call useTransform inside JSX)
   const lineHeightPct = useTransform(lineHeight, (v) => `${v * 100}%`);
 
   const steps = [
@@ -647,7 +647,7 @@ function WorkflowSection() {
       num: "01",
       icon: UploadCloud,
       title: "Upload",
-      body: "Drop a raw .csv, .txt, or .dat file. ElectroSim detects scan rate, file format, and potential range automatically — no manual configuration.",
+      body: "Drop a raw .csv, .txt, or .dat file. ElectroSim detects scan rate, file format, and potential range automatically - no manual configuration.",
       color: "#06B6D4",
     },
     {
@@ -661,7 +661,7 @@ function WorkflowSection() {
       num: "03",
       icon: Download,
       title: "Export",
-      body: "One-click export generates a publication-ready figure at 300 DPI — formatted for ACS, RSC, or Wiley journals. Ship it straight to your manuscript.",
+      body: "One-click export generates a publication-ready figure at 300 DPI - formatted for ACS, RSC, or Wiley journals. Ship it straight to your manuscript.",
       color: "#10B981",
     },
   ];
@@ -682,7 +682,7 @@ function WorkflowSection() {
         <div className="relative">
           {/* Track (background) line */}
           <div className="absolute left-[28px] sm:left-1/2 top-0 bottom-0 w-[2px] -translate-x-1/2 bg-[#E2E8F0]" />
-          {/* Animated gradient line — grows with scroll */}
+          {/* Animated gradient line - grows with scroll */}
           <motion.div
             className="absolute left-[28px] sm:left-1/2 top-0 w-[2px] -translate-x-1/2 gradient-line-vertical"
             style={{ height: lineHeightPct }}
@@ -740,7 +740,7 @@ function WorkflowSection() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * LEADERBOARD — animated bars, hover scale + dim siblings
+ * LEADERBOARD - animated bars, hover scale + dim siblings
  * ════════════════════════════════════════════════════════════════════════════ */
 type Catalyst = { name: string; formula: string; overpotential: number; tof: number; color: string; abbr: string };
 const CATALYSTS: Catalyst[] = [
@@ -876,7 +876,7 @@ function Leaderboard() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * MAGNETIC CTA — dotted grid + magnetic button
+ * MAGNETIC CTA - dotted grid + magnetic button
  * ════════════════════════════════════════════════════════════════════════════ */
 function MagneticCTA() {
   const setView = useElectrosimStore((s) => s.setView);
@@ -889,14 +889,14 @@ function MagneticCTA() {
         className="relative mx-auto max-w-[1100px] rounded-3xl border border-[#E2E8F0] bg-white overflow-hidden"
         style={{ boxShadow: "0 16px 48px rgba(59,130,246,0.08)" }}
         onMouseMove={(e) => {
-          // Tint the dotted grid based on cursor proximity — simple hover-state toggle
+          // Tint the dotted grid based on cursor proximity - simple hover-state toggle
           const r = e.currentTarget.getBoundingClientRect();
           const inside = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
           setHovered(inside);
         }}
         onMouseLeave={() => setHovered(false)}
       >
-        {/* Dotted grid bg — dots shift color on hover */}
+        {/* Dotted grid bg - dots shift color on hover */}
         <div
           className="absolute inset-0 transition-all duration-500"
           style={{

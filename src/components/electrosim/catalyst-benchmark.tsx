@@ -38,7 +38,7 @@ const DATA: Catalyst[] = [
 type Metric = "overpotential" | "tafel" | "tof";
 
 /* ════════════════════════════════════════════════════════════════════════════
- * 3D BAR CHART — CSS 3D transforms + glassmorphism, animate from zero on mount,
+ * 3D BAR CHART - CSS 3D transforms + glassmorphism, animate from zero on mount,
  * FLIP re-sort on metric toggle, synchronized hover spotlight
  * ════════════════════════════════════════════════════════════════════════════ */
 function BarChart3D({
@@ -142,7 +142,7 @@ function BarChart3D({
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * RACING PROGRESS BARS — staggered fill on scroll into view
+ * RACING PROGRESS BARS - staggered fill on scroll into view
  * ════════════════════════════════════════════════════════════════════════════ */
 function RacingBars({
   metric,
@@ -307,7 +307,7 @@ export function CatalystBenchmark() {
           </div>
         </div>
 
-        {/* Metric toggle — fluid FLIP */}
+        {/* Metric toggle - fluid FLIP */}
         <div className="flex items-center justify-between mb-5">
           <div className="text-[14px] font-semibold text-[#0F172A]">
             {metricLabel} <span className="text-[12px] font-normal text-[#94A3B8]">· {metricDir} is better</span>

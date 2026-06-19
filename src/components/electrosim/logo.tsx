@@ -11,7 +11,7 @@ type LogoProps = {
 };
 
 /**
- * ElectroSim logo — voltammogram-glyph mark + wordmark.
+ * ElectroSim logo - voltammogram-glyph mark + wordmark.
  * Dark sci-fi variant: glowing cyan→plasma gradient mark, neon wordmark.
  */
 export function Logo({

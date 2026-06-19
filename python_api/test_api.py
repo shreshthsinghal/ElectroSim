@@ -39,7 +39,7 @@ check("API is reachable", r.status_code == 200)
 check("Version field present", "version" in r.json())
 
 # ── T1: LAMBDA CALCULATION ───────────────────────────────────────────────────
-print("\n▶  T1 — Lambda Calculation")
+print("\n▶  T1 - Lambda Calculation")
 R, F, T_K, n = 8.314, 96485.0, 298.15, 1
 
 cases = [
@@ -57,8 +57,8 @@ for v_mVs, kcat, expected_lam in cases:
     )
 
 # ── T2: REVERSIBLE LIMIT (Nicholson-Shain benchmark) ─────────────────────────
-print("\n▶  T2 — Reversible Limit (Nicholson-Shain benchmark)")
-d = simulate(1000, 1, solver="bdf")   # λ ≈ 0.026 — essentially reversible
+print("\n▶  T2 - Reversible Limit (Nicholson-Shain benchmark)")
+d = simulate(1000, 1, solver="bdf")   # λ ≈ 0.026 - essentially reversible
 ipc = d["peakData"]["ipc"]
 ipa_RS = d["randlesSevcik"]["predicted_ipa"]
 measured = d["randlesSevcik"]["measured_ipa"]
@@ -78,8 +78,8 @@ check("Randles-Ševčík deviation < 20%",
       f"got {d['randlesSevcik']['deviation']}%")
 
 # ── T3: CATALYTIC REGIME DETECTION ──────────────────────────────────────────
-print("\n▶  T3 — Catalytic Regime Detection")
-d_cat = simulate(100, 50)   # λ ≈ 12.85 — fully catalytic
+print("\n▶  T3 - Catalytic Regime Detection")
+d_cat = simulate(100, 50)   # λ ≈ 12.85 - fully catalytic
 
 check("Regime is catalytic at λ≈12.85",
       d_cat["peakData"]["regime"] == "catalytic")
@@ -95,7 +95,7 @@ check("Plateau current (ipc) positive",
       d_cat["peakData"]["ipc"] > 0)
 
 # ── T4: LAMBDA GROWTH (sqrt scaling) ─────────────────────────────────────────
-print("\n▶  T4 — Catalytic Current Scales as √λ")
+print("\n▶  T4 - Catalytic Current Scales as √λ")
 runs = [(10, 2.569), (50, 12.846), (250, 64.228)]
 ipcs = []
 for kcat, expected_lam in runs:
@@ -114,7 +114,7 @@ check("I_pc(kcat=250) / I_pc(kcat=50) ≈ √5 ± 15%",
       f"ratio={ratio_C_B:.3f}, expected={sqrt5:.3f}")
 
 # ── T5: SCAN RATE INVARIANCE ─────────────────────────────────────────────────
-print("\n▶  T5 — Scan Rate Invariance (catalytic plateau)")
+print("\n▶  T5 - Scan Rate Invariance (catalytic plateau)")
 scan_rates = [50, 100, 200, 500, 1000]
 plateau_currents = []
 for v in scan_rates:
@@ -129,7 +129,7 @@ check("Catalytic I_pc varies <10% across 20× scan rate range",
       f"spread={spread:.1f}% across {scan_rates}")
 
 # ── T6: SOLVER AGREEMENT ─────────────────────────────────────────────────────
-print("\n▶  T6 — Solver Agreement (all 4 solvers)")
+print("\n▶  T6 - Solver Agreement (all 4 solvers)")
 solvers = ["bdf", "adam", "newton", "rk4"]
 results = {}
 for s in solvers:
@@ -154,7 +154,7 @@ for s in ["newton", "rk4"]:
           f"{s}={results[s]['ipc']:.2f}, bdf={ref_ipc:.2f}")
 
 # ── T7: CURVE DATA INTEGRITY ─────────────────────────────────────────────────
-print("\n▶  T7 — Curve Data Integrity")
+print("\n▶  T7 - Curve Data Integrity")
 d = simulate(100, 50)
 curve = d["curveData"]
 
@@ -171,7 +171,7 @@ check("No NaN values in currents",
       all(p["current"] == p["current"] for p in curve))
 
 # ── T8: ALPHA SENSITIVITY ────────────────────────────────────────────────────
-print("\n▶  T8 — Transfer Coefficient (alpha) sensitivity")
+print("\n▶  T8 - Transfer Coefficient (alpha) sensitivity")
 d_lo = simulate(1000, 1, alpha=0.2)
 d_hi = simulate(1000, 1, alpha=0.8)
 
@@ -182,10 +182,10 @@ print(f"  ℹ  INFO: I_pc(alpha=0.2)={d_lo['peakData']['ipc']:.2f} μA  "
       f"I_pc(alpha=0.8)={d_hi['peakData']['ipc']:.2f} μA  "
       f"diff={diff:.2f} μA")
 if diff < 1.0:
-    print("  ℹ  Alpha has no effect on simulation (expected — not yet implemented)")
+    print("  ℹ  Alpha has no effect on simulation (expected - not yet implemented)")
 
 # ── T9: EXTRACT ENDPOINT ─────────────────────────────────────────────────────
-print("\n▶  T9 — Extract Endpoint (/extract)")
+print("\n▶  T9 - Extract Endpoint (/extract)")
 sample_data = [
     {"potential": p, "current": np.sin(p/50) * 100}
     for p in np.linspace(-200, 200, 100)
@@ -206,7 +206,7 @@ check("Mechanism confidences sum to ~100%",
       f"sum={mech_total:.1f}")
 
 # ── T10: EDGE CASES ──────────────────────────────────────────────────────────
-print("\n▶  T10 — Edge Cases")
+print("\n▶  T10 - Edge Cases")
 
 # Minimum k_cat
 d_min = simulate(1000, 1)

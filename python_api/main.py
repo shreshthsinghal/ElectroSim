@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from typing import List
 
 # Heavy solver imports are LAZY (inside handlers) to keep uvicorn's baseline
-# memory footprint small — the sandbox OOM-reaper targets the largest process
+# memory footprint small - the sandbox OOM-reaper targets the largest process
 # when Next.js dev compilation spikes memory, so a lean uvicorn survives.
 _simulate_efd = None
 _simulate_cn  = None
@@ -38,7 +38,7 @@ app.add_middleware(
     CORSMiddleware,
     # Sandbox: allow all origins so the browser can call the backend directly
     # through the Caddy gateway via /simulate?XTransformPort=8000 (relative URL,
-    # same-origin from the browser's perspective — no preflight needed).
+    # same-origin from the browser's perspective - no preflight needed).
     allow_origins=["*"],
     allow_credentials=False,
     allow_methods=["*"],
@@ -172,7 +172,7 @@ def simulate(req: SimulationRequest):
         # ── Reversible / near-reversible: Randles-Ševčík validation ──────────
         # RS predicts the forward (cathodic) peak current magnitude. We compare
         # ipc (forward peak) to the RS prediction. The reverse (anodic) peak ipa
-        # is anomalously low in this solver (≈0.58×ipc — a known limitation re:
+        # is anomalously low in this solver (≈0.58×ipc - a known limitation re:
         # baseline measurement, see Bug 3 footnote in the UI), so using ipa for
         # the comparison would give ~48% deviation. Using ipc gives ~3%.
         delta_Ep = round(abs(Epa - Epc), 2)

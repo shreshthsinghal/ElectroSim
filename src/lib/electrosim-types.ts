@@ -1,5 +1,5 @@
 /**
- * Shared ElectroSim types — mirroring the Python API response shapes.
+ * Shared ElectroSim types - mirroring the Python API response shapes.
  * Backend: python_api/main.py (/simulate, /extract endpoints).
  */
 
@@ -73,7 +73,7 @@ export interface SimulationResponse {
 export interface SimulationRequest {
   scanRate: number;   // mV/s
   kcat: number;       // s⁻¹
-  alpha: number;      // transfer coefficient (accepted but not yet used — Bug 4)
+  alpha: number;      // transfer coefficient (accepted but not yet used - Bug 4)
   solver: SolverId;
   nPoints?: number;
 }

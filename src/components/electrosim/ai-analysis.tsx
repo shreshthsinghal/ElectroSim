@@ -32,7 +32,7 @@ const SAMPLE_CSV = [
 ].map(([potential, current]) => ({ potential, current }));
 
 /* ════════════════════════════════════════════════════════════════════════════
- * AI CORE — breathing multi-layer gradient orb (empty state)
+ * AI CORE - breathing multi-layer gradient orb (empty state)
  * ════════════════════════════════════════════════════════════════════════════ */
 function AICore({ spinning }: { spinning: boolean }) {
   return (
@@ -92,7 +92,7 @@ function SkeletonCard() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * PARTICLE STREAM — glowing particles fly from left to right pane
+ * PARTICLE STREAM - glowing particles fly from left to right pane
  * ════════════════════════════════════════════════════════════════════════════ */
 function ParticleStream({ active }: { active: boolean }) {
   if (!active) return null;
@@ -155,7 +155,7 @@ export function AiAnalysis() {
     setError(null);
     setResult(null);
     setPhase("ingesting");
-    if (label) setFile({ name: label, size: "—" });
+    if (label) setFile({ name: label, size: "-" });
     // Phase 1: particles + core spin (0.8s)
     await new Promise((r) => setTimeout(r, 800));
     // Phase 2: skeleton loader (1.5s while API runs)
@@ -241,7 +241,7 @@ export function AiAnalysis() {
               )}
               style={{ minHeight: 320 }}
             >
-              {/* SVG dashed border — marching ants (idle) + solid glow (drag-over) */}
+              {/* SVG dashed border - marching ants (idle) + solid glow (drag-over) */}
               <svg className="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none">
                 <rect
                   x="2" y="2" width="calc(100% - 4px)" height="calc(100% - 4px)" rx="22"
@@ -321,7 +321,7 @@ export function AiAnalysis() {
               }
             }} />
 
-            {/* Magic Button — liquid fill + magnetic pull */}
+            {/* Magic Button - liquid fill + magnetic pull */}
             <button
               onClick={() => !isBusy && runIngestion(SAMPLE_CSV, "sample_cv.csv")}
               disabled={isBusy}
@@ -343,7 +343,7 @@ export function AiAnalysis() {
             <div className="ai-panel p-6 sm:p-8 min-h-[500px]">
               <AnimatePresence mode="wait">
                 {phase === "idle" && (
-                  /* ── Awake AI Empty State — breathing core ── */
+                  /* ── Awake AI Empty State - breathing core ── */
                   <motion.div
                     key="idle"
                     initial={{ opacity: 0 }}

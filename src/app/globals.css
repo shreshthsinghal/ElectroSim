@@ -52,17 +52,17 @@
 :root {
   --radius: 0.75rem;
 
-  /* Font stacks (system — fast compile, no network fetch) */
+  /* Font stacks (system - fast compile, no network fetch) */
   --font-inter: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-jetbrains-mono: ui-monospace, "SF Mono", Menlo, Monaco, "Cascadia Code", monospace;
   --font-space-grotesk: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
 
-  /* ══ ELECTROSIM — SCIENTIFIC INSTRUMENT THEME ═════════════════════════════
+  /* ══ ELECTROSIM - SCIENTIFIC INSTRUMENT THEME ═════════════════════════════
      Deep navy lab background, teal #00F5C4 primary, indigo/amber/green accents.
      "Serious science, made elegant." Linear.app × Vercel × oscilloscope. */
 
-  /* Backgrounds — deep navy layered */
-  --bg-void:      #050B14;   /* deepest — page base */
+  /* Backgrounds - deep navy layered */
+  --bg-void:      #050B14;   /* deepest - page base */
   --bg-deep:      #080F1C;   /* primary surface */
   --bg-panel:     #0D1829;   /* card/panel */
   --bg-glass:     rgba(13, 24, 41, 0.6);  /* glassmorphic */
@@ -79,8 +79,8 @@
   --border-bright: rgba(255, 255, 255, 0.18);
   --border-accent: rgba(0, 245, 196, 0.25);
 
-  /* Teal — primary accent (exact #00F5C4) */
-  --cyan:        #00F5C4;   /* teal-400 — primary (kept --cyan name for back-compat) */
+  /* Teal - primary accent (exact #00F5C4) */
+  --cyan:        #00F5C4;   /* teal-400 - primary (kept --cyan name for back-compat) */
   --cyan-bright: #00F5C4;
   --cyan-glow:   rgba(0, 245, 196, 0.14);
   --cyan-glow-lg: rgba(0, 245, 196, 0.28);
@@ -88,24 +88,24 @@
   --teal-500:    #00C49A;
   --teal-600:    #008F6F;
 
-  /* Indigo — secondary accent */
+  /* Indigo - secondary accent */
   --ai:        #818CF8;   /* indigo-400 */
   --ai-bright: #6366F1;
   --ai-glow:   rgba(99, 102, 241, 0.18);
   --indigo-400: #818CF8;
   --indigo-500: #6366F1;
 
-  /* Amber — rank 1 / badges */
+  /* Amber - rank 1 / badges */
   --gold:      #FBD24D;
   --gold-glow: rgba(251, 210, 77, 0.18);
   --amber-400: #FBD24D;
 
-  /* Green — status / TOF */
+  /* Green - status / TOF */
   --plasma:    #4ADE80;   /* green-400 */
   --plasma-glow: rgba(74, 222, 128, 0.18);
   --green-400: #4ADE80;
 
-  /* Magenta — peak markers */
+  /* Magenta - peak markers */
   --magenta:   #FF6B9D;
   --magenta-glow: rgba(255, 107, 157, 0.18);
 
@@ -152,7 +152,7 @@
   --sidebar-ring: #00F5C4;
 }
 
-.dark { /* same as root — app is dark-first */ }
+.dark { /* same as root - app is dark-first */ }
 
 @layer base {
   * {
@@ -203,7 +203,7 @@
 }
 
 /* ══ ANIMATED BACKGROUNDS ══════════════════════════════════════════════════ */
-/* Deep-space gradient mesh — teal top + indigo bottom */
+/* Deep-space gradient mesh - teal top + indigo bottom */
 .bg-cosmos {
   background:
     radial-gradient(ellipse 80% 60% at 50% -5%, rgba(0, 245, 196, 0.07) 0%, transparent 70%),
@@ -211,7 +211,7 @@
     var(--bg-void);
 }
 
-/* Scientific grid — fine teal lines */
+/* Scientific grid - fine teal lines */
 .grid-science {
   background-image:
     linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
@@ -254,7 +254,7 @@
 }
 .border-pulse { animation: border-pulse 3s ease-in-out infinite; }
 
-/* Gradient text — teal → indigo → purple (exact spec) */
+/* Gradient text - teal → indigo → purple (exact spec) */
 .text-gradient-neon {
   background: linear-gradient(130deg, #00F5C4 0%, #818CF8 55%, #C084FC 100%);
   -webkit-background-clip: text;
@@ -352,14 +352,14 @@
   color: #F0F6FF;
   border: 1px solid var(--border-dim);
 }
-.code-surface .tok-key { color: #818CF8; }   /* indigo — keywords */
-.code-surface .tok-str { color: #4ADE80; }   /* green — strings */
-.code-surface .tok-num { color: #FBD24D; }   /* amber — numbers */
+.code-surface .tok-key { color: #818CF8; }   /* indigo - keywords */
+.code-surface .tok-str { color: #4ADE80; }   /* green - strings */
+.code-surface .tok-num { color: #FBD24D; }   /* amber - numbers */
 .code-surface .tok-com { color: #4A6080; font-style: italic; } /* comments */
-.code-surface .tok-fn  { color: #00F5C4; }   /* teal — function names */
+.code-surface .tok-fn  { color: #00F5C4; }   /* teal - function names */
 .code-surface .tok-txt { color: #F0F6FF; }
 
-/* Sidebar active nav — neon left border + tinted glow */
+/* Sidebar active nav - neon left border + tinted glow */
 .nav-active {
   background: var(--sidebar-accent);
   color: var(--sidebar-accent-foreground);
@@ -440,7 +440,7 @@
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * LIGHT THEME — landing page (Apple-pristine × futuristic lab)
+ * LIGHT THEME - landing page (Apple-pristine × futuristic lab)
  * Cyan #06B6D4 → Blue #3B82F6 → Emerald #10B981 fluid gradients
  * ════════════════════════════════════════════════════════════════════════════ */
 
@@ -546,11 +546,11 @@
 .ease-snap { transition-timing-function: cubic-bezier(0.25, 1, 0.5, 1); }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * 10X LIGHT STUDIO — Apple Health × high-end physics lab
+ * 10X LIGHT STUDIO - Apple Health × high-end physics lab
  * Off-white #F8FAFC bg, white cards, soft multi-layer shadows, glassmorphism.
  * ════════════════════════════════════════════════════════════════════════════ */
 
-/* Studio page background — layered off-white with pale mesh */
+/* Studio page background - layered off-white with pale mesh */
 .studio-bg {
   background:
     radial-gradient(ellipse 60% 50% at 15% 20%, rgba(6, 182, 212, 0.06), transparent 70%),
@@ -717,11 +717,11 @@
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * 10X LIGHT DASHBOARD — next-gen laboratory operating system
+ * 10X LIGHT DASHBOARD - next-gen laboratory operating system
  * Floating white cards, soft shadows, cyan→emerald accents, kinetic data.
  * ════════════════════════════════════════════════════════════════════════════ */
 
-/* Dashboard bg — breathable off-white with faint mesh */
+/* Dashboard bg - breathable off-white with faint mesh */
 .dashboard-bg {
   background:
     radial-gradient(ellipse 50% 40% at 20% 10%, rgba(6, 182, 212, 0.05), transparent 70%),
@@ -813,10 +813,10 @@
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * 10X LIGHT AI ANALYSIS — "awake" AI engine, violet/fuchsia/cyan gradients
+ * 10X LIGHT AI ANALYSIS - "awake" AI engine, violet/fuchsia/cyan gradients
  * ════════════════════════════════════════════════════════════════════════════ */
 
-/* AI page bg — airy off-white with violet/cyan mesh */
+/* AI page bg - airy off-white with violet/cyan mesh */
 .ai-bg {
   background:
     radial-gradient(ellipse 50% 40% at 25% 15%, rgba(139, 92, 246, 0.06), transparent 70%),
@@ -824,7 +824,7 @@
     #F8FAFC;
 }
 
-/* AI panel — pristine white with deep diffused blue-violet shadow */
+/* AI panel - pristine white with deep diffused blue-violet shadow */
 .ai-panel {
   background: #FFFFFF;
   border: 1px solid rgba(226, 232, 240, 0.6);
@@ -951,10 +951,10 @@
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * 10X LIGHT CATALYST BENCHMARK — 3D bar chart, synchronized hover, racing bars
+ * 10X LIGHT CATALYST BENCHMARK - 3D bar chart, synchronized hover, racing bars
  * ════════════════════════════════════════════════════════════════════════════ */
 
-/* Benchmark bg — airy off-white with subtle mesh */
+/* Benchmark bg - airy off-white with subtle mesh */
 .bench-bg {
   background:
     radial-gradient(ellipse 50% 40% at 30% 20%, rgba(217, 70, 239, 0.04), transparent 70%),
@@ -970,7 +970,7 @@
   border-radius: 24px;
 }
 
-/* 3D bar chart container — perspective + preserve-3d */
+/* 3D bar chart container - perspective + preserve-3d */
 .chart-3d-container {
   perspective: 800px;
   perspective-origin: 50% 80%;

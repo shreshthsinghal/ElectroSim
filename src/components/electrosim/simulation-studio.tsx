@@ -42,7 +42,7 @@ const SOLVERS: { id: SolverId; label: string; desc: string }[] = [
  * ════════════════════════════════════════════════════════════════════════════ */
 
 // Rolling-ticker number: bounces when the value changes.
-// Uses key-based remount (TickerNumber) to replay the CSS animation — no
+// Uses key-based remount (TickerNumber) to replay the CSS animation - no
 // setState-in-effect needed.
 function TickerNumber({ value, suffix, color, disabled }: { value: number | string; suffix?: string; color?: string; disabled?: boolean }) {
   return (
@@ -59,13 +59,13 @@ function TickerNumber({ value, suffix, color, disabled }: { value: number | stri
 
 // Number scramble: shows random digits for 0.5s before locking to the real value
 function useScramble(value: number | null | undefined, active: boolean, duration = 500) {
-  const [display, setDisplay] = useState<string>(value != null ? String(value) : "—");
+  const [display, setDisplay] = useState<string>(value != null ? String(value) : "-");
   const prevRef = useRef<number | null | undefined>(value);
   useEffect(() => {
     if (value === prevRef.current) return;
     prevRef.current = value;
     if (!active || value == null) {
-      setDisplay(value != null ? String(value) : "—");
+      setDisplay(value != null ? String(value) : "-");
       return;
     }
     const target = String(value);
@@ -92,7 +92,7 @@ function useScramble(value: number | null | undefined, active: boolean, duration
   return display;
 }
 
-// Magnetic pull — inlined into components to avoid ref-access-during-render
+// Magnetic pull - inlined into components to avoid ref-access-during-render
 // lint errors. Returns handlers + transform style; the component owns the ref.
 function useMagneticOffset(strength = 0.3, threshold = 80) {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -115,7 +115,7 @@ function useMagneticOffset(strength = 0.3, threshold = 80) {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * LIQUID SLIDER — bulges on drag, fluid fill, rolling ticker number
+ * LIQUID SLIDER - bulges on drag, fluid fill, rolling ticker number
  * ════════════════════════════════════════════════════════════════════════════ */
 function LiquidSlider({
   label,
@@ -184,7 +184,7 @@ function LiquidSlider({
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * MAGNETIC SOLVER CARD — pulls toward cursor, ripple on click, border draw
+ * MAGNETIC SOLVER CARD - pulls toward cursor, ripple on click, border draw
  * ════════════════════════════════════════════════════════════════════════════ */
 function SolverCard({
   solver,
@@ -267,7 +267,7 @@ function SolverCard({
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * DARK RETINA GRAPH — custom SVG with curve morphing + particle tracer + crosshair
+ * DARK RETINA GRAPH - custom SVG with curve morphing + particle tracer + crosshair
  * ════════════════════════════════════════════════════════════════════════════ */
 function RetinaGraph({ result, loading }: { result: SimulationResponse | null; loading: boolean }) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -275,7 +275,7 @@ function RetinaGraph({ result, loading }: { result: SimulationResponse | null; l
   const particleRef = useRef<SVGCircleElement>(null);
   const [hover, setHover] = useState<{ x: number; y: number; pot: number; cur: number } | null>(null);
 
-  // Build the SVG path from curveData (memoized — recomputes only when result changes)
+  // Build the SVG path from curveData (memoized - recomputes only when result changes)
   const displayPath = useMemo(() => {
     if (!result?.curveData.length) return "";
     const data = result.curveData;
@@ -289,7 +289,7 @@ function RetinaGraph({ result, loading }: { result: SimulationResponse | null; l
     return data.map((d, i) => `${i === 0 ? "M" : "L"} ${x(d.potential).toFixed(1)} ${y(d.current).toFixed(1)}`).join(" ");
   }, [result]);
 
-  // Particle tracer — infinitely traces the path
+  // Particle tracer - infinitely traces the path
   useEffect(() => {
     if (!displayPath || !pathRef.current || !particleRef.current) return;
     const path = pathRef.current;
@@ -357,7 +357,7 @@ function RetinaGraph({ result, loading }: { result: SimulationResponse | null; l
   if (!result) {
     return (
       <div className="graph-retina h-[420px] sm:h-[460px] flex items-center justify-center text-[13px] text-[#64748B]">
-        No simulation yet — press “Run Simulation”.
+        No simulation yet - press “Run Simulation”.
       </div>
     );
   }
@@ -420,7 +420,7 @@ function RetinaGraph({ result, loading }: { result: SimulationResponse | null; l
         {/* Fill under curve */}
         {displayPath && <path d={`${displayPath} L ${x(maxP).toFixed(1)} ${zeroY} L ${x(minP).toFixed(1)} ${zeroY} Z`} fill="url(#curve-fill)" />}
 
-        {/* The curve — morphs via d change + Recharts-like transition */}
+        {/* The curve - morphs via d change + Recharts-like transition */}
         <path
           ref={pathRef}
           d={displayPath}
@@ -465,7 +465,7 @@ function RetinaGraph({ result, loading }: { result: SimulationResponse | null; l
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * SCRAMBLE NUMBER — displays scrambled digits then locks
+ * SCRAMBLE NUMBER - displays scrambled digits then locks
  * ════════════════════════════════════════════════════════════════════════════ */
 function ScrambleValue({ value, active, suffix, color }: { value: number | null | undefined; active: boolean; suffix?: string; color?: string }) {
   const display = useScramble(value, active);
@@ -477,14 +477,14 @@ function ScrambleValue({ value, active, suffix, color }: { value: number | null 
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * RUN BUTTON — glow pulse → spinner → checkmark → text
+ * RUN BUTTON - glow pulse → spinner → checkmark → text
  * ════════════════════════════════════════════════════════════════════════════ */
 function RunButton({ onClick, loading }: { onClick: () => void; loading: boolean }) {
   const [done, setDone] = useState(false);
 
   // Flash the "done" checkmark for 1.2s when loading transitions true→false.
   // This is an intentional animation state machine syncing the external
-  // `loading` prop to a temporary UI state — the setState-in-effect rule is
+  // `loading` prop to a temporary UI state - the setState-in-effect rule is
   // disabled here because this is the correct pattern for prop-driven transitions.
   useEffect(() => {
     if (!loading) {
@@ -527,7 +527,7 @@ function RunButton({ onClick, loading }: { onClick: () => void; loading: boolean
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * PANEL — white card wrapper
+ * PANEL - white card wrapper
  * ════════════════════════════════════════════════════════════════════════════ */
 function Panel({ title, icon, children, noPad, accent = "#06B6D4" }: { title: string; icon: React.ReactNode; children: React.ReactNode; noPad?: boolean; accent?: string }) {
   return (
@@ -552,11 +552,11 @@ function PeakAnalysisBlock({ result, scrambling }: { result: SimulationResponse;
       <div className="space-y-2.5">
         <div className="rounded-lg bg-[#F59E0B]/8 border border-[#F59E0B]/20 px-3 py-2 flex items-start gap-2">
           <AlertTriangle className="h-3.5 w-3.5 text-[#F59E0B] shrink-0 mt-0.5" />
-          <p className="text-[10.5px] leading-relaxed text-[#F59E0B]">No return peak — fully catalytic plateau regime (λ &gt; 0.5). The forward wave plateaus before the scan reverses, so E_pa/ΔEp are boundary artifacts.</p>
+          <p className="text-[10.5px] leading-relaxed text-[#F59E0B]">No return peak - fully catalytic plateau regime (λ &gt; 0.5). The forward wave plateaus before the scan reverses, so E_pa/ΔEp are boundary artifacts.</p>
         </div>
         <ParamRow label="Plateau current (I_pc)" value={<ScrambleValue value={p.ipc} active={scrambling} suffix=" µA" />} color="#F59E0B" />
-        <ParamRow label="E_pc" value="N/A — plateau" muted />
-        <ParamRow label="E_pa" value="N/A — plateau" muted />
+        <ParamRow label="E_pc" value="N/A - plateau" muted />
+        <ParamRow label="E_pa" value="N/A - plateau" muted />
         <ParamRow label="ΔE_p" value="N/A" muted />
         <ParamRow label="I_pa / I_pc" value="N/A" muted />
       </div>
@@ -567,7 +567,7 @@ function PeakAnalysisBlock({ result, scrambling }: { result: SimulationResponse;
       <ParamRow label="E_pc" value={<ScrambleValue value={p.Epc as number} active={scrambling} suffix=" mV" />} color="#06B6D4" />
       <ParamRow label="I_pc" value={<ScrambleValue value={p.ipc} active={scrambling} suffix=" µA" />} color="#06B6D4" />
       <ParamRow label="E_pa" value={<ScrambleValue value={p.Epa as number} active={scrambling} suffix=" mV" />} color="#3B82F6" />
-      <ParamRow label="I_pa" value={p.ipa != null ? <ScrambleValue value={p.ipa} active={scrambling} suffix=" µA" /> : "—"} color="#3B82F6" />
+      <ParamRow label="I_pa" value={p.ipa != null ? <ScrambleValue value={p.ipa} active={scrambling} suffix=" µA" /> : "-"} color="#3B82F6" />
       <ParamRow label="ΔE_p" value={<ScrambleValue value={p.deltaEp as number} active={scrambling} suffix=" mV" />} />
       <ParamRow label="I_pa / I_pc" value={String(p.ipRatio)} />
       <div className="mt-1 pt-2 border-t border-[#F1F5F9]">
@@ -651,7 +651,7 @@ function ParamRow({ label, value, color, muted }: { label: string; value: React.
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * MAIN SIMULATION STUDIO — 10X light theme
+ * MAIN SIMULATION STUDIO - 10X light theme
  * ════════════════════════════════════════════════════════════════════════════ */
 export function SimulationStudio() {
   const { simRequest, setSimRequest, simResult, setSimResult, simLoading, setSimLoading, simError, setSimError, setView } = useElectrosimStore();
