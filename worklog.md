@@ -307,3 +307,32 @@ Stage Summary:
 - AI Analysis fully redesigned to 10X light theme: airy off-white bg, floating white panels with deep blue-violet shadows, violet/fuchsia/cyan gradient accents.
 - Marching-ants dashed border, liquid-fill button, breathing AI Core (multi-layer gradient orb with hue rotation), full particle ingestion sequence (drop zone shrinks→particles fly→core spins+shatters→skeleton shimmer→results).
 - Production live at https://es-fe-nu.vercel.app. GitHub updated.
+
+---
+Task ID: 12
+Agent: main
+Task: Redesign Catalyst Benchmark page to 10X light theme (3D bars, FLIP sort, synchronized hover, racing bars).
+
+Work Log:
+- Added 10X light benchmark utilities to globals.css: bench-bg (off-white with magenta/cyan mesh), bench-card (white with shadow-2xl), chart-3d-container (perspective 800px, perspective-origin 50% 80%), bar-3d (transform-style preserve-3d, rotateX 8deg), bar-3d-glass (glassmorphism overlay: backdrop-blur + white gradient + border), bar-3d-highlight (top highlight gradient), bench-dimmed (opacity 0.4), bench-spotlight (scale 1.05 + z-index 10).
+- Rewrote catalyst-benchmark.tsx with 4 interactive systems:
+  1. 3D Bar Chart: CSS 3D transforms (perspective + rotateX 8deg + preserve-3d). Glassmorphism bars (backdrop-blur, white gradient overlay, top-face translateZ). Animate heights from zero on mount (staggered 0.08s, cubic-bezier easing). Each bar has a gradient fill (catalyst color), glass overlay, 3D top face, value label, and element badge.
+  2. Fluid Toggles (FLIP): Metric toggle (η/Tafel/TOF) triggers framer-motion layoutId animation — bars smoothly interpolate to new heights AND physically re-sort their order (GSAP FLIP equivalent via layout animation). Animated pill indicator (layoutId spring) slides between toggle buttons. AnimatePresence mode="popLayout" for the racing bars.
+  3. Synchronized Hover: Table rows and chart bars share hoveredIdx state. Hovering a row → corresponding bar scales 1.05x (bench-spotlight) + glows (intensified box-shadow), all other bars AND rows fade to 40% (bench-dimmed). Works bidirectionally (row→bar and bar→row).
+  4. Racing Progress Bars: Horizontal bars in ranked table animate from width 0 to target value on scroll into view (IntersectionObserver, threshold 0.15). Staggered easing curve (0.1s delay per row, cubic-bezier(0.25,1,0.5,1)). Gold trophy for rank 1. Bars also re-sort via layoutId when metric changes.
+- Updated app-shell.tsx: All views now use light glassmorphic sidebar (isLight = true).
+- Verified via Agent Browser (local + production):
+  * Body bg rgb(248,250,252) = #F8FAFC ✓
+  * 6 3D bars with glassmorphism, heights animate 0→260px ✓
+  * FLIP re-sort: Tafel toggle → different heights (104px→260px) + re-sorted order ✓
+  * Synchronized hover: 1 spotlight + 10 dimmed (bidirectional) ✓
+  * Racing bars: 100%/77%/53%/35%/20% staggered fill ✓
+  * 2 bench-cards (3D Comparison Chart + Ranked Performance) ✓
+  * Lint clean (0 errors, 0 warnings)
+- Pushed to GitHub ElectroSim-frontend (commit 1e0f83a). Vercel auto-deployed: READY.
+- Production verified: https://es-fe-nu.vercel.app — all 10X interactions live.
+
+Stage Summary:
+- Catalyst Benchmark fully redesigned to 10X light theme: 3D bar chart with CSS transforms + glassmorphism, FLIP re-sort on metric toggle, synchronized hover spotlight (table↔chart), racing progress bars with staggered fill.
+- ALL 4 app views now redesigned to 10X light theme (Studio, Dashboard, AI Analysis, Benchmark).
+- Production live at https://es-fe-nu.vercel.app. GitHub updated.

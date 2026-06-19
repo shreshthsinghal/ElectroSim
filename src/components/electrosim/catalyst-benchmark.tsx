@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { motion } from "framer-motion";
+import { useState, useMemo, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Trophy,
   TrendingDown,
@@ -12,132 +12,350 @@ import {
   Medal,
   Zap,
 } from "lucide-react";
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Cell,
-} from "recharts";
 import { cn } from "@/lib/utils";
 
-type Catalyst = { name: string; formula: string; overpotential: number; tafel: number; tof: number; color: string; class: string };
+const EASE = [0.25, 1, 0.5, 1] as const;
+
+type Catalyst = {
+  name: string;
+  formula: string;
+  overpotential: number;
+  tafel: number;
+  tof: number;
+  color: string;
+  abbr: string;
+};
 
 const DATA: Catalyst[] = [
-  { name: "Pt/C", formula: "Pt/C 20%", overpotential: 110, tafel: 30, tof: 912, color: "#F0F6FC", class: "Noble metal" },
-  { name: "RuO₂", formula: "RuO₂", overpotential: 180, tafel: 55, tof: 480, color: "#00FF94", class: "Metal oxide" },
-  { name: "NiFe-LDH", formula: "NiFe-LDH", overpotential: 240, tafel: 42, tof: 1240, color: "#22D3EE", class: "Layered DH" },
-  { name: "CoP", formula: "CoP nano", overpotential: 210, tafel: 51, tof: 670, color: "#A78BFA", class: "Phosphide" },
-  { name: "MoS₂", formula: "MoS₂ edge", overpotential: 320, tafel: 68, tof: 210, color: "#FBBF24", class: "Chalcogenide" },
-  { name: "Fe-N-C", formula: "Fe–N₄/C", overpotential: 380, tafel: 75, tof: 1540, color: "#FF0080", class: "Single-atom" },
+  { name: "Pt/C", formula: "Pt/C 20%", overpotential: 110, tafel: 30, tof: 912, color: "#06B6D4", abbr: "Pt" },
+  { name: "RuO₂", formula: "RuO₂", overpotential: 180, tafel: 55, tof: 480, color: "#10B981", abbr: "Ru" },
+  { name: "NiFe-LDH", formula: "NiFe-LDH", overpotential: 240, tafel: 42, tof: 1240, color: "#8B5CF6", abbr: "Ni" },
+  { name: "CoP", formula: "CoP nano", overpotential: 210, tafel: 51, tof: 670, color: "#D946EF", abbr: "Co" },
+  { name: "MoS₂", formula: "MoS₂ edge", overpotential: 320, tafel: 68, tof: 210, color: "#F59E0B", abbr: "Mo" },
+  { name: "Fe-N-C", formula: "Fe–N₄/C", overpotential: 380, tafel: 75, tof: 1540, color: "#EF4444", abbr: "Fe" },
 ];
 
-type SortKey = "overpotential" | "tafel" | "tof";
+type Metric = "overpotential" | "tafel" | "tof";
 
-export function CatalystBenchmark() {
-  const [sortKey, setSortKey] = useState<SortKey>("tof");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-  const [chartMetric, setChartMetric] = useState<SortKey>("tof");
+/* ════════════════════════════════════════════════════════════════════════════
+ * 3D BAR CHART — CSS 3D transforms + glassmorphism, animate from zero on mount,
+ * FLIP re-sort on metric toggle, synchronized hover spotlight
+ * ════════════════════════════════════════════════════════════════════════════ */
+function BarChart3D({
+  metric,
+  hoveredIdx,
+  onHover,
+}: {
+  metric: Metric;
+  hoveredIdx: number | null;
+  onHover: (idx: number | null) => void;
+}) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setMounted(true), 200);
+    return () => clearTimeout(t);
+  }, []);
 
-  const ranges = useMemo(() => ({
-    overpotential: { min: Math.min(...DATA.map(d => d.overpotential)), max: Math.max(...DATA.map(d => d.overpotential)) },
-    tafel: { min: Math.min(...DATA.map(d => d.tafel)), max: Math.max(...DATA.map(d => d.tafel)) },
-    tof: { min: Math.min(...DATA.map(d => d.tof)), max: Math.max(...DATA.map(d => d.tof)) },
-  }), []);
+  // Sort by metric (higher = better for TOF, lower = better for others)
+  const sorted = useMemo(() => {
+    return [...DATA].sort((a, b) =>
+      metric === "tof" ? b[metric] - a[metric] : a[metric] - b[metric]
+    );
+  }, [metric]);
 
-  const barWidth = (key: SortKey, val: number) => { const { min, max } = ranges[key]; if (max === min) return 100; return key === "tof" ? ((val - min) / (max - min)) * 100 : ((max - val) / (max - min)) * 100; };
-  const sorted = useMemo(() => [...DATA].sort((a, b) => { const diff = a[sortKey] - b[sortKey]; return sortDir === "asc" ? diff : -diff; }), [sortKey, sortDir]);
-  const toggleSort = (key: SortKey) => { if (sortKey === key) setSortDir(d => d === "asc" ? "desc" : "asc"); else { setSortKey(key); setSortDir(key === "tof" ? "desc" : "asc"); } };
-  const chartData = useMemo(() => [...DATA].sort((a, b) => chartMetric === "tof" ? b[chartMetric] - a[chartMetric] : a[chartMetric] - b[chartMetric]), [chartMetric]);
-  const SortIcon = ({ k }: { k: SortKey }) => sortKey !== k ? <ArrowUpDown className="h-3 w-3 text-[#64748B] opacity-60" /> : sortDir === "asc" ? <ArrowUp className="h-3 w-3 text-[#22D3EE]" /> : <ArrowDown className="h-3 w-3 text-[#22D3EE]" />;
+  const maxVal = Math.max(...sorted.map((d) => d[metric]));
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto">
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center gap-2 rounded-full glass px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#FBBF24] mb-3">
-            <Trophy className="h-3.5 w-3.5" style={{ color: "#FBBF24" }} />Benchmarking
-          </div>
-          <h1 className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight text-[#F0F6FC]" style={{ fontFamily: "var(--font-space-grotesk)" }}>Catalyst Benchmark</h1>
-          <p className="mt-1 text-[14px] text-[#94A3B8]">Compare electrocatalysts by overpotential, Tafel slope, and turnover frequency. Lower overpotential/Tafel and higher TOF = better.</p>
-        </div>
-        <div className="flex items-center gap-2 text-[11px] text-[#64748B]">
-          <span className="inline-flex items-center gap-1.5"><TrendingDown className="h-3.5 w-3.5 text-[#22D3EE]" />lower is better</span>
-          <span className="inline-flex items-center gap-1.5"><TrendingUp className="h-3.5 w-3.5 text-[#00FF94]" />higher is better</span>
-        </div>
-      </div>
+    <div className="chart-3d-container h-[340px] flex items-end justify-center gap-3 sm:gap-5 px-4 pb-4">
+      {sorted.map((c, i) => {
+        const heightPct = (c[metric] / maxVal) * 100;
+        const isHovered = hoveredIdx === DATA.indexOf(c);
+        const isDimmed = hoveredIdx !== null && !isHovered;
+        return (
+          <motion.div
+            key={c.name}
+            layout
+            layoutId={`bar-${c.name}`}
+            transition={{ layout: { duration: 0.6, ease: EASE } }}
+            className={cn(
+              "bar-3d flex flex-col items-center justify-end relative cursor-pointer",
+              isHovered && "bench-spotlight",
+              isDimmed && "bench-dimmed"
+            )}
+            onMouseEnter={() => onHover(DATA.indexOf(c))}
+            onMouseLeave={() => onHover(null)}
+            style={{ width: "14%", maxWidth: 80 }}
+          >
+            {/* Value label above bar */}
+            <motion.div
+              className="text-[12px] font-mono font-bold tabular-nums mb-1.5 whitespace-nowrap"
+              style={{ color: c.color }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: mounted ? 1 : 0 }}
+              transition={{ delay: 0.3 + i * 0.08 }}
+            >
+              {c[metric].toLocaleString()}
+            </motion.div>
 
-      <div className="rounded-2xl glass p-5 mb-6 scanlines relative">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-[14px] font-semibold text-[#F0F6FC]">Comparison Chart</h2>
-          <div className="flex gap-1 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-0.5">
-            {(["overpotential", "tafel", "tof"] as const).map((m) => (
-              <button key={m} onClick={() => setChartMetric(m)} className={cn("rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors", chartMetric === m ? "bg-[#22D3EE] text-[#05070D]" : "text-[#94A3B8] hover:bg-[#0F1421]")}>
-                {m === "overpotential" ? "η (mV)" : m === "tafel" ? "Tafel" : "TOF"}
+            {/* The 3D bar */}
+            <div
+              className="bar-3d-highlight w-full rounded-t-lg relative"
+              style={{
+                height: mounted ? `${heightPct * 2.6}px` : "0px",
+                background: `linear-gradient(180deg, ${c.color}, ${c.color}cc 60%, ${c.color}88)`,
+                boxShadow: isHovered
+                  ? `0 0 24px ${c.color}66, 0 8px 32px ${c.color}33, inset 0 1px 0 rgba(255,255,255,0.3)`
+                  : `0 4px 16px ${c.color}22, inset 0 1px 0 rgba(255,255,255,0.2)`,
+                transition: "height 0.8s cubic-bezier(0.25,1,0.5,1), box-shadow 0.3s ease",
+                transitionDelay: `${i * 0.08}s`,
+              }}
+            >
+              {/* Glassmorphism overlay */}
+              <div className="bar-3d-glass absolute inset-0 rounded-t-lg" />
+              {/* Top face (3D) */}
+              <div
+                className="absolute -top-1 left-0 right-0 h-2 rounded-t-md"
+                style={{ background: `${c.color}ff`, transform: "translateZ(4px)" }}
+              />
+            </div>
+
+            {/* Catalyst label below bar */}
+            <motion.div
+              className="mt-2 flex flex-col items-center"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: mounted ? 1 : 0, y: mounted ? 0 : 10 }}
+              transition={{ delay: 0.4 + i * 0.08 }}
+            >
+              <span
+                className="h-8 w-8 rounded-lg flex items-center justify-center text-[10px] font-bold font-mono text-white mb-1"
+                style={{ background: c.color, boxShadow: `0 2px 8px ${c.color}44` }}
+              >
+                {c.abbr}
+              </span>
+              <span className="text-[11px] font-semibold text-[#0F172A]">{c.name}</span>
+            </motion.div>
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * RACING PROGRESS BARS — staggered fill on scroll into view
+ * ════════════════════════════════════════════════════════════════════════════ */
+function RacingBars({
+  metric,
+  hoveredIdx,
+  onHover,
+}: {
+  metric: Metric;
+  hoveredIdx: number | null;
+  onHover: (idx: number | null) => void;
+}) {
+  const [visible, setVisible] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            setVisible(true);
+            obs.disconnect();
+          }
+        });
+      },
+      { threshold: 0.15 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  const sorted = useMemo(() => {
+    return [...DATA].sort((a, b) =>
+      metric === "tof" ? b[metric] - a[metric] : a[metric] - b[metric]
+    );
+  }, [metric]);
+
+  const ranges = {
+    overpotential: { min: Math.min(...DATA.map((d) => d.overpotential)), max: Math.max(...DATA.map((d) => d.overpotential)) },
+    tafel: { min: Math.min(...DATA.map((d) => d.tafel)), max: Math.max(...DATA.map((d) => d.tafel)) },
+    tof: { min: Math.min(...DATA.map((d) => d.tof)), max: Math.max(...DATA.map((d) => d.tof)) },
+  };
+  const barWidth = (key: Metric, val: number) => {
+    const { min, max } = ranges[key];
+    if (max === min) return 100;
+    return key === "tof"
+      ? ((val - min) / (max - min)) * 100
+      : ((max - val) / (max - min)) * 100;
+  };
+
+  return (
+    <div ref={ref} className="space-y-3">
+      <AnimatePresence mode="popLayout">
+        {sorted.map((c, i) => {
+          const origIdx = DATA.indexOf(c);
+          const isHovered = hoveredIdx === origIdx;
+          const isDimmed = hoveredIdx !== null && !isHovered;
+          return (
+            <motion.div
+              key={c.name}
+              layout
+              layoutId={`row-${c.name}`}
+              transition={{ layout: { duration: 0.5, ease: EASE } }}
+              onMouseEnter={() => onHover(origIdx)}
+              onMouseLeave={() => onHover(null)}
+              className={cn(
+                "flex items-center gap-4 rounded-xl px-4 py-3 transition-all cursor-default",
+                isHovered ? "bg-white shadow-lg scale-[1.02]" : "bg-[#F8FAFC]",
+                isDimmed && "bench-dimmed"
+              )}
+              style={{
+                border: isHovered ? `1px solid ${c.color}40` : "1px solid transparent",
+                boxShadow: isHovered ? `0 8px 24px ${c.color}15` : undefined,
+              }}
+            >
+              <div className="flex items-center gap-2.5 w-36 shrink-0">
+                <span
+                  className="h-8 w-8 rounded-lg flex items-center justify-center text-[11px] font-bold font-mono text-white shrink-0"
+                  style={{ background: c.color, boxShadow: `0 2px 8px ${c.color}44` }}
+                >
+                  {c.abbr}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[13px] font-semibold text-[#0F172A] truncate">{c.name}</div>
+                  <div className="text-[10.5px] text-[#94A3B8] font-mono truncate">{c.formula}</div>
+                </div>
+              </div>
+
+              <div className="flex-1 h-7 rounded-md bg-[#F1F5F9] overflow-hidden relative">
+                <motion.div
+                  className="h-full rounded-md flex items-center justify-end pr-2.5"
+                  style={{
+                    background: `linear-gradient(90deg, ${c.color}88, ${c.color})`,
+                    boxShadow: i === 0 ? `0 0 8px ${c.color}55` : undefined,
+                  }}
+                  initial={{ width: 0 }}
+                  animate={{ width: visible ? `${barWidth(metric, c[metric])}%` : "0%" }}
+                  transition={{ duration: 0.9, ease: EASE, delay: i * 0.1 }}
+                >
+                  <span className="font-mono text-[11px] font-bold text-white tabular-nums">
+                    {c[metric].toLocaleString()}
+                  </span>
+                </motion.div>
+              </div>
+
+              {i === 0 && (
+                <Trophy className="h-4 w-4 text-[#F59E0B] shrink-0" />
+              )}
+            </motion.div>
+          );
+        })}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * MAIN CATALYST BENCHMARK
+ * ════════════════════════════════════════════════════════════════════════════ */
+export function CatalystBenchmark() {
+  const [metric, setMetric] = useState<Metric>("tof");
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  // Force light bg
+  useEffect(() => {
+    const prevHtml = document.documentElement.style.backgroundColor;
+    const prevBody = document.body.style.backgroundColor;
+    document.documentElement.style.backgroundColor = "#F8FAFC";
+    document.body.style.backgroundColor = "#F8FAFC";
+    return () => {
+      document.documentElement.style.backgroundColor = prevHtml;
+      document.body.style.backgroundColor = prevBody;
+    };
+  }, []);
+
+  const metricLabel = metric === "overpotential" ? "Overpotential (mV)" : metric === "tafel" ? "Tafel Slope (mV/dec)" : "TOF (s⁻¹)";
+  const metricDir = metric === "tof" ? "higher" : "lower";
+
+  return (
+    <div className="bench-bg min-h-screen p-4 sm:p-6 lg:p-8">
+      <div className="max-w-[1300px] mx-auto">
+        {/* Header */}
+        <div className="mb-7 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white/80 backdrop-blur px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#D946EF] mb-3">
+              <Trophy className="h-3.5 w-3.5" /> Benchmarking
+            </div>
+            <h1 className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+              Catalyst Benchmark
+            </h1>
+            <p className="mt-1 text-[14px] text-[#64748B]">
+              Compare electrocatalysts by overpotential, Tafel slope, and turnover frequency. Hover any row or bar to spotlight it.
+            </p>
+          </div>
+          <div className="flex gap-3 text-[12px] text-[#94A3B8]">
+            <span className="inline-flex items-center gap-1.5">
+              <TrendingDown className="h-3.5 w-3.5 text-[#06B6D4]" /> lower is better
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <TrendingUp className="h-3.5 w-3.5 text-[#10B981]" /> higher is better
+            </span>
+          </div>
+        </div>
+
+        {/* Metric toggle — fluid FLIP */}
+        <div className="flex items-center justify-between mb-5">
+          <div className="text-[14px] font-semibold text-[#0F172A]">
+            {metricLabel} <span className="text-[12px] font-normal text-[#94A3B8]">· {metricDir} is better</span>
+          </div>
+          <div className="inline-flex rounded-xl border border-[#E2E8F0] bg-white overflow-hidden shadow-sm">
+            {([
+              { k: "overpotential" as Metric, label: "η (mV)" },
+              { k: "tafel" as Metric, label: "Tafel" },
+              { k: "tof" as Metric, label: "TOF" },
+            ]).map((m) => (
+              <button
+                key={m.k}
+                onClick={() => setMetric(m.k)}
+                className={cn(
+                  "px-4 py-2 text-[12.5px] font-semibold transition-all relative",
+                  metric === m.k ? "text-white" : "text-[#94A3B8] hover:text-[#0F172A]"
+                )}
+              >
+                {metric === m.k && (
+                  <motion.div
+                    layoutId="metric-pill"
+                    className="absolute inset-0 rounded-lg"
+                    style={{ background: "linear-gradient(135deg, #8B5CF6, #D946EF)" }}
+                    transition={{ type: "spring", stiffness: 300, damping: 25 }}
+                  />
+                )}
+                <span className="relative z-10">{m.label}</span>
               </button>
             ))}
           </div>
         </div>
-        <div className="h-[300px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 8, right: 12, bottom: 8, left: 8 }}>
-              <CartesianGrid stroke="#0F1421" strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="name" tick={{ fill: "#64748B", fontSize: 11, fontFamily: "ui-monospace, monospace" }} axisLine={{ stroke: "#1F2937" }} tickLine={false} />
-              <YAxis tick={{ fill: "#64748B", fontSize: 11, fontFamily: "ui-monospace, monospace" }} axisLine={false} tickLine={false} />
-              <Tooltip cursor={{ fill: "#0F1421" }} contentStyle={{ background: "#0F1421", border: "1px solid #1F2937", borderRadius: 10, boxShadow: "0 0 20px rgba(34,211,238,0.15)", fontSize: 12 }} />
-              <Bar dataKey={chartMetric} radius={[6, 6, 0, 0]} maxBarSize={48}>
-                {chartData.map((d, i) => <Cell key={i} fill={d.color} style={{ filter: `drop-shadow(0 0 6px ${d.color}80)` }} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
 
-      <div className="rounded-2xl glass overflow-hidden glow-cyan-sm">
-        <div className="hidden md:grid grid-cols-12 gap-4 px-5 py-3.5 border-b border-[#1F2937] bg-[#05070D]/30">
-          <div className="col-span-3 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Catalyst</div>
-          {(["overpotential", "tafel", "tof"] as const).map((k) => (
-            <button key={k} onClick={() => toggleSort(k)} className="col-span-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B] hover:text-[#22D3EE] transition-colors text-left">
-              {k === "overpotential" ? "Overpotential" : k === "tafel" ? "Tafel Slope" : "TOF"}
-              <SortIcon k={k} />
-              <span className="font-normal normal-case tracking-normal text-[10px] text-[#64748B]">({k === "overpotential" ? "mV" : k === "tafel" ? "mV/dec" : "s⁻¹"})</span>
-            </button>
-          ))}
+        {/* 3D Bar Chart */}
+        <div className="bench-card p-6 mb-6">
+          <h2 className="text-[14px] font-semibold text-[#0F172A] mb-4">3D Comparison Chart</h2>
+          <BarChart3D metric={metric} hoveredIdx={hoveredIdx} onHover={setHoveredIdx} />
         </div>
-        <div className="divide-y divide-[#0F1421]">
-          {sorted.map((c, i) => {
-            const isTop = i === 0;
-            return (
-              <motion.div key={c.name} layout transition={{ type: "spring", stiffness: 380, damping: 32 }} className={cn("group grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 px-5 py-4 hover:bg-[#0F1421]/40 transition-colors", isTop && "bg-[#FBBF24]/[0.04]")}>
-                <div className="col-span-3 flex items-center gap-3">
-                  <span className="readout text-[11px] text-[#64748B] w-5 tabular-nums flex items-center gap-1">{isTop ? <Medal className="h-3.5 w-3.5 text-[#FBBF24]" style={{ color: "#FBBF24" }} /> : i + 1}</span>
-                  <span className="h-9 w-9 rounded-lg shrink-0 border border-[#1F2937] flex items-center justify-center text-[10px] font-bold readout text-white" style={{ backgroundColor: c.color, boxShadow: `0 0 12px ${c.color}40` }}>{c.name.slice(0, 2)}</span>
-                  <div className="min-w-0">
-                    <div className="text-[14px] font-semibold text-[#F0F6FC] truncate">{c.name}</div>
-                    <div className="text-[11px] text-[#64748B] readout truncate">{c.formula} · {c.class}</div>
-                  </div>
-                </div>
-                {(["overpotential", "tafel", "tof"] as const).map((k) => (
-                  <div key={k} className="col-span-3 flex md:flex-col gap-2 md:gap-1 items-center md:items-stretch">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="readout text-[15px] font-semibold text-[#F0F6FC] tabular-nums">{k === "tof" ? c[k].toLocaleString() : c[k]}</span>
-                      {k === "tof" ? <TrendingUp className="h-3 w-3 text-[#00FF94]" /> : <TrendingDown className="h-3 w-3 text-[#22D3EE]" />}
-                    </div>
-                    <div className="flex-1 h-1.5 w-full rounded-full bg-[#0F1421] overflow-hidden">
-                      <motion.div className="h-full rounded-full" style={{ background: k === "tof" ? "linear-gradient(to right, #00FF94, #22D3EE)" : "linear-gradient(to right, #22D3EE, #00FF94)", boxShadow: k === "tof" ? "0 0 8px rgba(0,255,148,0.5)" : "0 0 8px rgba(34,211,238,0.5)" }} initial={{ width: 0 }} animate={{ width: `${barWidth(k, c[k])}%` }} transition={{ duration: 0.7, ease: "easeOut" }} />
-                    </div>
-                  </div>
-                ))}
-              </motion.div>
-            );
-          })}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-t border-[#1F2937] bg-[#05070D]/30">
-          <span className="text-[11.5px] text-[#64748B] flex items-center gap-1.5"><Zap className="h-3 w-3" />Showing <span className="readout font-semibold text-[#F0F6FC]">{DATA.length}</span> catalysts · normalised to 1 M, 25 °C</span>
-          <span className="readout text-[11px] text-[#64748B]">data: community benchmark v2.4</span>
+
+        {/* Racing progress bars table */}
+        <div className="bench-card p-6">
+          <h2 className="text-[14px] font-semibold text-[#0F172A] mb-4">Ranked Performance</h2>
+          <RacingBars metric={metric} hoveredIdx={hoveredIdx} onHover={setHoveredIdx} />
+          <div className="mt-5 flex justify-between items-center border-t border-[#F1F5F9] pt-4">
+            <span className="text-[12px] text-[#94A3B8]">
+              Showing {DATA.length} catalysts · normalised to 1 M, 25 °C
+            </span>
+            <span className="text-[12px] font-mono text-[#94A3B8]">data: community benchmark v2.4</span>
+          </div>
         </div>
       </div>
     </div>

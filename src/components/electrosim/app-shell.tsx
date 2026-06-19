@@ -38,8 +38,8 @@ export function AppShell() {
   }, [view, setView]);
 
   const activeView: AppView = view === "landing" ? "studio" : view;
-  // Studio + Dashboard + AI Analysis get the light glassmorphic sidebar; Benchmark stays dark.
-  const isLight = activeView === "studio" || activeView === "dashboard" || activeView === "ai";
+  // All views get the light glassmorphic sidebar.
+  const isLight = true;
 
   return (
     <div className={cn("min-h-screen flex", isLight ? "bg-[#F8FAFC]" : "bg-cosmos")}>
