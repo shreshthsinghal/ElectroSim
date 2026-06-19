@@ -219,3 +219,33 @@ Stage Summary:
 - All 5 hyper-interactive sections implemented with complex JS animation logic (not static CSS): animated gradient text, floating glass window, self-drawing CV, 3D tilt cards, scroll-drawn timeline, animated bars, magnetic button.
 - All custom cubic-bezier(0.25,1,0.5,1) easing.
 - Production live at https://es-fe-nu.vercel.app. GitHub updated. The dark app shell (studio/dashboard/ai/benchmark) is preserved as the "instrument console" — light marketing → dark lab transition.
+
+---
+Task ID: 9
+Agent: main
+Task: Redesign Simulation Studio to 10X light theme (Apple Health × physics lab) with hyper-interactions.
+
+Work Log:
+- Added 10X light studio utilities to globals.css: studio-bg (off-white #F8FAFC with pale mesh), studio-card (white + multi-layer soft shadows), studio-sidebar-glass (frosted glass backdrop-blur 20px), studio-mesh-bg (slow-moving ice blue/cyan mesh), liquid-slider (bulges 8→12px on drag, fluid gradient fill, grab cursor), ticker-bounce (CSS keyframe), solver-card + solver-card-selected (magnetic + SVG border draw), ripple-span (click ripple), graph-retina (#1E293B dark canvas), draw-line keyframe (SVG border), glow-mint/glow-amber (FOWA card active pulse), btn-glow-pulse (Run button hover), slide-in-right (performance ticker), crosshair-tooltip (glassmorphic).
+- Rewrote simulation-studio.tsx with full 10X light theme + hyper-interactions:
+  1. Control Panel: TickerNumber (key-based remount for bounce animation), LiquidSlider (fluid fill + bulge + ticker number), SolverCard (magnetic pull via useMagneticOffset, ripple on click, SVG border-draw on select).
+  2. Core Engine: RetinaGraph — custom SVG with dark #1E293B canvas, gradient curve (cyan→blue→emerald + glow filter), useMemo path computation, CSS d-transition morphing, particle tracer (getPointAtLength + rAF loop), hover crosshairs with glassmorphic floating tooltips.
+  3. Readout Terminal: useScramble hook (number cypher for 0.5s before locking), ScrambleValue component, FOWA card glow-mint/glow-amber based on deviation, performance ticker slide-in-right with color (green <10ms, amber <50ms, red >50ms).
+  4. RunButton: glow pulse on hover, AnimatePresence morphing (spinner → checkmark spring bounce → text), state machine via deferred setTimeout.
+- Updated app-shell.tsx: conditional light/dark based on activeView. Studio gets glassmorphic light sidebar + #F8FAFC bg + studio-mesh-bg; other views stay dark. Mobile header + sidebar also adapt.
+- Updated electrosim-types.ts: PeakData fields nullable (catalytic mode sets Epc/Epa/deltaEp/ipRatio to null).
+- Fixed lint: replaced useTicker (setState in effect) with TickerNumber (key-based remount), inlined useMagnetic into SolverCard (avoids ref-access-during-render), used useMemo for displayPath (no state needed), deferred RunButton setState via setTimeout(0).
+- Verified via Agent Browser (local + production):
+  * Body bg rgb(248,250,252) = #F8FAFC ✓
+  * 3 liquid sliders, dark retina graph #1E293B, 1 particle tracer, 4 magnetic solver cards, glassmorphic sidebar, 37 scramble-text elements ✓
+  * FOWA mode (kcat=50) → "Validation (FOWA Self-Consistency)" with glow-mint card ✓
+  * Reversible (kcat=1, scanRate=1000) → "Validation (Randles-Ševčík)" ✓
+  * Disabled α slider + Nernstian note + k₀ (not yet active) + Export PNG ✓
+  * Lint clean (0 errors, 0 warnings)
+- Pushed to GitHub ElectroSim-frontend (commit 98adb23). Vercel auto-deployed: READY.
+- Production verified: https://es-fe-nu.vercel.app — all 10X interactions live.
+
+Stage Summary:
+- Simulation Studio fully redesigned to 10X light theme: off-white bg, white cards, glassmorphic sidebar, dark retina graph, liquid sliders, magnetic solver cards, curve morphing, particle tracer, number scrambling, FOWA glow cards, performance ticker, morphing Run button.
+- All bug fixes preserved (FOWA/Randles conditional, disabled alpha, k0 note, Nicholson footnote, traffic light, Export PNG).
+- Production live at https://es-fe-nu.vercel.app. GitHub updated.
