@@ -249,3 +249,32 @@ Stage Summary:
 - Simulation Studio fully redesigned to 10X light theme: off-white bg, white cards, glassmorphic sidebar, dark retina graph, liquid sliders, magnetic solver cards, curve morphing, particle tracer, number scrambling, FOWA glow cards, performance ticker, morphing Run button.
 - All bug fixes preserved (FOWA/Randles conditional, disabled alpha, k0 note, Nicholson footnote, traffic light, Export PNG).
 - Production live at https://es-fe-nu.vercel.app. GitHub updated.
+
+---
+Task ID: 10
+Agent: main
+Task: Redesign Dashboard to 10X light theme (next-gen laboratory OS) with kinetic interactions.
+
+Work Log:
+- Added 10X light dashboard utilities to globals.css: dashboard-bg (off-white #F8FAFC with faint cyan/emerald mesh), dash-card (floating white with backdrop-blur 12px + multi-layer soft shadow shadow-[0_8px_30px_rgb(0,0,0,0.04)]), text-gradient-cyan-emerald, glass-lens (convex icon with inset radial gradient + inset shadows), spotlight-btn (radial gradient follows cursor via CSS vars --spot-x/--spot-y), btn-click-glow (depress scale 0.96 + border-glow keyframe), scramble-decode (mono font), chart-ripple (stat chart bg shifts on hover), sim-row (hover expand + scale + shadow).
+- Rewrote dashboard-home.tsx with 4 kinetic interaction systems:
+  1. Telemetry Top Row (4 stat cards): useCountUp hook (easeOut cubic, 0→target over 1.5s). Pastel SVG area chart in card background (gradient fill + line). chart-ripple-hover animates the chart on hover. Glassmorphic floating cards.
+  2. Recent Simulations: Staggered spring cascade on load (framer-motion initial x:-30 + scale:0.95, spring stiffness 300 damping 18, stagger 0.1s). Hover physics: row expands padding py-4→py-6, scale 1.01, drop shadow intensifies. Convex glass-lens element icons (Ni/Fe/Pt/Co) with radial gradient + inset shadows.
+  3. Quick Actions: useSpotlight hook tracks cursor X/Y, sets CSS vars on the button. spotlight-btn::before radial gradient follows cursor. btn-click-glow:active depresses (scale 0.96) + border-glow animation.
+  4. Last Result Readout: useDecode hook — random chars flip for 400ms before locking to final string. Re-triggers on each new sim (decodeTrigger = simResult.lambda). DecodeValue component renders scrambled→locked text.
+- Updated app-shell.tsx: Dashboard now also gets the light glassmorphic sidebar + #F8FAFC bg (isLight = studio || dashboard).
+- Forced light document bg via useEffect (covers dark app-shell overscroll).
+- Verified via Agent Browser (local + production):
+  * Body bg rgb(248,250,252) = #F8FAFC ✓
+  * 7 dash-cards, 4 stat-chart-bg SVGs, 4 glass-lens icons, 4 spotlight buttons ✓
+  * Count-up values: 1,284 / 3.6 ms / 62% / 94.2% ✓
+  * Decode values (after running sim): 12.8456 / Catalytic / FOWA / 6.10% / 3.4497 ✓
+  * Spotlight ::before opacity = 1 on hover ✓
+  * Mobile responsive (390px): all sections present ✓
+  * Lint clean (0 errors, 0 warnings)
+- Pushed to GitHub ElectroSim-frontend (commit 8573a3b). Vercel auto-deployed: READY.
+- Production verified: https://es-fe-nu.vercel.app — all 10X interactions live.
+
+Stage Summary:
+- Dashboard fully redesigned to 10X light theme: off-white bg, floating glassmorphic cards, count-up stats with pastel SVG charts, staggered spring sim rows with convex glass-lens icons, spotlight quick-action buttons with click depress + glow, cybernetic decode text reveal for Last Result.
+- Production live at https://es-fe-nu.vercel.app. GitHub updated.

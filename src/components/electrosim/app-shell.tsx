@@ -38,8 +38,8 @@ export function AppShell() {
   }, [view, setView]);
 
   const activeView: AppView = view === "landing" ? "studio" : view;
-  // Studio gets the light glassmorphic sidebar; other views stay dark.
-  const isLight = activeView === "studio";
+  // Studio + Dashboard get the light glassmorphic sidebar; other views stay dark.
+  const isLight = activeView === "studio" || activeView === "dashboard";
 
   return (
     <div className={cn("min-h-screen flex", isLight ? "bg-[#F8FAFC]" : "bg-cosmos")}>

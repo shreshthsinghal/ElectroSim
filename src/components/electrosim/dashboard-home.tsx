@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 import {
   FlaskConical,
@@ -14,120 +15,400 @@ import {
 import { useElectrosimStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
-const ease = [0.22, 1, 0.36, 1] as const;
+const EASE = [0.25, 1, 0.5, 1] as const;
+const ELASTIC = [0.68, -0.3, 0.32, 1.0] as const; // approx elastic.out(1, 0.7)
 
-const RECENT_RUNS = [
-  { id: 1, catalyst: "NiFe-LDH", kcat: 50, scanRate: 100, regime: "Catalytic", mode: "FOWA", deviation: 6.1, time: "2 min ago", color: "#22D3EE" },
-  { id: 2, catalyst: "Fe-N-C", kcat: 0, scanRate: 50, regime: "Reversible", mode: "Randles-Ševčík", deviation: 41.7, time: "14 min ago", color: "#00FF94" },
-  { id: 3, catalyst: "CoP", kcat: 200, scanRate: 100, regime: "Catalytic", mode: "FOWA", deviation: 12.4, time: "1 hr ago", color: "#A78BFA" },
-  { id: 4, catalyst: "Pt/C", kcat: 10, scanRate: 200, regime: "Reversible", mode: "Randles-Ševčík", deviation: 8.2, time: "3 hr ago", color: "#F0F6FC" },
-];
+/* ════════════════════════════════════════════════════════════════════════════
+ * HOOKS
+ * ════════════════════════════════════════════════════════════════════════════ */
 
-const STATS = [
-  { label: "Total Simulations", value: "1,284", delta: "+12%", icon: FlaskConical, color: "#22D3EE" },
-  { label: "Avg. Compute Time", value: "3.6 ms", delta: "-18%", icon: Zap, color: "#00FF94" },
-  { label: "Catalytic Regime", value: "62%", delta: "+5%", icon: Activity, color: "#A78BFA" },
-  { label: "Validation Pass Rate", value: "94.2%", delta: "+2%", icon: CheckCircle2, color: "#FBBF24" },
-];
+// Count-up animation: increments from 0 to target with easeOut on mount
+function useCountUp(target: number, duration = 1500) {
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const start = performance.now();
+    const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+    const step = (now: number) => {
+      const p = Math.min((now - start) / duration, 1);
+      setVal(Math.floor(easeOut(p) * target));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration]);
+  return val;
+}
 
-export function DashboardHome() {
-  const setView = useElectrosimStore((s) => s.setView);
-  const simResult = useElectrosimStore((s) => s.simResult);
+// Cybernetic decode: random chars flip for 400ms before locking to final string
+function useDecode(value: string, trigger: unknown, duration = 400) {
+  const [display, setDisplay] = useState(value);
+  const firstRef = useRef(true);
+  useEffect(() => {
+    // skip decode on very first mount (values should count-up or appear directly)
+    if (firstRef.current) {
+      firstRef.current = false;
+      setDisplay(value);
+      return;
+    }
+    const target = value;
+    const chars = "0123456789.ABCDEFabcdefλψμ—";
+    let frame = 0;
+    const totalFrames = Math.floor(duration / 25);
+    const interval = setInterval(() => {
+      frame++;
+      if (frame >= totalFrames) {
+        setDisplay(target);
+        clearInterval(interval);
+        return;
+      }
+      const revealCount = Math.floor((frame / totalFrames) * target.length);
+      let scrambled = "";
+      for (let i = 0; i < target.length; i++) {
+        scrambled += i < revealCount ? target[i] : chars[Math.floor(Math.random() * chars.length)];
+      }
+      setDisplay(scrambled);
+    }, 25);
+    return () => clearInterval(interval);
+  }, [trigger]);
+  return display;
+}
+
+// Spotlight: tracks cursor X/Y within a button and sets CSS vars
+function useSpotlight() {
+  const onMouseMove = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--spot-x", `${e.clientX - r.left}px`);
+    e.currentTarget.style.setProperty("--spot-y", `${e.clientY - r.top}px`);
+  }, []);
+  return onMouseMove;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * STAT CARD — count-up + pastel SVG area chart + ripple on hover
+ * ════════════════════════════════════════════════════════════════════════════ */
+function StatCard({
+  label,
+  target,
+  suffix,
+  delta,
+  deltaDir,
+  icon: Icon,
+  accent,
+  chartColor,
+  chartData,
+}: {
+  label: string;
+  target: number;
+  suffix?: string;
+  delta: string;
+  deltaDir: "up" | "down";
+  icon: typeof FlaskConical;
+  accent: string;
+  chartColor: string;
+  chartData: number[];
+}) {
+  const val = useCountUp(target);
+  // Build a smooth SVG area path from the sparkline data
+  const W = 200, H = 50;
+  const max = Math.max(...chartData), min = Math.min(...chartData);
+  const pts = chartData.map((d, i) => ({
+    x: (i / (chartData.length - 1)) * W,
+    y: H - ((d - min) / (max - min || 1)) * (H - 6) - 3,
+  }));
+  const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+  const areaPath = `${linePath} L ${W} ${H} L 0 ${H} Z`;
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto">
-      <div className="mb-6">
-        <div className="inline-flex items-center gap-2 rounded-full glass px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#00FF94] mb-3">
-          <Activity className="h-3.5 w-3.5" />Telemetry
-        </div>
-        <h1 className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight text-[#F0F6FC]" style={{ fontFamily: "var(--font-space-grotesk)" }}>Dashboard</h1>
-        <p className="mt-1 text-[14px] text-[#94A3B8]">Overview of your simulation activity and validation outcomes.</p>
-      </div>
+    <motion.div
+      initial={{ opacity: 0, y: 20, scale: 0.95 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.5, ease: EASE }}
+      className="chart-ripple-hover dash-card rounded-2xl p-5 relative overflow-hidden"
+    >
+      {/* Background SVG area chart (pastel) */}
+      <svg className="stat-chart-bg absolute bottom-0 left-0 right-0 w-full opacity-30 pointer-events-none" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ height: "60px" }}>
+        <defs>
+          <linearGradient id={`stat-grad-${label.replace(/\s/g, "")}`} x1="0" y1="0" x2="0" y2="1">
+            <stop stopColor={chartColor} stopOpacity="0.4" />
+            <stop offset="1" stopColor={chartColor} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={areaPath} fill={`url(#stat-grad-${label.replace(/\s/g, "")})`} />
+        <path d={linePath} fill="none" stroke={chartColor} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        {STATS.map((s, i) => {
-          const Icon = s.icon;
-          return (
-            <motion.div key={s.label} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease, delay: i * 0.06 }} className="rounded-2xl glass glass-hover p-5">
-              <div className="flex items-center justify-between">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg border" style={{ backgroundColor: `${s.color}15`, borderColor: `${s.color}40`, color: s.color, boxShadow: `0 0 12px ${s.color}30` }}><Icon className="h-[18px] w-[18px]" /></div>
-                <span className="text-[11px] font-semibold readout text-[#00FF94]">{s.delta}</span>
-              </div>
-              <div className="mt-3 readout text-[24px] font-semibold text-[#F0F6FC] tabular-nums">{s.value}</div>
-              <div className="text-[11.5px] text-[#64748B] mt-0.5">{s.label}</div>
-            </motion.div>
-          );
-        })}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-2 rounded-2xl glass overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#1F2937] bg-[#05070D]/30">
-            <h2 className="text-[14px] font-semibold text-[#F0F6FC]">Recent Simulations</h2>
-            <button onClick={() => setView("studio")} className="inline-flex items-center gap-1 text-[12px] font-medium text-[#22D3EE] hover:underline">New simulation <ArrowRight className="h-3 w-3" /></button>
+      <div className="relative z-10">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: `${accent}15`, border: `1px solid ${accent}30`, color: accent }}>
+            <Icon className="h-[18px] w-[18px]" />
           </div>
-          <div className="divide-y divide-[#0F1421]">
-            {RECENT_RUNS.map((r) => (
-              <div key={r.id} className="px-5 py-3.5 flex items-center gap-4 hover:bg-[#0F1421]/40 transition-colors">
-                <span className="h-8 w-8 rounded-lg shrink-0 flex items-center justify-center text-[10px] font-bold readout text-white" style={{ backgroundColor: r.color, boxShadow: `0 0 12px ${r.color}40` }}>{r.catalyst.slice(0, 2)}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[13.5px] font-semibold text-[#F0F6FC]">{r.catalyst}</span>
-                    <span className={cn("rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold", r.regime === "Catalytic" ? "bg-[#FBBF24]/15 text-[#FBBF24]" : "bg-[#00FF94]/15 text-[#00FF94]")}>{r.regime}</span>
-                  </div>
-                  <div className="text-[11px] text-[#64748B] readout mt-0.5">k_cat={r.kcat} s⁻¹ · {r.scanRate} mV/s · {r.mode}</div>
-                </div>
-                <div className="text-right shrink-0">
-                  <div className={cn("readout text-[13px] font-semibold tabular-nums", r.deviation < 10 ? "text-[#00FF94]" : r.deviation < 30 ? "text-[#FBBF24]" : "text-[#FF3366]")}>{r.deviation.toFixed(1)}%</div>
-                  <div className="text-[10.5px] text-[#64748B] flex items-center gap-1 justify-end mt-0.5"><Clock className="h-2.5 w-2.5" />{r.time}</div>
-                </div>
-              </div>
-            ))}
-          </div>
+          <span className={cn("text-[11px] font-semibold font-mono", deltaDir === "up" ? "text-[#10B981]" : "text-[#10B981]")}>{delta}</span>
         </div>
-
-        <div className="space-y-5">
-          <div className="rounded-2xl glass p-5">
-            <h2 className="text-[14px] font-semibold text-[#F0F6FC] mb-3">Quick Actions</h2>
-            <div className="space-y-2">
-              <ActionBtn icon={FlaskConical} label="Run Simulation" desc="CV solver + FOWA" onClick={() => setView("studio")} color="#22D3EE" />
-              <ActionBtn icon={Sparkles} label="AI Analysis" desc="Upload CSV → mechanism ID" onClick={() => setView("ai")} color="#A78BFA" />
-              <ActionBtn icon={Trophy} label="Benchmark" desc="Compare catalysts" onClick={() => setView("benchmark")} color="#FBBF24" />
-            </div>
-          </div>
-
-          {simResult && (
-            <div className="rounded-2xl glass p-5">
-              <h2 className="text-[14px] font-semibold text-[#F0F6FC] mb-3">Last Result</h2>
-              <dl className="space-y-2">
-                <Row label="λ" value={simResult.lambda.toFixed(3)} />
-                <Row label="Regime" value={simResult.regime === "catalytic" ? "Catalytic" : "Reversible"} color={simResult.regime === "catalytic" ? "#FBBF24" : "#00FF94"} />
-                <Row label="Validation" value={simResult.validation.mode === "fowa" ? "FOWA" : "Randles-Ševčík"} color="#A78BFA" />
-                <Row label="Deviation" value={`${simResult.validation.deviation?.toFixed(2) ?? "—"}%`} color={simResult.validation.deviation != null && simResult.validation.deviation < 10 ? "#00FF94" : "#FBBF24"} />
-              </dl>
-            </div>
-          )}
+        <div className="font-mono text-[28px] font-bold text-[#0F172A] tabular-nums leading-none">
+          {val.toLocaleString()}
+          {suffix && <span className="text-[16px] font-semibold ml-0.5">{suffix}</span>}
         </div>
+        <div className="text-[12px] text-[#64748B] mt-1.5">{label}</div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
-function ActionBtn({ icon: Icon, label, desc, onClick, color }: { icon: typeof FlaskConical; label: string; desc: string; onClick: () => void; color: string }) {
+/* ════════════════════════════════════════════════════════════════════════════
+ * RECENT SIM ROW — staggered spring + hover expand + convex glass lens icon
+ * ════════════════════════════════════════════════════════════════════════════ */
+function RecentSimRow({ run, index }: { run: typeof RECENT_RUNS[0]; index: number }) {
+  const [expanded, setExpanded] = useState(false);
   return (
-    <button onClick={onClick} className="w-full flex items-center gap-3 rounded-lg border border-[#1F2937] bg-[#0A0E1A]/60 px-3 py-2.5 text-left hover:bg-[#0F1421] hover:border-[currentColor] transition-all group" style={{ color }}>
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ backgroundColor: `${color}15`, boxShadow: `0 0 10px ${color}30` }}><Icon className="h-4 w-4" /></span>
-      <span className="min-w-0 flex-1"><span className="block text-[13px] font-semibold text-[#F0F6FC]">{label}</span><span className="block text-[11px] text-[#64748B]">{desc}</span></span>
-      <ArrowRight className="h-3.5 w-3.5 text-[#64748B] group-hover:translate-x-0.5 transition-transform" style={{ color }} />
+    <motion.div
+      initial={{ opacity: 0, x: -30, scale: 0.95 }}
+      animate={{ opacity: 1, x: 0, scale: 1 }}
+      transition={{ delay: index * 0.1, type: "spring", stiffness: 300, damping: 18 }}
+      onMouseEnter={() => setExpanded(true)}
+      onMouseLeave={() => setExpanded(false)}
+      className={cn("sim-row rounded-xl px-5 flex items-center gap-4 cursor-default bg-white border border-transparent", expanded ? "py-6" : "py-4")}
+      style={expanded ? { boxShadow: "0 8px 24px rgba(0,0,0,0.06)", borderColor: "rgba(6,182,212,0.15)" } : undefined}
+    >
+      {/* Convex glass lens icon */}
+      <div className="relative shrink-0">
+        <div
+          className="h-10 w-10 rounded-full flex items-center justify-center text-[12px] font-bold font-mono text-white glass-lens"
+          style={{ background: `radial-gradient(circle at 35% 30%, ${run.color}cc, ${run.color} 60%, ${run.color}99 100%)` }}
+        >
+          {run.abbr}
+        </div>
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className="text-[14px] font-semibold text-[#0F172A]">{run.catalyst}</span>
+          <span
+            className="rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold"
+            style={{
+              background: run.regime === "Catalytic" ? "rgba(245,158,11,0.12)" : "rgba(16,185,129,0.12)",
+              color: run.regime === "Catalytic" ? "#F59E0B" : "#10B981",
+            }}
+          >
+            {run.regime}
+          </span>
+        </div>
+        <div className="text-[11px] text-[#94A3B8] font-mono mt-0.5">
+          k_cat={run.kcat} s⁻¹ · {run.scanRate} mV/s · {run.mode}
+        </div>
+      </div>
+
+      <div className="text-right shrink-0">
+        <div
+          className="font-mono text-[14px] font-semibold tabular-nums"
+          style={{ color: run.deviation < 10 ? "#10B981" : run.deviation < 30 ? "#F59E0B" : "#EF4444" }}
+        >
+          {run.deviation.toFixed(1)}%
+        </div>
+        <div className="text-[10.5px] text-[#94A3B8] flex items-center gap-1 justify-end mt-0.5">
+          <Clock className="h-2.5 w-2.5" /> {run.time}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+const RECENT_RUNS = [
+  { id: 1, catalyst: "NiFe-LDH", abbr: "Ni", kcat: 50, scanRate: 100, regime: "Catalytic", mode: "FOWA", deviation: 6.1, time: "2 min ago", color: "#06B6D4" },
+  { id: 2, catalyst: "Fe-N-C", abbr: "Fe", kcat: 0, scanRate: 50, regime: "Reversible", mode: "Randles-Ševčík", deviation: 2.6, time: "14 min ago", color: "#10B981" },
+  { id: 3, catalyst: "CoP", abbr: "Co", kcat: 200, scanRate: 100, regime: "Catalytic", mode: "FOWA", deviation: 12.4, time: "1 hr ago", color: "#8B5CF6" },
+  { id: 4, catalyst: "Pt/C", abbr: "Pt", kcat: 10, scanRate: 200, regime: "Reversible", mode: "Randles-Ševčík", deviation: 8.2, time: "3 hr ago", color: "#F59E0B" },
+];
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * QUICK ACTION BUTTON — spotlight + click depress + border glow
+ * ════════════════════════════════════════════════════════════════════════════ */
+function QuickAction({
+  icon: Icon,
+  label,
+  desc,
+  onClick,
+  color,
+}: {
+  icon: typeof FlaskConical;
+  label: string;
+  desc: string;
+  onClick: () => void;
+  color: string;
+}) {
+  const onSpotMove = useSpotlight();
+  return (
+    <button
+      onMouseMove={onSpotMove}
+      onClick={onClick}
+      className="spotlight-btn btn-click-glow w-full flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-left hover:border-[currentColor] transition-colors group"
+      style={{ color }}
+    >
+      <span className="flex h-9 w-9 items-center justify-center rounded-lg shrink-0" style={{ background: `${color}12`, border: `1px solid ${color}25` }}>
+        <Icon className="h-[18px] w-[18px]" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13.5px] font-semibold text-[#0F172A]">{label}</span>
+        <span className="block text-[11px] text-[#94A3B8]">{desc}</span>
+      </span>
+      <ArrowRight className="h-3.5 w-3.5 text-[#94A3B8] group-hover:translate-x-0.5 transition-transform" style={{ color }} />
     </button>
   );
 }
 
-function Row({ label, value, color }: { label: string; value: string; color?: string }) {
+/* ════════════════════════════════════════════════════════════════════════════
+ * LAST RESULT READOUT — cybernetic decode text reveal
+ * ════════════════════════════════════════════════════════════════════════════ */
+function DecodeValue({ value, trigger, suffix, color }: { value: string; trigger: unknown; suffix?: string; color?: string }) {
+  const display = useDecode(value, trigger);
   return (
-    <div className="flex items-center justify-between">
-      <dt className="text-[12px] text-[#94A3B8]">{label}</dt>
-      <dd className="readout text-[12.5px] font-semibold tabular-nums" style={{ color: color || "#F0F6FC" }}>{value}</dd>
+    <dd className="scramble-decode text-[13px] font-semibold tabular-nums" style={{ color: color || "#0F172A" }}>
+      {display}
+      {suffix && <span className="text-[11px] text-[#94A3B8] ml-0.5">{suffix}</span>}
+    </dd>
+  );
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * MAIN DASHBOARD
+ * ════════════════════════════════════════════════════════════════════════════ */
+export function DashboardHome() {
+  const setView = useElectrosimStore((s) => s.setView);
+  const simResult = useElectrosimStore((s) => s.simResult);
+
+  // Force light bg on the dashboard
+  useEffect(() => {
+    const prevHtml = document.documentElement.style.backgroundColor;
+    const prevBody = document.body.style.backgroundColor;
+    document.documentElement.style.backgroundColor = "#F8FAFC";
+    document.body.style.backgroundColor = "#F8FAFC";
+    return () => {
+      document.documentElement.style.backgroundColor = prevHtml;
+      document.body.style.backgroundColor = prevBody;
+    };
+  }, []);
+
+  // Decode trigger: changes whenever simResult changes
+  const decodeTrigger = simResult?.lambda ?? 0;
+
+  const stats = [
+    { label: "Total Simulations", target: 1284, suffix: "", delta: "+12%", deltaDir: "up" as const, icon: FlaskConical, accent: "#06B6D4", chartColor: "#06B6D4", chartData: [12, 18, 15, 22, 28, 25, 32, 38] },
+    { label: "Avg. Compute Time", target: 3, suffix: ".6 ms", delta: "-18%", deltaDir: "down" as const, icon: Zap, accent: "#10B981", chartColor: "#10B981", chartData: [8, 6, 7, 5, 4, 4, 3, 3] },
+    { label: "Catalytic Regime", target: 62, suffix: "%", delta: "+5%", deltaDir: "up" as const, icon: Activity, accent: "#8B5CF6", chartColor: "#8B5CF6", chartData: [40, 45, 48, 52, 55, 58, 60, 62] },
+    { label: "Validation Pass Rate", target: 94, suffix: ".2%", delta: "+2%", deltaDir: "up" as const, icon: CheckCircle2, accent: "#F59E0B", chartColor: "#F59E0B", chartData: [88, 89, 90, 91, 92, 93, 94, 94] },
+  ];
+
+  return (
+    <div className="dashboard-bg min-h-screen p-4 sm:p-6 lg:p-8">
+      <div className="max-w-[1400px] mx-auto">
+        {/* Header */}
+        <div className="mb-7">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white/80 backdrop-blur px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#06B6D4] mb-3">
+            <Activity className="h-3.5 w-3.5" /> Telemetry
+          </div>
+          <h1 className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+            Dashboard
+          </h1>
+          <p className="mt-1 text-[14px] text-[#64748B]">
+            Overview of your simulation activity and validation outcomes.
+          </p>
+        </div>
+
+        {/* Stat cards — 4 with count-up + pastel SVG charts */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          {stats.map((s) => (
+            <StatCard key={s.label} {...s} />
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          {/* Recent Simulations — staggered spring cascade + hover expand */}
+          <div className="lg:col-span-2 dash-card rounded-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#F1F5F9]">
+              <h2 className="text-[15px] font-semibold text-[#0F172A]">Recent Simulations</h2>
+              <button onClick={() => setView("studio")} className="inline-flex items-center gap-1 text-[12px] font-medium text-[#06B6D4] hover:underline">
+                New simulation <ArrowRight className="h-3 w-3" />
+              </button>
+            </div>
+            <div className="p-4 space-y-2">
+              {RECENT_RUNS.map((run, i) => (
+                <RecentSimRow key={run.id} run={run} index={i} />
+              ))}
+            </div>
+          </div>
+
+          {/* Right panel: Quick Actions + Last Result */}
+          <div className="space-y-5">
+            {/* Quick Actions — spotlight + click glow */}
+            <div className="dash-card rounded-2xl p-5">
+              <h2 className="text-[15px] font-semibold text-[#0F172A] mb-4">Quick Actions</h2>
+              <div className="space-y-2.5">
+                <QuickAction icon={FlaskConical} label="Run Simulation" desc="CV solver + FOWA" onClick={() => setView("studio")} color="#06B6D4" />
+                <QuickAction icon={Sparkles} label="AI Analysis" desc="Upload CSV → mechanism ID" onClick={() => setView("ai")} color="#8B5CF6" />
+                <QuickAction icon={Trophy} label="Benchmark" desc="Compare catalysts" onClick={() => setView("benchmark")} color="#F59E0B" />
+              </div>
+            </div>
+
+            {/* Last Result — cybernetic decode */}
+            {simResult ? (
+              <div className="dash-card rounded-2xl p-5">
+                <h2 className="text-[15px] font-semibold text-[#0F172A] mb-4">Last Result</h2>
+                <dl className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <dt className="text-[12px] text-[#64748B]">λ (dimensionless)</dt>
+                    <DecodeValue value={simResult.lambda.toFixed(4)} trigger={decodeTrigger} color="#06B6D4" />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <dt className="text-[12px] text-[#64748B]">Regime</dt>
+                    <DecodeValue
+                      value={simResult.regime === "catalytic" ? "Catalytic" : "Reversible"}
+                      trigger={decodeTrigger}
+                      color={simResult.regime === "catalytic" ? "#F59E0B" : "#10B981"}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <dt className="text-[12px] text-[#64748B]">Validation</dt>
+                    <DecodeValue
+                      value={simResult.validation.mode === "fowa" ? "FOWA" : "Randles-Ševčík"}
+                      trigger={decodeTrigger}
+                      color="#8B5CF6"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <dt className="text-[12px] text-[#64748B]">Deviation</dt>
+                    <DecodeValue
+                      value={`${simResult.validation.deviation?.toFixed(2) ?? "0.00"}%`}
+                      trigger={decodeTrigger}
+                      color={simResult.validation.deviation != null && simResult.validation.deviation < 10 ? "#10B981" : "#F59E0B"}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <dt className="text-[12px] text-[#64748B]">ψ peak</dt>
+                    <DecodeValue value={simResult.psiPeak.toFixed(4)} trigger={decodeTrigger} color="#3B82F6" />
+                  </div>
+                </dl>
+                <button
+                  onClick={() => setView("studio")}
+                  className="spotlight-btn btn-click-glow mt-4 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#0F172A] text-white px-4 py-2.5 text-[13px] font-semibold hover:bg-[#1E293B] transition-colors"
+                >
+                  Open in Studio <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : (
+              <div className="dash-card rounded-2xl p-5 text-center">
+                <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-xl bg-[#06B6D4]/10 border border-[#06B6D4]/20 mb-3">
+                  <FlaskConical className="h-6 w-6 text-[#06B6D4]" />
+                </div>
+                <div className="text-[13px] font-semibold text-[#0F172A]">No simulations yet</div>
+                <div className="text-[11.5px] text-[#94A3B8] mt-1">Run a simulation in the Studio to see results here.</div>
+                <button onClick={() => setView("studio")} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#06B6D4] text-white px-4 py-2 text-[12.5px] font-semibold hover:bg-[#0891A8] transition-colors">
+                  Go to Studio <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
