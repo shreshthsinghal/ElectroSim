@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getBackendUrl } from "@/lib/backend-url";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const PY_PORT = "8000";
-
+/** Proxy to the Python backend /extract endpoint. */
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const resp = await fetch(`http://localhost:${PY_PORT}/extract`, {
+    const resp = await fetch(`${getBackendUrl()}/extract`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

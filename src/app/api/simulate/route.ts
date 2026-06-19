@@ -1,20 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { SimulationRequest } from "@/lib/electrosim-types";
+import { getBackendUrl } from "@/lib/backend-url";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Proxy to the Python backend /simulate endpoint (uvicorn on port 8000).
- * Works in both dev (browser → localhost:3000/api/simulate → uvicorn:8000)
- * and gateway (browser → gateway:81 → :3000/api/simulate → uvicorn:8000).
+ * Proxy to the Python backend /simulate endpoint.
+ * Backend URL is configurable via BACKEND_URL env var (defaults to localhost:8000).
  */
-const PY_PORT = "8000";
 
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as SimulationRequest;
-    const resp = await fetch(`http://localhost:${PY_PORT}/simulate`, {
+    const resp = await fetch(`${getBackendUrl()}/simulate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

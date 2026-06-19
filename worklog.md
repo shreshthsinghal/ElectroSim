@@ -93,3 +93,22 @@ Stage Summary:
 - logo.tsx with light/dark variant support.
 - globals.css with new color tokens + shadow utilities.
 - Both repos pushed to GitHub. Ready for Vercel deployment (user will provide Vercel token).
+
+---
+Task ID: 4
+Agent: main
+Task: Deploy frontend to Vercel using user-provided token.
+
+Work Log:
+- Made API proxy routes configurable via BACKEND_URL env var (src/lib/backend-url.ts). Defaults to http://localhost:8000 for dev; on Vercel, set to the deployed Python backend's origin.
+- Installed Vercel CLI v54.14.2 globally via npm.
+- Deployed frontend from /tmp/es-fe (clean git checkout) with `vercel deploy --prod --yes --token <token>`. Build completed in 43s; all routes compiled (/, /api/simulate, /api/extract, /api/health as serverless functions).
+- Verified deployed landing page: https://es-fe-nu.vercel.app → HTTP 200, 71KB, correct title.
+- /api/health returns 503 as expected (Python backend not yet hosted — BACKEND_URL defaults to localhost:8000 which doesn't exist on Vercel).
+- Committed BACKEND_URL changes + pushed to GitHub ElectroSim-frontend (commit 5c69034).
+
+Stage Summary:
+- Frontend deployed to Vercel: https://es-fe-nu.vercel.app (production)
+- Vercel project: es-fe (projectId prj_VCcYa6mxdBEXGz4iLoQmQrAWLY7, org team_ScO71oFjWr2rjpwG6VhWKeep)
+- Landing page, navigation, and all static UI work on Vercel.
+- Simulation/AI features require the Python backend to be hosted separately and BACKEND_URL env var set in Vercel project settings. Once the backend is deployed (e.g. on Railway/Render/Fly.io), set BACKEND_URL=https://<backend-host> in the Vercel project's Environment Variables and redeploy.
