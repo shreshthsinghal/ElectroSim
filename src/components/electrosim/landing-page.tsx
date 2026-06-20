@@ -234,7 +234,7 @@ function CVGraphPanel() {
 
   return (
     <div className="animate-float-window">
-      <div className="rounded-2xl glass-light overflow-hidden" style={{ boxShadow: "0 24px 64px rgba(59, 130, 246, 0.10), 0 8px 24px rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255,255,255,0.9)" }}>
+      <div className="rounded-2xl glass-light overflow-hidden" style={{ boxShadow: "0 24px 64px rgba(59, 130, 246, 0.10), 0 8px 24px rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255,255,255,0.08)" }}>
         {/* Title bar */}
         <div className="h-10 flex items-center justify-between px-4 border-b border-[#2A2A2A]/60 bg-[#161616]/40">
           <div className="flex items-center gap-2">
