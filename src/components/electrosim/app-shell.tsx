@@ -32,10 +32,30 @@ export function AppShell() {
   const view = useElectrosimStore((s) => s.view);
   const setView = useElectrosimStore((s) => s.setView);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [apiOnline, setApiOnline] = useState(true);
+  const [dbOnline, setDbOnline] = useState(true);
 
   useEffect(() => {
     if (view === "landing") setView("studio");
   }, [view, setView]);
+
+  // Poll backend + DB health every 10 seconds
+  useEffect(() => {
+    const check = async () => {
+      try {
+        const r = await fetch("/api/health", { signal: AbortSignal.timeout(3000) });
+        const data = await r.json();
+        setApiOnline(data?.backend?.status === "ok");
+        setDbOnline(r.ok);
+      } catch {
+        setApiOnline(false);
+        setDbOnline(false);
+      }
+    };
+    check();
+    const interval = setInterval(check, 10000);
+    return () => clearInterval(interval);
+  }, []);
 
   const activeView: AppView = view === "landing" ? "studio" : view;
   // All views get the light glassmorphic sidebar.
@@ -109,9 +129,15 @@ export function AppShell() {
               <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" /> Star on GitHub
             </span>
           </a>
-          <div className="mt-2 flex items-center gap-1.5 px-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-glow-pulse" style={{ color: "#10B981" }} />
-            <span className={cn("text-[10.5px] readout", isLight ? "text-[#525252]" : "text-[#737373]")}>ElectroSim v2.4 · online</span>
+          <div className="mt-2 space-y-1">
+            <div className="flex items-center gap-2 text-[10.5px]">
+              <span className={cn("h-1.5 w-1.5 rounded-full", apiOnline ? "bg-[#10B981] animate-pulse" : "bg-[#EF4444]")} />
+              <span style={{ color: apiOnline ? "#10B981" : "#EF4444" }}>Python API: {apiOnline ? "Online" : "Offline"}</span>
+            </div>
+            <div className="flex items-center gap-2 text-[10.5px]">
+              <span className={cn("h-1.5 w-1.5 rounded-full", dbOnline ? "bg-[#10B981]" : "bg-[#EF4444]")} />
+              <span style={{ color: dbOnline ? "#737373" : "#EF4444" }}>Database: {dbOnline ? "Connected" : "Disconnected"}</span>
+            </div>
           </div>
         </div>
       </aside>
@@ -182,7 +208,7 @@ export function AppShell() {
           </button>
           <Logo theme={isLight ? "light" : "dark"} size={28} />
           <div className="flex items-center gap-1.5 text-[10px] font-medium text-[#10B981]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-glow-pulse" style={{ color: "#10B981" }} /> LIVE
+            <span className={cn("h-1.5 w-1.5 rounded-full", apiOnline ? "bg-[#10B981] animate-pulse" : "bg-[#EF4444]")} /> {apiOnline ? "LIVE" : "OFFLINE"}
           </div>
         </header>
 

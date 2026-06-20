@@ -30,3 +30,47 @@ model Post {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+model Catalyst {
+  id              String   @id @default(cuid())
+  name            String
+  formula         String
+  color           String   @default("#06B6D4")
+  tier            String   @default("B")
+  isActive        Boolean  @default(true)
+  tof             Float    @default(0)
+  overpotential   Float    @default(0)
+  tafelSlope      Float    @default(0)
+  stability       Float    @default(50)
+  selectivity     Float    @default(50)
+  costEfficiency  Float    @default(50)
+  ecsa            Float?
+  massActivity    Float?
+  onsetPotential  Float?
+  faradaicEff     Float?
+  turnoverNumber  Float?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Simulation {
+  id          String   @id @default(cuid())
+  name        String   @default("Untitled")
+  scanRate    Float
+  kcat        Float
+  alpha       Float
+  solver      String
+  lambda      Float
+  regime      String
+  mode        String
+  deviation   Float
+  ipc         Float
+  createdAt   DateTime @default(now())
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  name      String
+  status    String   @default("completed")
+  createdAt DateTime @default(now())
+}
