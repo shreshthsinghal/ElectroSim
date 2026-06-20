@@ -134,7 +134,7 @@ function Navbar() {
         className={cn(
           "fixed top-0 inset-x-0 z-50 h-16 border-b transition-all duration-500",
           scrolled
-            ? "border-[#E2E8F0] bg-white/80 backdrop-blur-xl"
+            ? "border-[#2A2A2A] bg-[#161616]/80 backdrop-blur-xl"
             : "border-transparent bg-transparent"
         )}
         style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
@@ -152,14 +152,14 @@ function Navbar() {
               <path d="M10 38 C 20 38, 22 18, 32 18 C 42 18, 44 46, 54 46" stroke="url(#nav-mark)" strokeWidth="3.4" strokeLinecap="round" fill="none" />
               <circle cx="32" cy="18" r="3" fill="#3B82F6" />
             </svg>
-            <span className="text-[17px] font-semibold tracking-tight text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+            <span className="text-[17px] font-semibold tracking-tight text-[#E5E5E5]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
               Electro<span className="text-[#3B82F6]">Sim</span>
             </span>
           </div>
 
           <nav className="hidden md:flex items-center gap-8">
             {links.map((l) => (
-              <a key={l.label} href={l.href} className="text-[14px] font-medium text-[#475569] hover:text-[#0F172A] transition-colors duration-300">
+              <a key={l.label} href={l.href} className="text-[14px] font-medium text-[#A3A3A3] hover:text-[#E5E5E5] transition-colors duration-300">
                 {l.label}
               </a>
             ))}
@@ -170,22 +170,22 @@ function Navbar() {
               href="https://github.com/shreshthsinghal/ElectroSim"
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 hover:border-[#3B82F6]/40 hover:shadow-sm transition-all duration-300"
+              className="hidden sm:inline-flex items-center gap-2 rounded-full border border-[#2A2A2A] bg-[#161616] px-3.5 py-1.5 hover:border-[#3B82F6]/40 hover:shadow-sm transition-all duration-300"
             >
-              <Github className="h-4 w-4 text-[#0F172A]" />
+              <Github className="h-4 w-4 text-[#E5E5E5]" />
               <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
-              <span className="text-[13px] font-semibold text-[#0F172A] tabular-nums">12.4k</span>
+              <span className="text-[13px] font-semibold text-[#E5E5E5] tabular-nums">12.4k</span>
             </a>
             <button
               onClick={() => setView("studio")}
-              className="group relative inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-5 py-2 text-[14px] font-semibold text-white hover:bg-[#1E293B] transition-all duration-300"
+              className="group relative inline-flex items-center gap-1.5 rounded-full bg-[#E5E5E5] px-5 py-2 text-[14px] font-semibold text-white hover:bg-[#1E293B] transition-all duration-300"
               style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
             >
               Launch App
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </button>
-            <button onClick={() => setMobileOpen(true)} className="md:hidden p-2 rounded-lg hover:bg-[#F1F5F9]" aria-label="Open menu">
-              <Menu className="h-5 w-5 text-[#0F172A]" />
+            <button onClick={() => setMobileOpen(true)} className="md:hidden p-2 rounded-lg hover:bg-[#262626]" aria-label="Open menu">
+              <Menu className="h-5 w-5 text-[#E5E5E5]" />
             </button>
           </div>
         </div>
@@ -197,17 +197,17 @@ function Navbar() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] bg-white/95 backdrop-blur-xl md:hidden flex flex-col items-center justify-center gap-8"
+            className="fixed inset-0 z-[100] bg-[#161616]/95 backdrop-blur-xl md:hidden flex flex-col items-center justify-center gap-8"
           >
-            <button onClick={() => setMobileOpen(false)} className="absolute top-5 right-5 p-2 rounded-lg hover:bg-[#F1F5F9]" aria-label="Close menu">
-              <X className="h-6 w-6 text-[#0F172A]" />
+            <button onClick={() => setMobileOpen(false)} className="absolute top-5 right-5 p-2 rounded-lg hover:bg-[#262626]" aria-label="Close menu">
+              <X className="h-6 w-6 text-[#E5E5E5]" />
             </button>
             {links.map((l) => (
-              <a key={l.label} href={l.href} onClick={() => setMobileOpen(false)} className="text-[24px] font-semibold text-[#0F172A] hover:text-[#3B82F6] transition-colors" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+              <a key={l.label} href={l.href} onClick={() => setMobileOpen(false)} className="text-[24px] font-semibold text-[#E5E5E5] hover:text-[#3B82F6] transition-colors" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
                 {l.label}
               </a>
             ))}
-            <button onClick={() => { setMobileOpen(false); setView("studio"); }} className="mt-4 rounded-full bg-[#0F172A] px-6 py-3 text-[16px] font-semibold text-white">
+            <button onClick={() => { setMobileOpen(false); setView("studio"); }} className="mt-4 rounded-full bg-[#E5E5E5] px-6 py-3 text-[16px] font-semibold text-white">
               Launch App <ArrowUpRight className="inline h-4 w-4" />
             </button>
           </motion.div>
@@ -234,16 +234,16 @@ function CVGraphPanel() {
 
   return (
     <div className="animate-float-window">
-      <div className="rounded-2xl glass-light overflow-hidden" style={{ boxShadow: "0 24px 64px rgba(59, 130, 246, 0.10), 0 8px 24px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255,255,255,0.9)" }}>
+      <div className="rounded-2xl glass-light overflow-hidden" style={{ boxShadow: "0 24px 64px rgba(59, 130, 246, 0.10), 0 8px 24px rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255,255,255,0.9)" }}>
         {/* Title bar */}
-        <div className="h-10 flex items-center justify-between px-4 border-b border-[#E2E8F0]/60 bg-white/40">
+        <div className="h-10 flex items-center justify-between px-4 border-b border-[#2A2A2A]/60 bg-[#161616]/40">
           <div className="flex items-center gap-2">
             <span className="flex gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F56]" />
               <span className="h-2.5 w-2.5 rounded-full bg-[#FFBD2E]" />
               <span className="h-2.5 w-2.5 rounded-full bg-[#28C840]" />
             </span>
-            <span className="text-[11px] font-mono text-[#94A3B8] ml-1.5">cv_sim.py - ElectroSim Studio</span>
+            <span className="text-[11px] font-mono text-[#525252] ml-1.5">cv_sim.py - ElectroSim Studio</span>
           </div>
           <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold text-[#10B981]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
@@ -252,16 +252,16 @@ function CVGraphPanel() {
         </div>
 
         {/* Stats strip */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#E2E8F0]/60 bg-[#F8FAFC]/60">
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#2A2A2A]/60 bg-[#0A0A0A]/60">
           <div>
-            <div className="text-[8px] font-mono uppercase tracking-wider text-[#94A3B8]">k_cat</div>
-            <div className="text-[18px] font-mono font-bold text-[#0F172A] tabular-nums leading-tight">1.84 × 10³ <span className="text-[11px] text-[#94A3B8] font-normal">s⁻¹</span></div>
+            <div className="text-[8px] font-mono uppercase tracking-wider text-[#525252]">k_cat</div>
+            <div className="text-[18px] font-mono font-bold text-[#E5E5E5] tabular-nums leading-tight">1.84 × 10³ <span className="text-[11px] text-[#525252] font-normal">s⁻¹</span></div>
           </div>
-          <div className="text-[11px] font-mono text-[#94A3B8]">100 mV/s · 0.1 M KCl</div>
+          <div className="text-[11px] font-mono text-[#525252]">100 mV/s · 0.1 M KCl</div>
         </div>
 
         {/* Chart */}
-        <div className="px-4 pt-3 pb-1 bg-white/30">
+        <div className="px-4 pt-3 pb-1 bg-[#161616]/30">
           <svg viewBox="0 0 560 320" className="w-full h-auto block" role="img" aria-label="Cyclic voltammetry simulation curve">
             <defs>
               <linearGradient id="cv-stroke-light" x1="40" y1="50" x2="540" y2="280" gradientUnits="userSpaceOnUse">
@@ -276,7 +276,7 @@ function CVGraphPanel() {
             </defs>
 
             {/* Grid */}
-            <g stroke="#E2E8F0" strokeWidth="0.5">
+            <g stroke="#2A2A2A" strokeWidth="0.5">
               {[40, 90, 140, 160, 180, 230, 280].map((y) => <line key={`h-${y}`} x1="40" y1={y} x2="540" y2={y} />)}
               {[40, 140, 240, 340, 440, 540].map((x) => <line key={`v-${x}`} x1={x} y1="20" x2={x} y2="300" />)}
             </g>
@@ -288,8 +288,8 @@ function CVGraphPanel() {
             <line x1="40" y1="160" x2="540" y2="160" stroke="#CBD5E1" strokeWidth="0.5" strokeDasharray="4 4" />
 
             {/* Axis labels */}
-            <text x="290" y="318" textAnchor="middle" fill="#94A3B8" fontSize="10" fontFamily="ui-monospace, monospace">Potential E (V vs Ag/AgCl)</text>
-            <text x="14" y="160" textAnchor="middle" fill="#94A3B8" fontSize="10" fontFamily="ui-monospace, monospace" transform="rotate(-90 14 160)">Current I (μA)</text>
+            <text x="290" y="318" textAnchor="middle" fill="#525252" fontSize="10" fontFamily="ui-monospace, monospace">Potential E (V vs Ag/AgCl)</text>
+            <text x="14" y="160" textAnchor="middle" fill="#525252" fontSize="10" fontFamily="ui-monospace, monospace" transform="rotate(-90 14 160)">Current I (μA)</text>
 
             {/* Fill under forward scan */}
             <path d={`${fwdPath} L 540 160 L 40 160 Z`} fill="url(#cv-fill-light)" opacity={drawn ? 1 : 0} style={{ transition: "opacity 1s ease 1.4s" }} />
@@ -333,15 +333,15 @@ function CVGraphPanel() {
         </div>
 
         {/* Metrics */}
-        <div className="grid grid-cols-4 border-t border-[#E2E8F0]/60 bg-[#F8FAFC]/60">
+        <div className="grid grid-cols-4 border-t border-[#2A2A2A]/60 bg-[#0A0A0A]/60">
           {[
             { label: "ΔE_P", value: "59 mV", color: "#06B6D4" },
             { label: "I_pc/I_pa", value: "0.98", color: "#3B82F6" },
-            { label: "Scan rate", value: "100 mV/s", color: "#0F172A" },
+            { label: "Scan rate", value: "100 mV/s", color: "#E5E5E5" },
             { label: "TOF", value: "912 s⁻¹", color: "#10B981", pulse: true },
           ].map((m, i) => (
-            <div key={m.label} className={cn("px-3.5 py-2.5", i < 3 && "border-r border-[#E2E8F0]/60")}>
-              <div className="text-[9px] font-mono uppercase tracking-wider text-[#94A3B8]">{m.label}</div>
+            <div key={m.label} className={cn("px-3.5 py-2.5", i < 3 && "border-r border-[#2A2A2A]/60")}>
+              <div className="text-[9px] font-mono uppercase tracking-wider text-[#525252]">{m.label}</div>
               <div className="text-[14px] font-mono font-semibold tabular-nums mt-0.5 flex items-center gap-1.5" style={{ color: m.color }}>
                 {m.pulse && <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ backgroundColor: m.color }} />}
                 {m.value}
@@ -369,12 +369,12 @@ function Hero() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: EASE }}
-            className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white/80 backdrop-blur px-3.5 py-1.5 mb-7"
+            className="inline-flex items-center gap-2 rounded-full border border-[#2A2A2A] bg-[#161616]/80 backdrop-blur px-3.5 py-1.5 mb-7"
           >
             <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#06B6D4]/10 to-[#10B981]/10 px-2 py-0.5 text-[11px] font-semibold text-[#3B82F6]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" /> v2.4
             </span>
-            <span className="text-[12px] text-[#475569]">FOWA self-consistency validation is now live</span>
+            <span className="text-[12px] text-[#A3A3A3]">FOWA self-consistency validation is now live</span>
             <ArrowRight className="h-3.5 w-3.5 text-[#3B82F6]" />
           </motion.div>
 
@@ -382,7 +382,7 @@ function Hero() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EASE, delay: 0.05 }}
-            className="text-[clamp(40px,5.5vw,68px)] font-bold leading-[1.05] tracking-[-0.03em] text-[#0F172A]"
+            className="text-[clamp(40px,5.5vw,68px)] font-bold leading-[1.05] tracking-[-0.03em] text-[#E5E5E5]"
             style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}
           >
             Publication-Ready<br />
@@ -394,7 +394,7 @@ function Hero() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EASE, delay: 0.15 }}
-            className="mt-6 max-w-[520px] text-[17px] text-[#475569] leading-[1.65]"
+            className="mt-6 max-w-[520px] text-[17px] text-[#A3A3A3] leading-[1.65]"
           >
             Simulate cyclic voltammetry with a non-uniform grid solver built for diffusion-gradient precision - no code required. Drop a CSV, get publication-ready figures in seconds.
           </motion.p>
@@ -407,7 +407,7 @@ function Hero() {
           >
             <button
               onClick={() => setView("studio")}
-              className="group inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-7 py-3.5 text-[15px] font-semibold text-white hover:bg-[#1E293B] transition-all duration-300"
+              className="group inline-flex items-center gap-2 rounded-full bg-[#E5E5E5] px-7 py-3.5 text-[15px] font-semibold text-white hover:bg-[#1E293B] transition-all duration-300"
               style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)", boxShadow: "0 8px 24px rgba(15,23,42,0.15)" }}
             >
               Launch App
@@ -415,7 +415,7 @@ function Hero() {
             </button>
             <a
               href="#workflow"
-              className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-7 py-3.5 text-[15px] font-semibold text-[#0F172A] hover:border-[#3B82F6]/40 hover:shadow-sm transition-all duration-300"
+              className="inline-flex items-center gap-2 rounded-full border border-[#2A2A2A] bg-[#161616] px-7 py-3.5 text-[15px] font-semibold text-[#E5E5E5] hover:border-[#3B82F6]/40 hover:shadow-sm transition-all duration-300"
               style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
             >
               See how it works
@@ -426,7 +426,7 @@ function Hero() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.7, delay: 0.4 }}
-            className="mt-6 text-[12px] text-[#94A3B8]"
+            className="mt-6 text-[12px] text-[#525252]"
           >
             Free &amp; open-source · MIT licensed · Trusted by 2,400+ researchers
           </motion.div>
@@ -492,10 +492,10 @@ function FeatureCard({
             {badge}
           </span>
         </div>
-        <h3 className="text-[22px] font-semibold text-[#0F172A] mb-2.5" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+        <h3 className="text-[22px] font-semibold text-[#E5E5E5] mb-2.5" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
           {title}
         </h3>
-        <p className="text-[14px] text-[#475569] leading-[1.65] mb-5">{body}</p>
+        <p className="text-[14px] text-[#A3A3A3] leading-[1.65] mb-5">{body}</p>
         {children}
       </div>
     </div>
@@ -516,7 +516,7 @@ function FirmViz() {
       </g>
       <path d="M 10 88 C 40 88, 80 62, 120 38 C 160 22, 190 16, 205 14" fill="none" stroke="#3B82F6" strokeWidth="2" strokeLinecap="round" />
       <text x="130" y="32" fontSize="9" fill="#3B82F6" fontFamily="ui-monospace, monospace">C(x,t)</text>
-      <text x="14" y="60" fontSize="8" fill="#94A3B8" fontFamily="ui-monospace, monospace" transform="rotate(90 14 60)">electrode</text>
+      <text x="14" y="60" fontSize="8" fill="#525252" fontFamily="ui-monospace, monospace" transform="rotate(90 14 60)">electrode</text>
     </svg>
   );
 }
@@ -526,12 +526,12 @@ function MechanismViz() {
     <div>
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex-1">
-          <div className="text-[9px] font-mono uppercase tracking-wider text-[#94A3B8] mb-1">Experimental</div>
-          <svg viewBox="0 0 90 45" className="w-full"><path d="M 6 30 C 22 30, 28 6, 42 6 C 56 6, 60 38, 76 38" fill="none" stroke="#475569" strokeWidth="1.8" strokeLinecap="round" /></svg>
+          <div className="text-[9px] font-mono uppercase tracking-wider text-[#525252] mb-1">Experimental</div>
+          <svg viewBox="0 0 90 45" className="w-full"><path d="M 6 30 C 22 30, 28 6, 42 6 C 56 6, 60 38, 76 38" fill="none" stroke="#A3A3A3" strokeWidth="1.8" strokeLinecap="round" /></svg>
         </div>
         <ArrowRight className="h-5 w-5 text-[#3B82F6] shrink-0" />
         <div className="flex-1">
-          <div className="text-[9px] font-mono uppercase tracking-wider text-[#94A3B8] mb-1">Template</div>
+          <div className="text-[9px] font-mono uppercase tracking-wider text-[#525252] mb-1">Template</div>
           <svg viewBox="0 0 90 45" className="w-full"><path d="M 6 30 C 22 30, 28 6, 42 6 C 56 6, 60 38, 76 38" fill="none" stroke="#3B82F6" strokeWidth="1.8" strokeLinecap="round" /></svg>
         </div>
       </div>
@@ -539,7 +539,7 @@ function MechanismViz() {
         <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
         <span className="text-[11px] font-mono text-[#10B981] font-semibold">98.7% match</span>
       </div>
-      <div className="h-1.5 rounded-full bg-[#F1F5F9] overflow-hidden">
+      <div className="h-1.5 rounded-full bg-[#262626] overflow-hidden">
         <div className="h-full rounded-full" style={{ width: "98.7%", background: "linear-gradient(90deg, #06B6D4, #3B82F6, #10B981)" }} />
       </div>
     </div>
@@ -555,22 +555,22 @@ fw     = fowa(result, scan_rate=0.1)
 print(fw["lambda_fowa"], fw["k_cat"])
 # → 12.06  18.78  (self-consistent)`;
   return (
-    <div className="relative rounded-xl border border-[#E2E8F0] bg-[#0F172A] overflow-hidden">
-      <div className="flex items-center justify-between px-3 py-1.5 border-b border-[#1E293B] bg-[#0F172A]">
-        <span className="text-[10px] font-mono text-[#64748B]">analysis.py</span>
+    <div className="relative rounded-xl border border-[#2A2A2A] bg-[#E5E5E5] overflow-hidden">
+      <div className="flex items-center justify-between px-3 py-1.5 border-b border-[#1E293B] bg-[#E5E5E5]">
+        <span className="text-[10px] font-mono text-[#737373]">analysis.py</span>
         <button
           onClick={() => { navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-          className="inline-flex items-center gap-1 text-[10px] font-mono text-[#94A3B8] hover:text-white transition-colors"
+          className="inline-flex items-center gap-1 text-[10px] font-mono text-[#525252] hover:text-white transition-colors"
         >
           {copied ? <><Check className="h-3 w-3 text-[#10B981]" /><span className="text-[#10B981]">Copied</span></> : <><Copy className="h-3 w-3" />Copy</>}
         </button>
       </div>
       <pre className="px-3.5 py-3 text-[11.5px] leading-[1.7] font-mono overflow-x-auto"><code>
-<span className="text-[#A78BFA]">from</span><span className="text-[#E2E8F0]"> electrosim </span><span className="text-[#A78BFA]">import</span><span className="text-[#E2E8F0]"> simulate_firm, fowa</span>{"\n\n"}
-<span className="text-[#E2E8F0]">result </span><span className="text-[#94A3B8]">=</span><span className="text-[#E2E8F0]"> simulate_firm(lambda_val=</span><span className="text-[#FBBF24]">12.8</span><span className="text-[#E2E8F0]">)</span>{"\n"}
-<span className="text-[#E2E8F0]">fw     </span><span className="text-[#94A3B8]">=</span><span className="text-[#E2E8F0]"> fowa(result, scan_rate=</span><span className="text-[#FBBF24]">0.1</span><span className="text-[#E2E8F0]">)</span>{"\n"}
-<span className="text-[#22D3EE]">print</span><span className="text-[#E2E8F0]">(fw[</span><span className="text-[#4ADE80]">"lambda_fowa"</span><span className="text-[#E2E8F0]">], fw[</span><span className="text-[#4ADE80]">"k_cat"</span><span className="text-[#E2E8F0]">])</span>{"\n"}
-<span className="text-[#64748B]"># → 12.06  18.78  (self-consistent)</span>
+<span className="text-[#A78BFA]">from</span><span className="text-[#2A2A2A]"> electrosim </span><span className="text-[#A78BFA]">import</span><span className="text-[#2A2A2A]"> simulate_firm, fowa</span>{"\n\n"}
+<span className="text-[#2A2A2A]">result </span><span className="text-[#525252]">=</span><span className="text-[#2A2A2A]"> simulate_firm(lambda_val=</span><span className="text-[#FBBF24]">12.8</span><span className="text-[#2A2A2A]">)</span>{"\n"}
+<span className="text-[#2A2A2A]">fw     </span><span className="text-[#525252]">=</span><span className="text-[#2A2A2A]"> fowa(result, scan_rate=</span><span className="text-[#FBBF24]">0.1</span><span className="text-[#2A2A2A]">)</span>{"\n"}
+<span className="text-[#22D3EE]">print</span><span className="text-[#2A2A2A]">(fw[</span><span className="text-[#4ADE80]">"lambda_fowa"</span><span className="text-[#2A2A2A]">], fw[</span><span className="text-[#4ADE80]">"k_cat"</span><span className="text-[#2A2A2A]">])</span>{"\n"}
+<span className="text-[#737373]"># → 12.06  18.78  (self-consistent)</span>
       </code></pre>
     </div>
   );
@@ -586,10 +586,10 @@ function Features() {
       <div className="relative mx-auto max-w-[1240px]">
         <div className="max-w-[680px] mb-14">
           <span className="text-[12px] font-mono font-semibold uppercase tracking-[0.1em] text-[#3B82F6] mb-4 inline-block">• Solvers &amp; Analytics</span>
-          <h2 className="text-[clamp(36px,4.5vw,56px)] font-bold leading-[1.08] tracking-[-0.025em] text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+          <h2 className="text-[clamp(36px,4.5vw,56px)] font-bold leading-[1.08] tracking-[-0.025em] text-[#E5E5E5]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
             The engine room of modern <span className="text-gradient-flow">electroanalysis.</span>
           </h2>
-          <p className="mt-5 text-[17px] text-[#475569] leading-[1.65] max-w-[560px]">
+          <p className="mt-5 text-[17px] text-[#A3A3A3] leading-[1.65] max-w-[560px]">
             Three pillars: a non-uniform grid solver for speed, an automated mechanism classifier for insight, and a Python API that ships figures straight to your manuscript.
           </p>
         </div>
@@ -667,21 +667,21 @@ function WorkflowSection() {
   ];
 
   return (
-    <section id="workflow" className="relative py-24 px-6 sm:px-10 bg-[#F8FAFC]">
+    <section id="workflow" className="relative py-24 px-6 sm:px-10 bg-[#0A0A0A]">
       <div ref={sectionRef} className="relative mx-auto max-w-[1000px]">
         <div className="max-w-[680px] mb-16 text-center mx-auto">
           <span className="text-[12px] font-mono font-semibold uppercase tracking-[0.1em] text-[#3B82F6] mb-4 inline-block">• Workflow</span>
-          <h2 className="text-[clamp(36px,4.5vw,56px)] font-bold leading-[1.08] tracking-[-0.025em] text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+          <h2 className="text-[clamp(36px,4.5vw,56px)] font-bold leading-[1.08] tracking-[-0.025em] text-[#E5E5E5]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
             From raw data to published figure.
           </h2>
-          <p className="mt-5 text-[17px] text-[#475569] leading-[1.65]">
+          <p className="mt-5 text-[17px] text-[#A3A3A3] leading-[1.65]">
             Three steps. No PhD in numerical methods required.
           </p>
         </div>
 
         <div className="relative">
           {/* Track (background) line */}
-          <div className="absolute left-[28px] sm:left-1/2 top-0 bottom-0 w-[2px] -translate-x-1/2 bg-[#E2E8F0]" />
+          <div className="absolute left-[28px] sm:left-1/2 top-0 bottom-0 w-[2px] -translate-x-1/2 bg-[#2A2A2A]" />
           {/* Animated gradient line - grows with scroll */}
           <motion.div
             className="absolute left-[28px] sm:left-1/2 top-0 w-[2px] -translate-x-1/2 gradient-line-vertical"
@@ -708,7 +708,7 @@ function WorkflowSection() {
                       whileInView={{ scale: 1 }}
                       viewport={{ once: true, amount: 0.5 }}
                       transition={{ duration: 0.5, ease: EASE, delay: 0.2 }}
-                      className="h-14 w-14 rounded-2xl bg-white flex items-center justify-center shadow-lg"
+                      className="h-14 w-14 rounded-2xl bg-[#161616] flex items-center justify-center shadow-lg"
                       style={{ border: `2px solid ${s.color}`, boxShadow: `0 8px 24px ${s.color}30` }}
                     >
                       <Icon className="h-6 w-6" style={{ color: s.color }} />
@@ -725,8 +725,8 @@ function WorkflowSection() {
                         <span className="text-[12px] font-mono font-semibold uppercase tracking-wider" style={{ color: s.color }}>{s.num}</span>
                         <span className="h-px flex-1" style={{ background: `linear-gradient(90deg, ${s.color}40, transparent)` }} />
                       </div>
-                      <h3 className="text-[20px] font-semibold text-[#0F172A] mb-2" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>{s.title}</h3>
-                      <p className="text-[14px] text-[#475569] leading-[1.65]">{s.body}</p>
+                      <h3 className="text-[20px] font-semibold text-[#E5E5E5] mb-2" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>{s.title}</h3>
+                      <p className="text-[14px] text-[#A3A3A3] leading-[1.65]">{s.body}</p>
                     </div>
                   </div>
                 </motion.div>
@@ -769,30 +769,30 @@ function Leaderboard() {
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
           <div className="max-w-[560px]">
             <span className="text-[12px] font-mono font-semibold uppercase tracking-[0.1em] text-[#3B82F6] mb-4 inline-block">• Benchmarking</span>
-            <h2 className="text-[clamp(36px,4.5vw,56px)] font-bold leading-[1.08] tracking-[-0.025em] text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+            <h2 className="text-[clamp(36px,4.5vw,56px)] font-bold leading-[1.08] tracking-[-0.025em] text-[#E5E5E5]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
               Compare catalysts at a glance.
             </h2>
-            <p className="mt-4 text-[16px] text-[#475569] leading-[1.6]">
+            <p className="mt-4 text-[16px] text-[#A3A3A3] leading-[1.6]">
               Every uploaded dataset is normalised and ranked. Bars animate when scrolled into view. Hover a row to focus it.
             </p>
           </div>
-          <div className="flex gap-4 text-[12px] text-[#94A3B8]">
+          <div className="flex gap-4 text-[12px] text-[#525252]">
             <span className="inline-flex items-center gap-1.5"><TrendingDown className="h-3.5 w-3.5 text-[#06B6D4]" />overpotential (lower = better)</span>
             <span className="inline-flex items-center gap-1.5"><TrendingUp className="h-3.5 w-3.5 text-[#10B981]" />TOF (higher = better)</span>
           </div>
         </div>
 
-        <div className="rounded-3xl border border-[#E2E8F0] bg-white overflow-hidden" style={{ boxShadow: "0 8px 32px rgba(15,23,42,0.04)" }}>
+        <div className="rounded-3xl border border-[#2A2A2A] bg-[#161616] overflow-hidden" style={{ boxShadow: "0 8px 32px rgba(15,23,42,0.04)" }}>
           {/* Header */}
-          <div className="grid grid-cols-[1fr_1.4fr_1.4fr] gap-4 px-6 sm:px-8 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC]">
-            <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-[#94A3B8]">Catalyst</div>
-            <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-[#94A3B8]">Overpotential (mV)</div>
-            <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-[#94A3B8]">TOF (s⁻¹)</div>
+          <div className="grid grid-cols-[1fr_1.4fr_1.4fr] gap-4 px-6 sm:px-8 py-4 border-b border-[#2A2A2A] bg-[#0A0A0A]">
+            <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-[#525252]">Catalyst</div>
+            <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-[#525252]">Overpotential (mV)</div>
+            <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-[#525252]">TOF (s⁻¹)</div>
           </div>
 
           {/* Rows */}
           <div
-            className="divide-y divide-[#F1F5F9]"
+            className="divide-y divide-[#262626]"
             onMouseLeave={() => setHovered(null)}
           >
             {CATALYSTS.map((c, i) => {
@@ -804,7 +804,7 @@ function Leaderboard() {
                   onMouseEnter={() => setHovered(i)}
                   className={cn(
                     "grid grid-cols-[1fr_1.4fr_1.4fr] gap-4 px-6 sm:px-8 py-5 items-center transition-all duration-400 cursor-default",
-                    isHovered && "scale-[1.02] shadow-blue-glow z-10 relative bg-white rounded-xl",
+                    isHovered && "scale-[1.02] shadow-blue-glow z-10 relative bg-[#161616] rounded-xl",
                     dimmed && "opacity-40"
                   )}
                   style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
@@ -816,20 +816,20 @@ function Leaderboard() {
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-[15px] font-semibold text-[#0F172A] truncate">{c.name}</span>
+                        <span className="text-[15px] font-semibold text-[#E5E5E5] truncate">{c.name}</span>
                         {i === 0 && <Trophy className="h-3.5 w-3.5 text-[#F59E0B]" />}
                       </div>
-                      <div className="text-[12px] text-[#94A3B8] font-mono truncate">{c.formula}</div>
+                      <div className="text-[12px] text-[#525252] font-mono truncate">{c.formula}</div>
                     </div>
                   </div>
 
                   {/* Overpotential bar */}
                   <div>
                     <div className="flex items-baseline gap-2 mb-1.5">
-                      <span className="text-[16px] font-mono font-semibold text-[#0F172A] tabular-nums">{c.overpotential}</span>
-                      <span className="text-[11px] text-[#94A3B8]">mV</span>
+                      <span className="text-[16px] font-mono font-semibold text-[#E5E5E5] tabular-nums">{c.overpotential}</span>
+                      <span className="text-[11px] text-[#525252]">mV</span>
                     </div>
-                    <div className="h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
+                    <div className="h-2 rounded-full bg-[#262626] overflow-hidden">
                       <div
                         className="h-full rounded-full"
                         style={{
@@ -845,10 +845,10 @@ function Leaderboard() {
                   {/* TOF bar */}
                   <div>
                     <div className="flex items-baseline gap-2 mb-1.5">
-                      <span className="text-[16px] font-mono font-semibold text-[#0F172A] tabular-nums">{c.tof.toLocaleString()}</span>
-                      <span className="text-[11px] text-[#94A3B8]">s⁻¹</span>
+                      <span className="text-[16px] font-mono font-semibold text-[#E5E5E5] tabular-nums">{c.tof.toLocaleString()}</span>
+                      <span className="text-[11px] text-[#525252]">s⁻¹</span>
                     </div>
-                    <div className="h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
+                    <div className="h-2 rounded-full bg-[#262626] overflow-hidden">
                       <div
                         className="h-full rounded-full"
                         style={{
@@ -865,8 +865,8 @@ function Leaderboard() {
             })}
           </div>
 
-          <div className="flex justify-between items-center px-6 sm:px-8 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC]">
-            <span className="text-[12px] text-[#94A3B8]">Showing 6 catalysts · normalised to 1 M, 25 °C</span>
+          <div className="flex justify-between items-center px-6 sm:px-8 py-3 border-t border-[#2A2A2A] bg-[#0A0A0A]">
+            <span className="text-[12px] text-[#525252]">Showing 6 catalysts · normalised to 1 M, 25 °C</span>
             <span className="text-[12px] text-[#3B82F6] font-medium hover:underline cursor-pointer">Submit your catalyst →</span>
           </div>
         </div>
@@ -886,7 +886,7 @@ function MagneticCTA() {
   return (
     <section className="relative py-24 px-6 sm:px-10 overflow-hidden">
       <div
-        className="relative mx-auto max-w-[1100px] rounded-3xl border border-[#E2E8F0] bg-white overflow-hidden"
+        className="relative mx-auto max-w-[1100px] rounded-3xl border border-[#2A2A2A] bg-[#161616] overflow-hidden"
         style={{ boxShadow: "0 16px 48px rgba(59,130,246,0.08)" }}
         onMouseMove={(e) => {
           // Tint the dotted grid based on cursor proximity - simple hover-state toggle
@@ -909,15 +909,15 @@ function MagneticCTA() {
         <div className="absolute -bottom-32 left-1/2 -translate-x-1/2 h-64 w-3/4 rounded-full opacity-40 blur-3xl" style={{ background: "radial-gradient(ellipse, rgba(59,130,246,0.25), transparent 70%)" }} />
 
         <div className="relative px-8 sm:px-16 py-20 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white/80 backdrop-blur px-3.5 py-1.5 mb-8">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#2A2A2A] bg-[#161616]/80 backdrop-blur px-3.5 py-1.5 mb-8">
             <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
-            <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.06em] text-[#475569]">Trusted by 2,400+ researchers</span>
+            <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.06em] text-[#A3A3A3]">Trusted by 2,400+ researchers</span>
           </div>
-          <h2 className="text-[clamp(36px,5vw,64px)] font-bold leading-[1.05] tracking-[-0.025em] text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+          <h2 className="text-[clamp(36px,5vw,64px)] font-bold leading-[1.05] tracking-[-0.025em] text-[#E5E5E5]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
             Run your next <span className="text-gradient-flow">publication</span>
             <br />on ElectroSim.
           </h2>
-          <p className="mt-6 text-[17px] text-[#475569] leading-[1.65] max-w-[520px] mx-auto">
+          <p className="mt-6 text-[17px] text-[#A3A3A3] leading-[1.65] max-w-[520px] mx-auto">
             Free forever for academics. Open-source under MIT. Ship reproducible figures in minutes, not weeks.
           </p>
 
@@ -928,7 +928,7 @@ function MagneticCTA() {
               onMouseLeave={mag.onMouseLeave}
               style={mag.style}
               onClick={() => setView("studio")}
-              className="magnetic-btn group inline-flex items-center gap-2 rounded-full bg-[#0F172A] px-10 py-4 text-[16px] font-semibold text-white hover:bg-[#1E293B]"
+              className="magnetic-btn group inline-flex items-center gap-2 rounded-full bg-[#E5E5E5] px-10 py-4 text-[16px] font-semibold text-white hover:bg-[#1E293B]"
             >
               <Zap className="h-4 w-4 fill-white" />
               Launch App
@@ -938,7 +938,7 @@ function MagneticCTA() {
               href="https://github.com/shreshthsinghal/ElectroSim"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-10 py-4 text-[16px] font-semibold text-[#0F172A] hover:border-[#3B82F6]/40 hover:shadow-sm transition-all duration-300"
+              className="inline-flex items-center gap-2 rounded-full border border-[#2A2A2A] bg-[#161616] px-10 py-4 text-[16px] font-semibold text-[#E5E5E5] hover:border-[#3B82F6]/40 hover:shadow-sm transition-all duration-300"
               style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
             >
               <Github className="h-4 w-4" /> Star on GitHub
@@ -960,7 +960,7 @@ function Footer() {
     { title: "Community", links: ["GitHub", "Discussions", "Contributing", "Code of Conduct", "Roadmap"] },
   ];
   return (
-    <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC] mt-auto">
+    <footer className="border-t border-[#2A2A2A] bg-[#0A0A0A] mt-auto">
       <div className="mx-auto max-w-[1240px] px-6 sm:px-10 py-14">
         <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr_1fr] gap-10">
           <div>
@@ -970,35 +970,35 @@ function Footer() {
                 <path d="M10 38 C 20 38, 22 18, 32 18 C 42 18, 44 46, 54 46" stroke="url(#ft-mark)" strokeWidth="3.4" strokeLinecap="round" fill="none" />
                 <circle cx="32" cy="18" r="3" fill="#3B82F6" />
               </svg>
-              <span className="text-[17px] font-semibold tracking-tight text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+              <span className="text-[17px] font-semibold tracking-tight text-[#E5E5E5]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
                 Electro<span className="text-[#3B82F6]">Sim</span>
               </span>
             </div>
-            <p className="mt-4 text-[13px] text-[#94A3B8] leading-[1.65] max-w-[260px]">
+            <p className="mt-4 text-[13px] text-[#525252] leading-[1.65] max-w-[260px]">
               Open-source electrochemical simulation &amp; data analysis. Publication-ready electrochemistry, zero coding required.
             </p>
-            <div className="inline-flex items-center gap-2 mt-5 rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5">
+            <div className="inline-flex items-center gap-2 mt-5 rounded-full border border-[#2A2A2A] bg-[#161616] px-3 py-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
-              <span className="text-[12px] text-[#475569]">All systems operational</span>
+              <span className="text-[12px] text-[#A3A3A3]">All systems operational</span>
             </div>
           </div>
           {groups.map((g) => (
             <div key={g.title}>
-              <h4 className="text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-[#94A3B8] mb-4">{g.title}</h4>
+              <h4 className="text-[11px] font-mono font-semibold uppercase tracking-[0.08em] text-[#525252] mb-4">{g.title}</h4>
               <ul className="space-y-2.5">
                 {g.links.map((l) => (
-                  <li key={l}><a href="#" className="text-[13.5px] text-[#475569] hover:text-[#0F172A] transition-colors">{l}</a></li>
+                  <li key={l}><a href="#" className="text-[13.5px] text-[#A3A3A3] hover:text-[#E5E5E5] transition-colors">{l}</a></li>
                 ))}
               </ul>
             </div>
           ))}
         </div>
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-3 border-t border-[#E2E8F0] mt-12 pt-6">
-          <span className="text-[12px] text-[#94A3B8]">© 2025 ElectroSim · MIT License</span>
-          <div className="flex gap-5 text-[12px] text-[#94A3B8]">
-            <a href="#" className="hover:text-[#475569]">Privacy</a>
-            <a href="#" className="hover:text-[#475569]">Terms</a>
-            <a href="#" className="hover:text-[#475569]">License</a>
+        <div className="flex flex-col sm:flex-row justify-between items-center gap-3 border-t border-[#2A2A2A] mt-12 pt-6">
+          <span className="text-[12px] text-[#525252]">© 2025 ElectroSim · MIT License</span>
+          <div className="flex gap-5 text-[12px] text-[#525252]">
+            <a href="#" className="hover:text-[#A3A3A3]">Privacy</a>
+            <a href="#" className="hover:text-[#A3A3A3]">Terms</a>
+            <a href="#" className="hover:text-[#A3A3A3]">License</a>
           </div>
         </div>
       </div>
@@ -1016,8 +1016,8 @@ export function LandingPage() {
   useEffect(() => {
     const prev = document.documentElement.style.backgroundColor;
     const prevBody = document.body.style.backgroundColor;
-    document.documentElement.style.backgroundColor = "#FFFFFF";
-    document.body.style.backgroundColor = "#FFFFFF";
+    document.documentElement.style.backgroundColor = "#161616";
+    document.body.style.backgroundColor = "#161616";
     return () => {
       document.documentElement.style.backgroundColor = prev;
       document.body.style.backgroundColor = prevBody;
@@ -1025,7 +1025,7 @@ export function LandingPage() {
   }, []);
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-white text-[#0F172A]">
+    <div className="relative min-h-screen flex flex-col bg-[#0A0A0A] text-[#E5E5E5]">
       <Navbar />
       <main className="flex-1">
         <Hero />

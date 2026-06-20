@@ -132,7 +132,7 @@ function BarChart3D({
               >
                 {c.abbr}
               </span>
-              <span className="text-[11px] font-semibold text-[#0F172A]">{c.name}</span>
+              <span className="text-[11px] font-semibold text-[#E5E5E5]">{c.name}</span>
             </motion.div>
           </motion.div>
         );
@@ -210,7 +210,7 @@ function RacingBars({
               onMouseLeave={() => onHover(null)}
               className={cn(
                 "flex items-center gap-4 rounded-xl px-4 py-3 transition-all cursor-default",
-                isHovered ? "bg-white shadow-lg scale-[1.02]" : "bg-[#F8FAFC]",
+                isHovered ? "bg-[#161616] shadow-lg scale-[1.02]" : "bg-[#0A0A0A]",
                 isDimmed && "bench-dimmed"
               )}
               style={{
@@ -226,12 +226,12 @@ function RacingBars({
                   {c.abbr}
                 </span>
                 <div className="min-w-0">
-                  <div className="text-[13px] font-semibold text-[#0F172A] truncate">{c.name}</div>
-                  <div className="text-[10.5px] text-[#94A3B8] font-mono truncate">{c.formula}</div>
+                  <div className="text-[13px] font-semibold text-[#E5E5E5] truncate">{c.name}</div>
+                  <div className="text-[10.5px] text-[#525252] font-mono truncate">{c.formula}</div>
                 </div>
               </div>
 
-              <div className="flex-1 h-7 rounded-md bg-[#F1F5F9] overflow-hidden relative">
+              <div className="flex-1 h-7 rounded-md bg-[#262626] overflow-hidden relative">
                 <motion.div
                   className="h-full rounded-md flex items-center justify-end pr-2.5"
                   style={{
@@ -270,8 +270,8 @@ export function CatalystBenchmark() {
   useEffect(() => {
     const prevHtml = document.documentElement.style.backgroundColor;
     const prevBody = document.body.style.backgroundColor;
-    document.documentElement.style.backgroundColor = "#F8FAFC";
-    document.body.style.backgroundColor = "#F8FAFC";
+    document.documentElement.style.backgroundColor = "#0A0A0A";
+    document.body.style.backgroundColor = "#0A0A0A";
     return () => {
       document.documentElement.style.backgroundColor = prevHtml;
       document.body.style.backgroundColor = prevBody;
@@ -282,22 +282,22 @@ export function CatalystBenchmark() {
   const metricDir = metric === "tof" ? "higher" : "lower";
 
   return (
-    <div className="bench-bg min-h-screen p-4 sm:p-6 lg:p-8">
+    <div className="dark-bg min-h-screen p-4 sm:p-6 lg:p-8">
       <div className="max-w-[1300px] mx-auto">
         {/* Header */}
         <div className="mb-7 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white/80 backdrop-blur px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#D946EF] mb-3">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#2A2A2A] bg-[#161616]/80 backdrop-blur px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#D946EF] mb-3">
               <Trophy className="h-3.5 w-3.5" /> Benchmarking
             </div>
-            <h1 className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+            <h1 className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight text-[#E5E5E5]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
               Catalyst Benchmark
             </h1>
-            <p className="mt-1 text-[14px] text-[#64748B]">
+            <p className="mt-1 text-[14px] text-[#737373]">
               Compare electrocatalysts by overpotential, Tafel slope, and turnover frequency. Hover any row or bar to spotlight it.
             </p>
           </div>
-          <div className="flex gap-3 text-[12px] text-[#94A3B8]">
+          <div className="flex gap-3 text-[12px] text-[#525252]">
             <span className="inline-flex items-center gap-1.5">
               <TrendingDown className="h-3.5 w-3.5 text-[#06B6D4]" /> lower is better
             </span>
@@ -309,10 +309,10 @@ export function CatalystBenchmark() {
 
         {/* Metric toggle - fluid FLIP */}
         <div className="flex items-center justify-between mb-5">
-          <div className="text-[14px] font-semibold text-[#0F172A]">
-            {metricLabel} <span className="text-[12px] font-normal text-[#94A3B8]">· {metricDir} is better</span>
+          <div className="text-[14px] font-semibold text-[#E5E5E5]">
+            {metricLabel} <span className="text-[12px] font-normal text-[#525252]">· {metricDir} is better</span>
           </div>
-          <div className="inline-flex rounded-xl border border-[#E2E8F0] bg-white overflow-hidden shadow-sm">
+          <div className="inline-flex rounded-xl border border-[#2A2A2A] bg-[#161616] overflow-hidden shadow-sm">
             {([
               { k: "overpotential" as Metric, label: "η (mV)" },
               { k: "tafel" as Metric, label: "Tafel" },
@@ -323,7 +323,7 @@ export function CatalystBenchmark() {
                 onClick={() => setMetric(m.k)}
                 className={cn(
                   "px-4 py-2 text-[12.5px] font-semibold transition-all relative",
-                  metric === m.k ? "text-white" : "text-[#94A3B8] hover:text-[#0F172A]"
+                  metric === m.k ? "text-white" : "text-[#525252] hover:text-[#E5E5E5]"
                 )}
               >
                 {metric === m.k && (
@@ -342,19 +342,19 @@ export function CatalystBenchmark() {
 
         {/* 3D Bar Chart */}
         <div className="bench-card p-6 mb-6">
-          <h2 className="text-[14px] font-semibold text-[#0F172A] mb-4">3D Comparison Chart</h2>
+          <h2 className="text-[14px] font-semibold text-[#E5E5E5] mb-4">3D Comparison Chart</h2>
           <BarChart3D metric={metric} hoveredIdx={hoveredIdx} onHover={setHoveredIdx} />
         </div>
 
         {/* Racing progress bars table */}
         <div className="bench-card p-6">
-          <h2 className="text-[14px] font-semibold text-[#0F172A] mb-4">Ranked Performance</h2>
+          <h2 className="text-[14px] font-semibold text-[#E5E5E5] mb-4">Ranked Performance</h2>
           <RacingBars metric={metric} hoveredIdx={hoveredIdx} onHover={setHoveredIdx} />
-          <div className="mt-5 flex justify-between items-center border-t border-[#F1F5F9] pt-4">
-            <span className="text-[12px] text-[#94A3B8]">
+          <div className="mt-5 flex justify-between items-center border-t border-[#262626] pt-4">
+            <span className="text-[12px] text-[#525252]">
               Showing {DATA.length} catalysts · normalised to 1 M, 25 °C
             </span>
-            <span className="text-[12px] font-mono text-[#94A3B8]">data: community benchmark v2.4</span>
+            <span className="text-[12px] font-mono text-[#525252]">data: community benchmark v2.4</span>
           </div>
         </div>
       </div>

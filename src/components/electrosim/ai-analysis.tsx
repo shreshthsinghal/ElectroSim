@@ -52,7 +52,7 @@ function AICore({ spinning }: { spinning: boolean }) {
         className={cn("relative rounded-full blur-md", spinning ? "ai-core-spin" : "ai-core")}
         style={{
           width: 80, height: 80,
-          background: "radial-gradient(circle at 35% 30%, #FFFFFF, #D946EF 30%, #8B5CF6 60%, #06B6D4 90%)",
+          background: "radial-gradient(circle at 35% 30%, #161616, #D946EF 30%, #8B5CF6 60%, #06B6D4 90%)",
           animationDelay: spinning ? "0s" : "1s",
           boxShadow: "0 0 40px rgba(139, 92, 246, 0.5)",
         }}
@@ -142,8 +142,8 @@ export function AiAnalysis() {
   useEffect(() => {
     const prevHtml = document.documentElement.style.backgroundColor;
     const prevBody = document.body.style.backgroundColor;
-    document.documentElement.style.backgroundColor = "#F8FAFC";
-    document.body.style.backgroundColor = "#F8FAFC";
+    document.documentElement.style.backgroundColor = "#0A0A0A";
+    document.body.style.backgroundColor = "#0A0A0A";
     return () => {
       document.documentElement.style.backgroundColor = prevHtml;
       document.body.style.backgroundColor = prevBody;
@@ -207,18 +207,18 @@ export function AiAnalysis() {
   const isBusy = phase === "ingesting" || phase === "skeleton" || loading;
 
   return (
-    <div className="ai-bg min-h-screen p-4 sm:p-6 lg:p-8">
+    <div className="dark-bg min-h-screen p-4 sm:p-6 lg:p-8">
       <ParticleStream active={phase === "ingesting"} />
       <div className="max-w-[1400px] mx-auto">
         {/* Header */}
         <div className="mb-7">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white/80 backdrop-blur px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#8B5CF6] mb-3">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#2A2A2A] bg-[#161616]/80 backdrop-blur px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#8B5CF6] mb-3">
             <Sparkles className="h-3.5 w-3.5" /> AI-Powered
           </div>
-          <h1 className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+          <h1 className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight text-[#E5E5E5]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
             AI Mechanism Analysis
           </h1>
-          <p className="mt-1 text-[14px] text-[#64748B]">
+          <p className="mt-1 text-[14px] text-[#737373]">
             Drop a CV CSV to automatically detect peaks, identify the reaction mechanism, and extract kinetic parameters.
           </p>
         </div>
@@ -265,7 +265,7 @@ export function AiAnalysis() {
                 {isBusy ? (
                   <div className="flex flex-col items-center gap-3">
                     <Loader2 className="h-10 w-10 text-[#8B5CF6] animate-spin" style={{ filter: "drop-shadow(0 0 8px #8B5CF6)" }} />
-                    <span className="text-[13px] text-[#64748B] font-mono">
+                    <span className="text-[13px] text-[#737373] font-mono">
                       {phase === "ingesting" ? "ingesting data…" : "extracting parameters…"}
                     </span>
                   </div>
@@ -276,14 +276,14 @@ export function AiAnalysis() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <FileText className="h-4 w-4 text-[#94A3B8] shrink-0" />
-                        <span className="truncate text-[13px] font-semibold text-[#0F172A] font-mono">{file.name}</span>
+                        <FileText className="h-4 w-4 text-[#525252] shrink-0" />
+                        <span className="truncate text-[13px] font-semibold text-[#E5E5E5] font-mono">{file.name}</span>
                       </div>
-                      <div className="mt-0.5 text-[11px] text-[#94A3B8] font-mono">{file.size}</div>
+                      <div className="mt-0.5 text-[11px] text-[#525252] font-mono">{file.size}</div>
                     </div>
                     <button
                       onClick={() => { setFile(null); setResult(null); setPhase("idle"); }}
-                      className="shrink-0 rounded-lg p-1.5 text-[#94A3B8] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors"
+                      className="shrink-0 rounded-lg p-1.5 text-[#525252] hover:text-[#E5E5E5] hover:bg-[#262626] transition-colors"
                       aria-label="Clear"
                     >
                       <X className="h-4 w-4" />
@@ -300,12 +300,12 @@ export function AiAnalysis() {
                       className="relative mb-4"
                     >
                       <div className="absolute inset-0 rounded-2xl bg-[#8B5CF6] blur-xl opacity-20" />
-                      <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-white border border-[#8B5CF6]/30" style={{ boxShadow: "0 4px 16px rgba(139,92,246,0.12)" }}>
+                      <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-[#161616] border border-[#8B5CF6]/30" style={{ boxShadow: "0 4px 16px rgba(139,92,246,0.12)" }}>
                         <UploadCloud className="h-8 w-8 text-[#8B5CF6]" strokeWidth={2} />
                       </div>
                     </motion.div>
-                    <div className="text-[15px] font-semibold text-[#0F172A]">Drag &amp; Drop CV Data</div>
-                    <div className="mt-1 text-[12px] text-[#94A3B8]">
+                    <div className="text-[15px] font-semibold text-[#E5E5E5]">Drag &amp; Drop CV Data</div>
+                    <div className="mt-1 text-[12px] text-[#525252]">
                       or <span className="text-[#8B5CF6] font-medium underline underline-offset-2">browse files</span> · .csv .txt .dat
                     </div>
                   </button>
@@ -325,7 +325,7 @@ export function AiAnalysis() {
             <button
               onClick={() => !isBusy && runIngestion(SAMPLE_CSV, "sample_cv.csv")}
               disabled={isBusy}
-              className="liquid-fill-btn w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#8B5CF6]/30 bg-white px-4 py-3 text-[13px] font-semibold text-[#8B5CF6] disabled:opacity-50"
+              className="liquid-fill-btn w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#8B5CF6]/30 bg-[#161616] px-4 py-3 text-[13px] font-semibold text-[#8B5CF6] disabled:opacity-50"
             >
               <Beaker className="h-4 w-4" /> Try with sample data
             </button>
@@ -353,8 +353,8 @@ export function AiAnalysis() {
                     className="flex flex-col items-center justify-center text-center py-12"
                   >
                     <AICore spinning={false} />
-                    <div className="mt-8 text-[16px] font-semibold text-[#0F172A]">AI Engine Ready</div>
-                    <div className="mt-2 text-[13px] text-[#94A3B8] max-w-sm">
+                    <div className="mt-8 text-[16px] font-semibold text-[#E5E5E5]">AI Engine Ready</div>
+                    <div className="mt-2 text-[13px] text-[#525252] max-w-sm">
                       Upload a CV CSV file or try the sample data. The engine will detect peaks, identify mechanisms, and extract kinetic parameters.
                     </div>
                     <div className="mt-6 flex items-center gap-2 text-[11px] font-mono text-[#8B5CF6]">
@@ -411,42 +411,42 @@ export function AiAnalysis() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <Target className="h-5 w-5 text-[#8B5CF6]" />
-                          <span className="text-[14px] font-semibold text-[#0F172A]">Analysis Complete</span>
+                          <span className="text-[14px] font-semibold text-[#E5E5E5]">Analysis Complete</span>
                         </div>
                         <div className="font-mono text-[22px] font-bold text-gradient-ai">{result.confidence.overall.toFixed(1)}%</div>
                       </div>
-                      <div className="mt-2 text-[12px] text-[#64748B]">Overall confidence across peak detection, mechanism ID, and parameter fit.</div>
+                      <div className="mt-2 text-[12px] text-[#737373]">Overall confidence across peak detection, mechanism ID, and parameter fit.</div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       {/* Peaks */}
-                      <div className="rounded-xl border border-[#E2E8F0] p-5">
-                        <h3 className="text-[13.5px] font-semibold text-[#0F172A] mb-3 flex items-center gap-1.5">
+                      <div className="rounded-xl border border-[#2A2A2A] p-5">
+                        <h3 className="text-[13.5px] font-semibold text-[#E5E5E5] mb-3 flex items-center gap-1.5">
                           <TrendingUp className="h-4 w-4 text-[#8B5CF6]" /> Detected Peaks
                         </h3>
                         <div className="space-y-2">
                           {result.peaks.map((p, i) => (
-                            <div key={i} className="flex items-center justify-between rounded-lg bg-[#F8FAFC] px-3 py-2">
+                            <div key={i} className="flex items-center justify-between rounded-lg bg-[#0A0A0A] px-3 py-2">
                               <span className={cn("rounded-md px-1.5 py-0.5 text-[10px] font-semibold font-mono", p.type === "Cathodic" ? "bg-[#06B6D4]/15 text-[#06B6D4]" : "bg-[#10B981]/15 text-[#10B981]")}>{p.type}</span>
-                              <span className="font-mono text-[12px] text-[#0F172A] tabular-nums">{p.potential} mV · {p.current} µA</span>
+                              <span className="font-mono text-[12px] text-[#E5E5E5] tabular-nums">{p.potential} mV · {p.current} µA</span>
                             </div>
                           ))}
                         </div>
                       </div>
 
                       {/* Mechanisms */}
-                      <div className="rounded-xl border border-[#E2E8F0] p-5">
-                        <h3 className="text-[13.5px] font-semibold text-[#0F172A] mb-3 flex items-center gap-1.5">
+                      <div className="rounded-xl border border-[#2A2A2A] p-5">
+                        <h3 className="text-[13.5px] font-semibold text-[#E5E5E5] mb-3 flex items-center gap-1.5">
                           <Beaker className="h-4 w-4 text-[#8B5CF6]" /> Mechanism ID
                         </h3>
                         <div className="space-y-2.5">
                           {result.mechanisms.map((m, i) => (
                             <div key={i}>
                               <div className="flex items-center justify-between text-[12px] mb-1">
-                                <span className="font-mono font-semibold text-[#0F172A]">{m.type}</span>
-                                <span className="font-mono text-[#64748B] tabular-nums">{m.confidence.toFixed(1)}%</span>
+                                <span className="font-mono font-semibold text-[#E5E5E5]">{m.type}</span>
+                                <span className="font-mono text-[#737373] tabular-nums">{m.confidence.toFixed(1)}%</span>
                               </div>
-                              <div className="h-1.5 rounded-full bg-[#F1F5F9] overflow-hidden">
+                              <div className="h-1.5 rounded-full bg-[#262626] overflow-hidden">
                                 <motion.div
                                   className={cn("h-full rounded-full", i === 0 ? "bg-gradient-to-r from-[#8B5CF6] to-[#D946EF]" : "bg-[#CBD5E1]")}
                                   initial={{ width: 0 }}
@@ -461,14 +461,14 @@ export function AiAnalysis() {
                     </div>
 
                     {/* Parameters */}
-                    <div className="rounded-xl border border-[#E2E8F0] p-5">
-                      <h3 className="text-[13.5px] font-semibold text-[#0F172A] mb-3">Extracted Parameters</h3>
+                    <div className="rounded-xl border border-[#2A2A2A] p-5">
+                      <h3 className="text-[13.5px] font-semibold text-[#E5E5E5] mb-3">Extracted Parameters</h3>
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         {result.parameters.map((p, i) => (
-                          <div key={i} className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-                            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">{p.name}</div>
-                            <div className="mt-1 font-mono text-[14px] font-semibold text-[#0F172A]">{p.value}</div>
-                            <div className="mt-0.5 flex items-center justify-between text-[10.5px] text-[#94A3B8]">
+                          <div key={i} className="rounded-lg border border-[#2A2A2A] bg-[#0A0A0A] p-3">
+                            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#525252]">{p.name}</div>
+                            <div className="mt-1 font-mono text-[14px] font-semibold text-[#E5E5E5]">{p.value}</div>
+                            <div className="mt-0.5 flex items-center justify-between text-[10.5px] text-[#525252]">
                               <span className="font-mono">±{p.uncertainty}</span>
                               <span className="font-mono">{p.confidence.toFixed(1)}%</span>
                             </div>
@@ -478,13 +478,13 @@ export function AiAnalysis() {
                     </div>
 
                     {/* Confidence breakdown */}
-                    <div className="rounded-xl border border-[#E2E8F0] p-5">
-                      <h3 className="text-[13.5px] font-semibold text-[#0F172A] mb-3">Confidence Breakdown</h3>
+                    <div className="rounded-xl border border-[#2A2A2A] p-5">
+                      <h3 className="text-[13.5px] font-semibold text-[#E5E5E5] mb-3">Confidence Breakdown</h3>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {Object.entries(result.confidence).map(([k, v]) => (
                           <div key={k} className="text-center">
                             <div className="font-mono text-[18px] font-bold text-gradient-ai tabular-nums">{v.toFixed(1)}%</div>
-                            <div className="text-[10px] text-[#94A3B8] mt-0.5 capitalize">{k.replace(/([A-Z])/g, " $1").trim()}</div>
+                            <div className="text-[10px] text-[#525252] mt-0.5 capitalize">{k.replace(/([A-Z])/g, " $1").trim()}</div>
                           </div>
                         ))}
                       </div>

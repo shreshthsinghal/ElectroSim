@@ -145,11 +145,11 @@ function StatCard({
           </div>
           <span className={cn("text-[11px] font-semibold font-mono", deltaDir === "up" ? "text-[#10B981]" : "text-[#10B981]")}>{delta}</span>
         </div>
-        <div className="font-mono text-[28px] font-bold text-[#0F172A] tabular-nums leading-none">
+        <div className="font-mono text-[28px] font-bold text-[#E5E5E5] tabular-nums leading-none">
           {val.toLocaleString()}
           {suffix && <span className="text-[16px] font-semibold ml-0.5">{suffix}</span>}
         </div>
-        <div className="text-[12px] text-[#64748B] mt-1.5">{label}</div>
+        <div className="text-[12px] text-[#737373] mt-1.5">{label}</div>
       </div>
     </motion.div>
   );
@@ -167,7 +167,7 @@ function RecentSimRow({ run, index }: { run: typeof RECENT_RUNS[0]; index: numbe
       transition={{ delay: index * 0.1, type: "spring", stiffness: 300, damping: 18 }}
       onMouseEnter={() => setExpanded(true)}
       onMouseLeave={() => setExpanded(false)}
-      className={cn("sim-row rounded-xl px-5 flex items-center gap-4 cursor-default bg-white border border-transparent", expanded ? "py-6" : "py-4")}
+      className={cn("sim-row rounded-xl px-5 flex items-center gap-4 cursor-default bg-[#161616] border border-transparent", expanded ? "py-6" : "py-4")}
       style={expanded ? { boxShadow: "0 8px 24px rgba(0,0,0,0.06)", borderColor: "rgba(6,182,212,0.15)" } : undefined}
     >
       {/* Convex glass lens icon */}
@@ -182,7 +182,7 @@ function RecentSimRow({ run, index }: { run: typeof RECENT_RUNS[0]; index: numbe
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="text-[14px] font-semibold text-[#0F172A]">{run.catalyst}</span>
+          <span className="text-[14px] font-semibold text-[#E5E5E5]">{run.catalyst}</span>
           <span
             className="rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold"
             style={{
@@ -193,7 +193,7 @@ function RecentSimRow({ run, index }: { run: typeof RECENT_RUNS[0]; index: numbe
             {run.regime}
           </span>
         </div>
-        <div className="text-[11px] text-[#94A3B8] font-mono mt-0.5">
+        <div className="text-[11px] text-[#525252] font-mono mt-0.5">
           k_cat={run.kcat} s⁻¹ · {run.scanRate} mV/s · {run.mode}
         </div>
       </div>
@@ -205,7 +205,7 @@ function RecentSimRow({ run, index }: { run: typeof RECENT_RUNS[0]; index: numbe
         >
           {run.deviation.toFixed(1)}%
         </div>
-        <div className="text-[10.5px] text-[#94A3B8] flex items-center gap-1 justify-end mt-0.5">
+        <div className="text-[10.5px] text-[#525252] flex items-center gap-1 justify-end mt-0.5">
           <Clock className="h-2.5 w-2.5" /> {run.time}
         </div>
       </div>
@@ -241,17 +241,17 @@ function QuickAction({
     <button
       onMouseMove={onSpotMove}
       onClick={onClick}
-      className="spotlight-btn btn-click-glow w-full flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-left hover:border-[currentColor] transition-colors group"
+      className="spotlight-btn btn-click-glow w-full flex items-center gap-3 rounded-xl border border-[#2A2A2A] bg-[#161616] px-4 py-3 text-left hover:border-[currentColor] transition-colors group"
       style={{ color }}
     >
       <span className="flex h-9 w-9 items-center justify-center rounded-lg shrink-0" style={{ background: `${color}12`, border: `1px solid ${color}25` }}>
         <Icon className="h-[18px] w-[18px]" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[13.5px] font-semibold text-[#0F172A]">{label}</span>
-        <span className="block text-[11px] text-[#94A3B8]">{desc}</span>
+        <span className="block text-[13.5px] font-semibold text-[#E5E5E5]">{label}</span>
+        <span className="block text-[11px] text-[#525252]">{desc}</span>
       </span>
-      <ArrowRight className="h-3.5 w-3.5 text-[#94A3B8] group-hover:translate-x-0.5 transition-transform" style={{ color }} />
+      <ArrowRight className="h-3.5 w-3.5 text-[#525252] group-hover:translate-x-0.5 transition-transform" style={{ color }} />
     </button>
   );
 }
@@ -262,9 +262,9 @@ function QuickAction({
 function DecodeValue({ value, trigger, suffix, color }: { value: string; trigger: unknown; suffix?: string; color?: string }) {
   const display = useDecode(value, trigger);
   return (
-    <dd className="scramble-decode text-[13px] font-semibold tabular-nums" style={{ color: color || "#0F172A" }}>
+    <dd className="scramble-decode text-[13px] font-semibold tabular-nums" style={{ color: color || "#E5E5E5" }}>
       {display}
-      {suffix && <span className="text-[11px] text-[#94A3B8] ml-0.5">{suffix}</span>}
+      {suffix && <span className="text-[11px] text-[#525252] ml-0.5">{suffix}</span>}
     </dd>
   );
 }
@@ -280,8 +280,8 @@ export function DashboardHome() {
   useEffect(() => {
     const prevHtml = document.documentElement.style.backgroundColor;
     const prevBody = document.body.style.backgroundColor;
-    document.documentElement.style.backgroundColor = "#F8FAFC";
-    document.body.style.backgroundColor = "#F8FAFC";
+    document.documentElement.style.backgroundColor = "#0A0A0A";
+    document.body.style.backgroundColor = "#0A0A0A";
     return () => {
       document.documentElement.style.backgroundColor = prevHtml;
       document.body.style.backgroundColor = prevBody;
@@ -299,17 +299,17 @@ export function DashboardHome() {
   ];
 
   return (
-    <div className="dashboard-bg min-h-screen p-4 sm:p-6 lg:p-8">
+    <div className="dark-bg min-h-screen p-4 sm:p-6 lg:p-8">
       <div className="max-w-[1400px] mx-auto">
         {/* Header */}
         <div className="mb-7">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white/80 backdrop-blur px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#06B6D4] mb-3">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#2A2A2A] bg-[#161616]/80 backdrop-blur px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#06B6D4] mb-3">
             <Activity className="h-3.5 w-3.5" /> Telemetry
           </div>
-          <h1 className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight text-[#0F172A]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
+          <h1 className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight text-[#E5E5E5]" style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
             Dashboard
           </h1>
-          <p className="mt-1 text-[14px] text-[#64748B]">
+          <p className="mt-1 text-[14px] text-[#737373]">
             Overview of your simulation activity and validation outcomes.
           </p>
         </div>
@@ -324,8 +324,8 @@ export function DashboardHome() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           {/* Recent Simulations - staggered spring cascade + hover expand */}
           <div className="lg:col-span-2 dash-card rounded-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#F1F5F9]">
-              <h2 className="text-[15px] font-semibold text-[#0F172A]">Recent Simulations</h2>
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#262626]">
+              <h2 className="text-[15px] font-semibold text-[#E5E5E5]">Recent Simulations</h2>
               <button onClick={() => setView("studio")} className="inline-flex items-center gap-1 text-[12px] font-medium text-[#06B6D4] hover:underline">
                 New simulation <ArrowRight className="h-3 w-3" />
               </button>
@@ -341,7 +341,7 @@ export function DashboardHome() {
           <div className="space-y-5">
             {/* Quick Actions - spotlight + click glow */}
             <div className="dash-card rounded-2xl p-5">
-              <h2 className="text-[15px] font-semibold text-[#0F172A] mb-4">Quick Actions</h2>
+              <h2 className="text-[15px] font-semibold text-[#E5E5E5] mb-4">Quick Actions</h2>
               <div className="space-y-2.5">
                 <QuickAction icon={FlaskConical} label="Run Simulation" desc="CV solver + FOWA" onClick={() => setView("studio")} color="#06B6D4" />
                 <QuickAction icon={Sparkles} label="AI Analysis" desc="Upload CSV → mechanism ID" onClick={() => setView("ai")} color="#8B5CF6" />
@@ -352,14 +352,14 @@ export function DashboardHome() {
             {/* Last Result - cybernetic decode */}
             {simResult ? (
               <div className="dash-card rounded-2xl p-5">
-                <h2 className="text-[15px] font-semibold text-[#0F172A] mb-4">Last Result</h2>
+                <h2 className="text-[15px] font-semibold text-[#E5E5E5] mb-4">Last Result</h2>
                 <dl className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <dt className="text-[12px] text-[#64748B]">λ (dimensionless)</dt>
+                    <dt className="text-[12px] text-[#737373]">λ (dimensionless)</dt>
                     <DecodeValue value={simResult.lambda.toFixed(4)} trigger={decodeTrigger} color="#06B6D4" />
                   </div>
                   <div className="flex items-center justify-between">
-                    <dt className="text-[12px] text-[#64748B]">Regime</dt>
+                    <dt className="text-[12px] text-[#737373]">Regime</dt>
                     <DecodeValue
                       value={simResult.regime === "catalytic" ? "Catalytic" : "Reversible"}
                       trigger={decodeTrigger}
@@ -367,7 +367,7 @@ export function DashboardHome() {
                     />
                   </div>
                   <div className="flex items-center justify-between">
-                    <dt className="text-[12px] text-[#64748B]">Validation</dt>
+                    <dt className="text-[12px] text-[#737373]">Validation</dt>
                     <DecodeValue
                       value={simResult.validation.mode === "fowa" ? "FOWA" : "Randles-Ševčík"}
                       trigger={decodeTrigger}
@@ -375,7 +375,7 @@ export function DashboardHome() {
                     />
                   </div>
                   <div className="flex items-center justify-between">
-                    <dt className="text-[12px] text-[#64748B]">Deviation</dt>
+                    <dt className="text-[12px] text-[#737373]">Deviation</dt>
                     <DecodeValue
                       value={`${simResult.validation.deviation?.toFixed(2) ?? "0.00"}%`}
                       trigger={decodeTrigger}
@@ -383,13 +383,13 @@ export function DashboardHome() {
                     />
                   </div>
                   <div className="flex items-center justify-between">
-                    <dt className="text-[12px] text-[#64748B]">ψ peak</dt>
+                    <dt className="text-[12px] text-[#737373]">ψ peak</dt>
                     <DecodeValue value={simResult.psiPeak.toFixed(4)} trigger={decodeTrigger} color="#3B82F6" />
                   </div>
                 </dl>
                 <button
                   onClick={() => setView("studio")}
-                  className="spotlight-btn btn-click-glow mt-4 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#0F172A] text-white px-4 py-2.5 text-[13px] font-semibold hover:bg-[#1E293B] transition-colors"
+                  className="spotlight-btn btn-click-glow mt-4 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#E5E5E5] text-white px-4 py-2.5 text-[13px] font-semibold hover:bg-[#1E293B] transition-colors"
                 >
                   Open in Studio <ArrowRight className="h-3.5 w-3.5" />
                 </button>
@@ -399,8 +399,8 @@ export function DashboardHome() {
                 <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-xl bg-[#06B6D4]/10 border border-[#06B6D4]/20 mb-3">
                   <FlaskConical className="h-6 w-6 text-[#06B6D4]" />
                 </div>
-                <div className="text-[13px] font-semibold text-[#0F172A]">No simulations yet</div>
-                <div className="text-[11.5px] text-[#94A3B8] mt-1">Run a simulation in the Studio to see results here.</div>
+                <div className="text-[13px] font-semibold text-[#E5E5E5]">No simulations yet</div>
+                <div className="text-[11.5px] text-[#525252] mt-1">Run a simulation in the Studio to see results here.</div>
                 <button onClick={() => setView("studio")} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#06B6D4] text-white px-4 py-2 text-[12.5px] font-semibold hover:bg-[#0891A8] transition-colors">
                   Go to Studio <ArrowRight className="h-3.5 w-3.5" />
                 </button>

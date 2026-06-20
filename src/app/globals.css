@@ -1014,3 +1014,19 @@
 
 
 
+
+/* Dark glassmorphic sidebar */
+.studio-sidebar-dark {
+  background: rgba(16, 16, 16, 0.8);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-right: 1px solid #2A2A2A;
+}
+
+/* Dark page background with subtle mesh */
+.dark-bg {
+  background:
+    radial-gradient(ellipse 50% 40% at 20% 10%, rgba(6, 182, 212, 0.03), transparent 70%),
+    radial-gradient(ellipse 40% 40% at 80% 90%, rgba(139, 92, 246, 0.03), transparent 70%),
+    #0A0A0A;
+}
