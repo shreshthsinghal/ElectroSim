@@ -229,8 +229,12 @@ function CVGraphPanel() {
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, []);
 
-  const fwdPath = "M 40 160 C 100 160, 140 155, 170 140 C 200 120, 215 70, 235 50 C 245 42, 255 40, 265 50 C 275 70, 285 110, 300 135 C 320 155, 360 158, 420 158 C 470 158, 510 159, 540 160";
-  const revPath = "M 540 160 C 510 161, 470 165, 430 180 C 390 200, 360 240, 340 268 C 330 278, 320 282, 310 280 C 300 270, 290 240, 280 210 C 265 180, 230 168, 180 164 C 130 162, 80 161, 40 160";
+  // Standard CV: positive potential on LEFT, negative on RIGHT
+  // Forward (cathodic) scan: LEFT -> RIGHT, peak (upper) at center-LEFT
+  // Reverse (anodic) scan: RIGHT -> LEFT, peak (lower) at center-RIGHT
+  const fwdPath = "M 40 160 C 80 160, 120 158, 160 150 C 190 135, 210 80, 240 50 C 250 42, 260 40, 275 50 C 290 70, 310 120, 340 145 C 370 158, 420 160, 480 160 C 510 160, 530 160, 540 160";
+  const revPath = "M 540 160 C 510 161, 480 164, 450 175 C 420 195, 390 235, 360 265 C 345 275, 330 280, 315 275 C 295 265, 275 230, 260 200 C 240 175, 200 166, 150 162 C 100 161, 60 160, 40 160";
+
 
   return (
     <div className="animate-float-window">
@@ -323,11 +327,11 @@ function CVGraphPanel() {
 
             {/* Peak markers */}
             <g style={{ opacity: peaksVisible ? 1 : 0, transition: "opacity 0.6s ease" }}>
-              <line x1="265" y1="50" x2="265" y2="300" stroke="#EF4444" strokeWidth="1" strokeDasharray="4 3" opacity="0.5" />
-              <circle cx="265" cy="50" r="7" fill="rgba(239,68,68,0.12)" stroke="#EF4444" strokeWidth="1.5" />
-              <circle cx="265" cy="50" r="3" fill="#EF4444" />
-              <circle cx="310" cy="280" r="7" fill="rgba(16,185,129,0.12)" stroke="#10B981" strokeWidth="1.5" />
-              <circle cx="310" cy="280" r="3" fill="#10B981" />
+              <line x1="250" y1="50" x2="250" y2="300" stroke="#EF4444" strokeWidth="1" strokeDasharray="4 3" opacity="0.5" />
+              <circle cx="250" cy="50" r="7" fill="rgba(239,68,68,0.12)" stroke="#EF4444" strokeWidth="1.5" />
+              <circle cx="250" cy="50" r="3" fill="#EF4444" />
+              <circle cx="340" cy="275" r="7" fill="rgba(16,185,129,0.12)" stroke="#10B981" strokeWidth="1.5" />
+              <circle cx="340" cy="275" r="3" fill="#10B981" />
             </g>
           </svg>
         </div>

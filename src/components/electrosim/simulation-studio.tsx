@@ -185,7 +185,8 @@ function RetinaGraph({ result, loading }: { result: SimulationResponse | null; l
     const curs = data.map((d) => d.current);
     const minP = Math.min(...pots), maxP = Math.max(...pots);
     const minC = Math.min(...curs, 0), maxC = Math.max(...curs, 0);
-    const x = (p: number) => PAD_L + ((p - minP) / (maxP - minP || 1)) * (W - PAD_L - PAD_R);
+    // REVERSED x-axis: positive potential on LEFT, negative on RIGHT (standard CV convention)
+    const x = (p: number) => PAD_L + (1 - (p - minP) / (maxP - minP || 1)) * (W - PAD_L - PAD_R);
     const y = (c: number) => PAD_T + (1 - (c - minC) / (maxC - minC || 1)) * (H - PAD_T - PAD_B);
     return data.map((d, i) => `${i === 0 ? "M" : "L"} ${x(d.potential).toFixed(1)} ${y(d.current).toFixed(1)}`).join(" ");
   }, [result]);
@@ -207,13 +208,13 @@ function RetinaGraph({ result, loading }: { result: SimulationResponse | null; l
     const W = 760, PAD_L = 60, PAD_R = 30;
     const pots = result.curveData.map((d) => d.potential);
     const minP = Math.min(...pots), maxP = Math.max(...pots);
-    const targetPot = minP + ((mx - PAD_L) / (W - PAD_L - PAD_R)) * (maxP - minP);
+    const targetPot = maxP - ((mx - PAD_L) / (W - PAD_L - PAD_R)) * (maxP - minP);
     let nearest = result.curveData[0]; let minDist = Infinity;
     for (const d of result.curveData) { const dist = Math.abs(d.potential - targetPot); if (dist < minDist) { minDist = dist; nearest = d; } }
     const curs = result.curveData.map((d) => d.current);
     const minC = Math.min(...curs, 0), maxC = Math.max(...curs, 0);
     const H = 400, PAD_T = 30, PAD_B = 50;
-    const px = PAD_L + ((nearest.potential - minP) / (maxP - minP || 1)) * (W - PAD_L - PAD_R);
+    const px = PAD_L + (1 - (nearest.potential - minP) / (maxP - minP || 1)) * (W - PAD_L - PAD_R);
     const py = PAD_T + (1 - (nearest.current - minC) / (maxC - minC || 1)) * (H - PAD_T - PAD_B);
     setHover({ x: px, y: py, pot: nearest.potential, cur: nearest.current });
   };
@@ -227,12 +228,13 @@ function RetinaGraph({ result, loading }: { result: SimulationResponse | null; l
   const curs = result.curveData.map((d) => d.current);
   const minP = Math.min(...pots), maxP = Math.max(...pots);
   const minC = Math.min(...curs, 0), maxC = Math.max(...curs, 0);
-  const x = (p: number) => PAD_L + ((p - minP) / (maxP - minP || 1)) * (W - PAD_L - PAD_R);
+  // REVERSED x-axis: positive potential on LEFT, negative on RIGHT (standard CV convention)
+  const x = (p: number) => PAD_L + (1 - (p - minP) / (maxP - minP || 1)) * (W - PAD_L - PAD_R);
   const y = (c: number) => PAD_T + (1 - (c - minC) / (maxC - minC || 1)) * (H - PAD_T - PAD_B);
   const zeroY = y(0);
 
-  // Generate numerical ticks
-  const xTicks = Array.from({ length: 7 }, (_, i) => minP + (i * (maxP - minP)) / 6);
+  // Generate numerical ticks (reversed: maxP first on left, minP on right)
+  const xTicks = Array.from({ length: 7 }, (_, i) => maxP - (i * (maxP - minP)) / 6);
   const yRange = maxC - minC;
   const yTicks = Array.from({ length: 5 }, (_, i) => minC + (i * yRange) / 4);
   const fmtNum = (v: number) => v >= 1000 ? (v / 1000).toFixed(1) + "k" : v.toFixed(0);
