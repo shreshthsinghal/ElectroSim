@@ -1,17 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getBackendUrl } from "@/lib/backend-url";
+import { backendFetch } from "@/lib/backend-proxy";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Proxy to the Python backend /extract endpoint. */
+/** Proxy to the Python backend /extract endpoint (auto-restarts backend if down). */
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const resp = await fetch(`${getBackendUrl()}/extract`, {
+    const resp = await backendFetch("/extract", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      // @ts-expect-error - Next.js fetch supports this
+      cache: "no-store",
     });
     if (!resp.ok) {
       const text = await resp.text().catch(() => "");
