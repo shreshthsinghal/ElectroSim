@@ -412,6 +412,11 @@ export function AiAnalysis() {
                         <div className="flex items-center gap-2">
                           <Target className="h-5 w-5 text-[#8B5CF6]" />
                           <span className="text-[14px] font-semibold text-[#E5E5E5]">Analysis Complete</span>
+                          {result.engineVersion && (
+                            <span className="ml-1 rounded-md border border-[#10B981]/30 bg-[#10B981]/10 px-1.5 py-0.5 text-[9.5px] font-mono font-semibold text-[#10B981]" title="Engine version — if you see this badge, you are running the fixed (Bug 6) data-driven engine">
+                              {result.engineVersion}
+                            </span>
+                          )}
                         </div>
                         <div className="font-mono text-[22px] font-bold text-gradient-ai">{result.confidence.overall.toFixed(1)}%</div>
                       </div>

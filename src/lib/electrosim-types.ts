@@ -99,6 +99,7 @@ export interface MechanismGuess {
 }
 
 export interface ExtractResponse {
+  engineVersion?: string;
   peaks: ExtractedPeak[];
   mechanisms: MechanismGuess[];
   parameters: ExtractedParameter[];

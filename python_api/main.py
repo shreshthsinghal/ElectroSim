@@ -467,6 +467,7 @@ def extract(req: AnalysisRequest):
     overall       = round((avg_peak_conf + mech_conf + avg_param_conf + dq) / 4.0, 1)
 
     return {
+        "engineVersion": "v2-multi-feature",   # diagnostic marker for Bug 6 fix
         "peaks":      peaks,
         "mechanisms": mechanisms,
         "parameters": parameters,

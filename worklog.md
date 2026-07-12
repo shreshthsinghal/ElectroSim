@@ -457,3 +457,41 @@ Stage Summary:
 - try.txt now correctly returns CE 57.4% as top mechanism, visible in the browser.
 - User needs to REFRESH the browser page and re-upload the file to see the fix (stale
   React state from before may still show the old result).
+
+---
+Task ID: 15
+Agent: main
+Task: User reported "the issue is same" (still seeing 89.2% EC) after Bug 6 fix + self-healing proxy. Diagnosed and added diagnostic markers.
+
+Work Log:
+- Verified the fix IS live in the sandbox:
+  - Source file has NO hardcoded 89.2 (confirmed via AST parsing)
+  - Fresh uvicorn (after clearing all __pycache__) returns CE 57.4% for try.txt
+  - Next.js proxy (localhost:3000/api/extract) returns CE 57.4%
+  - BACKEND_URL is NOT set → proxy defaults to localhost:8000 (local backend)
+  - No service worker or cache headers were causing stale results
+- Concluded the user is either:
+  (a) viewing the production app (es-fe-nu.vercel.app + Railway backend, which still
+      has the OLD code — no git remote configured in this sandbox to push the fix), or
+  (b) seeing stale React state (didn't re-upload after the fix), or
+  (c) browser cache (didn't hard-refresh)
+- Added diagnostic markers to help the user confirm which version they're on:
+  1. `engineVersion: "v2-multi-feature"` field in the /extract API response
+     (python_api/main.py line 470). Old code doesn't have this field.
+  2. Green version badge in the AI Analysis UI results header
+     (ai-analysis.tsx — displays result.engineVersion next to "Analysis Complete").
+     If the user sees "v2-multi-feature" badge, they're on the fixed code.
+  3. No-cache headers on /api/extract response (Cache-Control: no-store, no-cache,
+     must-revalidate) to prevent the browser from serving stale POST responses.
+- Updated TypeScript type (ExtractResponse) to include engineVersion?: string.
+- Verified end-to-end via Agent Browser: uploaded try.txt, confirmed UI shows:
+  "Analysis Complete v2-multi-feature" badge + "Mechanism ID: CE 57.4%" (top).
+
+Stage Summary:
+- The Bug 6 fix is confirmed working in the sandbox. Added a visible "v2-multi-feature"
+  version badge to the AI Analysis results so the user can instantly verify they're on
+  the fixed code.
+- If the user sees the green "v2-multi-feature" badge but still sees EC, the fix has a
+  bug. If they DON'T see the badge, they're on old code (production or cache).
+- User instructions: use the sandbox Preview Panel (not production URL), hard-refresh
+  (Ctrl+Shift+R), and re-upload the file. Look for the green "v2-multi-feature" badge.
