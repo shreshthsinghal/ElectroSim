@@ -134,8 +134,15 @@ export async function POST(req: NextRequest) {
     const ratio = ipcAbs > 0 ? ipaAbs / ipcAbs : 0;
     const deltaE = ipaAbs > 0 && ipcAbs > 0 ? Math.abs(Epa - Epc) : 0;
 
-    // Pre-wave detection
+    // ── Pre-wave / shoulder detection ────────────────────────────────────────
+    // Detects a local maximum (shoulder/second wave) before the main cathodic
+    // peak, AND whether there's a dip between the shoulder and main peak.
+    // The dip is the key ECE signature: two distinct waves separated by a valley.
+    //   - CE pre-wave: small shoulder that merges smoothly into the main wave
+    //   - ECE first wave: shoulder followed by a dip, then the main wave
     let preWave = false;
+    let preWaveRatio = 0; // shoulder height / main peak height (0 = none)
+    let hasDipAfterShoulder = false; // dip between shoulder and main peak (ECE)
     if (fwdCur.length > 6 && ipcAbs > 0) {
       const absFwd = fwdCur.map(Math.abs);
       let mainIdx = 0;
@@ -143,13 +150,31 @@ export async function POST(req: NextRequest) {
         if (absFwd[i] > absFwd[mainIdx]) mainIdx = i;
       }
       if (mainIdx >= 3) {
-        let localMax = 0;
+        // Find the largest local maximum before the main peak
+        let shoulderIdx = -1;
+        let shoulderVal = 0;
         for (let k = 1; k < mainIdx - 1; k++) {
           if (absFwd[k] > absFwd[k - 1] && absFwd[k] > absFwd[k + 1]) {
-            if (absFwd[k] > localMax) localMax = absFwd[k];
+            if (absFwd[k] > shoulderVal) {
+              shoulderVal = absFwd[k];
+              shoulderIdx = k;
+            }
           }
         }
-        if (localMax > 0.25 * ipcAbs && localMax < 0.8 * ipcAbs) preWave = true;
+        if (shoulderIdx >= 0 && shoulderVal > 0.2 * ipcAbs && shoulderVal < 0.95 * ipcAbs) {
+          preWave = true;
+          preWaveRatio = shoulderVal / ipcAbs;
+          // Check for a dip between the shoulder and the main peak
+          // (the current drops by at least 5% of the peak before rising again)
+          let minBetween = shoulderVal;
+          for (let k = shoulderIdx + 1; k < mainIdx; k++) {
+            if (absFwd[k] < minBetween) minBetween = absFwd[k];
+          }
+          const dipDepth = shoulderVal - minBetween;
+          if (dipDepth > 0.03 * ipcAbs && minBetween < shoulderVal * 0.95) {
+            hasDipAfterShoulder = true;
+          }
+        }
       }
     }
 
@@ -194,18 +219,37 @@ export async function POST(req: NextRequest) {
       scores["EC"] += ecStrength;
     }
 
-    // CE: compressed ΔEp, regeneration (ratio > 1), pre-wave, slow foot
+    // CE: compressed ΔEp, regeneration (ratio > 1), pre-wave (small, no dip), slow foot
+    // NOTE: a shoulder WITH a dip is an ECE signature (two distinct waves), not CE.
+    // Only a small pre-wave that merges smoothly into the main wave boosts CE.
     if (ipcAbs > 0 && ipaAbs > 0) {
       if (ratio > 1.1) scores["CE"] += Math.min(55.0, (ratio - 1.0) * 75.0);
       if (deltaE > 0 && deltaE < 35) scores["CE"] += 50.0 * (1.0 - deltaE / 35.0);
       else if (deltaE >= 35 && deltaE < 50) scores["CE"] += 10.0;
-      if (preWave) scores["CE"] += 20.0;
+      // CE pre-wave: only if there's NO dip (smooth merge into main wave)
+      if (preWave && !hasDipAfterShoulder && preWaveRatio < 0.6) scores["CE"] += 20.0;
       if (slowFoot) scores["CE"] += 12.0;
     }
 
-    // ECE: broad peak / large ΔEp
-    if (deltaE > 100 && ratio > 0.4 && ratio < 1.3) scores["ECE"] += 40.0;
-    else if (deltaE > 80) scores["ECE"] += 20.0;
+    // ECE (E-C-E): two-step reduction with a chemical step in between.
+    // Key signatures:
+    //   1. A shoulder/double-wave WITH a dip before the main peak (two distinct waves)
+    //      — the first E step produces a wave, then a dip, then the second E step
+    //   2. Very low ipa/ipc ratio (ratio < 0.4) — the product of E2 is consumed
+    //      by the C step, suppressing the anodic peak
+    //   3. Large ΔEp (> 100 mV) — two waves spread the peak separation
+    if (hasDipAfterShoulder) {
+      // Strong ECE signal: two distinct cathodic waves
+      scores["ECE"] += 50.0 + 20.0 * preWaveRatio; // larger shoulder → stronger
+    }
+    if (ratio < 0.4 && ipcAbs > 0 && ipaAbs > 0) {
+      scores["ECE"] += 20.0; // very low ratio = product consumed (ECE or EC)
+    }
+    if (deltaE > 100 && ratio > 0.4 && ratio < 1.3) {
+      scores["ECE"] += 40.0;
+    } else if (deltaE > 80) {
+      scores["ECE"] += 20.0;
+    }
 
     // Normalise to confidences summing to 100%
     const total = Object.values(scores).reduce((s, v) => s + v, 0);

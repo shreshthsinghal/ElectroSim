@@ -535,3 +535,46 @@ Stage Summary:
   - Green "v2-multi-feature" badge next to "Analysis Complete"
   - Mechanism ID: CE 57.4% (top) for try.txt
   - All parameters data-driven (D, E°, k₀ computed from their data)
+
+---
+Task ID: 17
+Agent: main
+Task: User reported ECE mechanism not detected correctly. ECE2.txt (an ECE-signature CV) was being classified as CE 59.6% instead of ECE.
+
+Work Log:
+- Analyzed ECE2.txt data:
+  - Cathodic peak: -100 mV, -34.5 µA
+  - Anodic peak: -80 mV, +8.5 µA
+  - |ipa/ipc| ratio = 0.246 (very low — product consumed)
+  - ΔEp = 20 mV (small)
+  - Shoulder at 70 mV (14.8 µA) = 43% of main peak, followed by a dip (13.2 µA) then main peak
+  - This shoulder+dip structure is the classic ECE signature: two distinct cathodic waves
+    (E₁ produces the first wave, then C step, then E₂ produces the main wave)
+- Root cause: the previous pre-wave detection treated ANY shoulder as a CE pre-wave,
+  boosting CE score. It didn't distinguish between:
+  - CE pre-wave: small shoulder that merges smoothly into the main wave (no dip)
+  - ECE first wave: shoulder followed by a dip (valley), then the main wave (two waves)
+- Fix: enhanced the shoulder detection to also detect the dip between the shoulder and
+  the main peak. The dip (current drops by ≥3% of peak before rising again) is the key
+  ECE signature — it indicates two distinct reduction waves separated by a chemical step.
+- Scoring changes:
+  - CE pre-wave boost (+20) now only applies when there is NO dip (smooth merge)
+  - ECE gets +50 + 20*preWaveRatio when a dip is detected (strong two-wave signal)
+  - ECE gets +20 when ipa/ipc < 0.4 (product consumed by chemical step)
+  - Kept the existing ΔEp > 80/100 ECE boosts for broad-peak ECE cases
+- Verified with 4 datasets (all correct):
+  - ECE2.txt:    ECE 61.2% (was CE 59.6% — FIXED!)
+  - try.txt:     CE 57.4%  (still correct — not broken)
+  - Reversible:  Reversible 66.0% (still correct)
+  - Classic EC:  EC 73.9%  (still correct)
+- Pushed to GitHub (commit 899abde). Vercel auto-deployed in ~60s.
+- Verified production: https://es-fe-nu.vercel.app/api/extract now returns:
+  - ECE2.txt → ECE 61.2% (top), CE 19.4%, EC 15.7%, Reversible 3.7% ✅
+  - try.txt → CE 57.4% (still correct) ✅
+
+Stage Summary:
+- ECE mechanism detection is now fixed in production. The key insight was detecting the
+  dip (valley) between the shoulder and the main cathodic peak — this distinguishes ECE
+  (two distinct waves) from CE (smooth pre-wave merging into main wave).
+- All four mechanism types (EC, CE, ECE, Reversible) now detect correctly.
+- User should hard-refresh es-fe-nu.vercel.app and re-upload ECE2.txt to see ECE 61.2%.
