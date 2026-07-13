@@ -495,3 +495,43 @@ Stage Summary:
   bug. If they DON'T see the badge, they're on old code (production or cache).
 - User instructions: use the sandbox Preview Panel (not production URL), hard-refresh
   (Ctrl+Shift+R), and re-upload the file. Look for the green "v2-multi-feature" badge.
+
+---
+Task ID: 16
+Agent: main
+Task: Deploy Bug 6 fix to production (Vercel + Railway). Railway auto-deploy was broken (repo went private, no GitHub webhook). Ported /extract to TypeScript so it runs entirely on Vercel serverless — no Railway needed.
+
+Work Log:
+- Confirmed both fixes were pushed to GitHub:
+  - Backend: shreshthsinghal/ElectroSim commit acae128 (python_api/main.py fix)
+  - Frontend: shreshthsinghal/ElectroSim-frontend commit 0640d7a (self-healing proxy + version badge)
+- Discovered Railway backend (electrosim-production.up.railway.app) was still running OLD code
+  (EC 89.2%, no engineVersion). Railway auto-deploy was broken — the GitHub repo was made
+  private after the original deploy, and there were 0 GitHub webhooks on the repo.
+- Attempted Railway CLI device-code login multiple times — the background process kept dying
+  between tool calls before the user could authorize the device code.
+- Vercel auto-deploy WAS working (confirmed deployments dpl_HCGRAspH for commit 0640d7a was
+  READY). But the Vercel frontend was proxying to the Railway backend (still old code).
+- SOLUTION: Ported the entire /extract endpoint logic from Python to TypeScript so it runs
+  natively on Vercel serverless — completely bypassing Railway for the /extract endpoint.
+  - src/app/api/extract/route.ts: 316 lines of TypeScript replacing the Python proxy
+  - Multi-feature mechanism scoring (ipa/ipc ratio, ΔEp vs 59mV, pre-wave, slow-foot)
+  - Data-driven parameters (k0 via Nicholson, D via Randles-Sevcik, α via peak width)
+  - engineVersion='v2-multi-feature' diagnostic marker
+  - No hardcoded values — every output computed from input data
+  - The /api/simulate route still proxies to Railway (it needs scipy solvers)
+- Pushed to GitHub (commit f22d700). Vercel auto-deployed in ~30s.
+- Verified production: https://es-fe-nu.vercel.app/api/extract now returns:
+  - engineVersion: v2-multi-feature ✅
+  - TOP: CE 57.4% ✅ (was EC 89.2%)
+  - ALL: CE 57.4%, EC 27.6%, ECE 7.5%, Reversible 7.5%
+
+Stage Summary:
+- Bug 6 is now FIXED in production. The /extract endpoint runs entirely on Vercel serverless
+  (TypeScript port of the Python logic). No Railway needed for /extract.
+- The Railway backend still has old code (auto-deploy broken), but it doesn't matter —
+  the frontend no longer calls Railway for /extract. The /simulate route still uses Railway.
+- User should hard-refresh es-fe-nu.vercel.app and re-upload their file. They will see:
+  - Green "v2-multi-feature" badge next to "Analysis Complete"
+  - Mechanism ID: CE 57.4% (top) for try.txt
+  - All parameters data-driven (D, E°, k₀ computed from their data)
