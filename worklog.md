@@ -578,3 +578,64 @@ Stage Summary:
   (two distinct waves) from CE (smooth pre-wave merging into main wave).
 - All four mechanism types (EC, CE, ECE, Reversible) now detect correctly.
 - User should hard-refresh es-fe-nu.vercel.app and re-upload ECE2.txt to see ECE 61.2%.
+
+---
+Task ID: 18
+Agent: main
+Task: User provided a second ECE test case (large ΔEp, no shoulder) that was misclassified as EC. User requested a comprehensive, research-backed engine so "such things should not happen again."
+
+Work Log:
+- Analyzed the new ECE data:
+  - Cathodic peak: -50 mV, -42.0 µA | Anodic peak: 130 mV, +12.0 µA
+  - ratio = 0.286 (very low) | ΔEp = 180 mV (very large) | FWHM = 152 mV (very broad)
+  - No shoulder/dip (single broad peak)
+- Root cause: the v2 engine classified this as EC because:
+  - The ECE condition `deltaE > 100 && ratio > 0.4` FAILED (ratio < 0.4)
+  - EC got a huge boost from the low ratio (0.286)
+  - No FWHM analysis was performed
+- Rebuilt the engine as v3 ("v3-research-graded") — a proper expert system based on
+  diagnostic criteria from Nicholson & Shain (1964), Bard & Faulkner, and Savéant:
+  
+  1. Added FWHM (Full Width at Half Maximum) computation:
+     - Reversible: 90 mV, Irreversible: 47.7/α mV, ECE: >120 mV (overlapping waves)
+     - Used as a SECONDARY signal: only boosts ECE when large ΔEp or dip is present
+     - Prevents false ECE when broad FWHM is due to CE kinetic broadening
+
+  2. Fixed EC vs ECE discrimination (the key bug):
+     - EC: ONE electron transfer → moderate ΔEp (60-100 mV), normal FWHM
+     - ECE: TWO electron transfers → large ΔEp (>100 mV) + low ratio + broad FWHM
+     - Large ΔEp + low ratio (<0.5) = ECE, NOT EC
+     - EC is penalised 75% when ΔEp > 100 + ratio < 0.5
+
+  3. Added EC' (catalytic) mechanism:
+     - Detects catalytic plateau (current doesn't return to baseline at switching potential)
+     - ipa/ipc → 0 (no meaningful reverse peak)
+
+  4. Added explainable reasoning field:
+     - Each mechanism includes a 'reasoning' string documenting WHY it scored
+     - e.g. "ΔEp=180mV >>100 + ratio=0.29 <<0.5 (two E steps, product consumed)"
+
+- Verified with 5 datasets (ALL correct):
+  - try.txt (CE):         CE 54.8%  ✅
+  - ECE2.txt (ECE, dip):  ECE 64.5% ✅
+  - New ECE (large ΔEp):  ECE 80.2% ✅ (was misclassified as EC before!)
+  - Reversible:            Reversible 61.7% ✅
+  - Classic EC:            EC 65.2% ✅
+
+- Pushed to GitHub (commit 309f25b). Vercel auto-deployed.
+- Verified production with explainable reasoning:
+  - New ECE → ECE 80.2% "ΔEp=180mV >>100 + ratio=0.29 <<0.5; FWHM=152mV >120"
+  - ECE2.txt → ECE 64.5% "double-wave (shoulder 43% + dip) = two distinct E steps"
+  - try.txt → CE 54.8% "ΔEp=20mV <<59 (compressed); slow foot of wave"
+
+Stage Summary:
+- Engine v3 is now a proper research-graded expert system with:
+  - 5 mechanism types: Reversible, EC, CE, ECE, EC' (catalytic)
+  - 9 extracted features: Epc/Epa, ipc/ipa, ΔEp, ratio, FWHM, shoulder+dip, pre-wave,
+    slow-foot, catalytic plateau
+  - Explainable reasoning for each mechanism classification
+  - Grounded in Nicholson & Shain (1964), Bard & Faulkner, Savéant & Costentin
+- The key fix: large ΔEp (>100 mV) + low ratio (<0.5) = ECE (not EC), because EC has
+  ONE electron transfer (moderate ΔEp) while ECE has TWO (large ΔEp). FWHM is used as
+  a secondary confirmation, not a standalone trigger.
+- Production verified. engineVersion = "v3-research-graded".
