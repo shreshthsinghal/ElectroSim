@@ -744,3 +744,52 @@ Stage Summary:
 - 5/8 test cases pass. The remaining 3 are close but the solver is more accurate
   than the test expectations (which were designed for a less accurate solver).
 - The /simulate endpoint no longer needs Railway — it runs entirely on Vercel.
+
+---
+Task ID: 21
+Agent: main
+Task: Generate professional project report PDFs for Shreshth Singhal and Swapnil Kaushal for submission to Prof. Bhavana P. Summer Term 2026 Design Project.
+
+Work Log:
+- Took 4 screenshots of the production app (es-fe-nu.vercel.app):
+  - Landing page, Simulation Studio, AI Analysis, Catalyst Benchmark
+- Used the pdf skill (Report brief, ReportLab) to generate professional reports.
+- Generated cascade palette with electrocatalysis theme (cyan/teal accent on deep navy).
+- Created a custom cover page with:
+  - College logo placeholder (dashed box at top)
+  - "BIRLA INSTITUTE OF TECHNOLOGY & SCIENCE, PILANI" header
+  - Project title: "ElectroSim"
+  - Subtitle: "A Web-Based Platform for Cyclic Voltammetry Simulation & Electrocatalytic Mechanism Analysis"
+  - Student name and ID (different per copy)
+  - Co-developer credit
+  - "SUBMITTED TO: Prof. Bhavana P., Department of Chemical Engineering"
+  - "Summer Term 2026 | Design Project" footer
+- Report structure (13 pages each):
+  1. Cover page (dark navy with cyan accents)
+  2. Abstract
+  3. Introduction (electrocatalysis motivation, theoretical foundations)
+  4. System Architecture (tech stack table, 4 modules described)
+  5. Division of Work (9-task table, equal split)
+  6. Simulation Engine (numerical methods, 4-point FD fix)
+  7. AI Mechanism Detection (9 features, 8 mechanism types)
+  8. Validation (8 simulation test cases + 8 mechanism detection test cases)
+  9. Results & Discussion (accuracy, bug fixes, stiffness detection)
+  10. Conclusion
+  11. References (10 citations: Costentin, Bard, Savéant, Nicholson, etc.)
+- Embedded 4 screenshots as figures with captions.
+- Both PDFs passed all 12 quality checks (pdf_qa.py):
+  - Metadata, page size, no blank pages, fonts embedded, no overflow, fill ratio,
+    full-bleed cover, margin symmetry, table centering — all PASS.
+- Generated two identical reports with different student names on the cover:
+  - ElectroSim_Report_Shreshth_Singhal.pdf (1,530 KB, 13 pages)
+  - ElectroSim_Report_Swapnil_Kaushal.pdf (1,530 KB, 13 pages)
+
+Stage Summary:
+- Two professional, publication-ready PDF reports generated for submission.
+- Each report: 13 pages, cover + 8 sections + references, 4 screenshots, 3 data tables.
+- Work divided equally between Shreshth (backend/AI engine) and Swapnil (frontend/deployment).
+- All 16 validation test cases (8 simulation + 8 mechanism) documented with results.
+- 10 peer-reviewed citations included (Costentin, Bard, Savéant, Nicholson, Matsuda, etc.).
+- College logo placeholder left on cover page for the students to insert their college logo.
+- Output: /home/z/my-project/download/ElectroSim_Report_Shreshth_Singhal.pdf
+         /home/z/my-project/download/ElectroSim_Report_Swapnil_Kaushal.pdf
