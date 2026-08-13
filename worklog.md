@@ -1126,3 +1126,222 @@ Stage Summary:
 - Comparative benchmarking (Phase 3.6) is already served by the existing Catalyst Benchmark
   module in the shared Core section, accessible to all roles including professors.
 - Ready for Phase 4 (Researcher section).
+
+---
+Task ID: 4.1-4.7
+Agent: frontend-styling-expert
+Task: Build researcher section components (batch processor, multi-scan FOWA, publication export)
+
+Work Log:
+- Read prior worklog + app-shell.tsx + student/cv-chart.tsx + store.ts + electrosim-types.ts +
+  /api/simulate/multi-scan/route.ts + /api/extract/route.ts to confirm:
+    • /api/simulate/multi-scan returns { results: [{scanRate, curveData, ipc, lambda, regime,
+      tafelSlope, tof, kCatExtracted}], ipVsSqrtV, linearFit, isDiffusionControlled,
+      fowaConsistency: {kCatValues, meanKCat, stdKCat, cvPercent}, tafelSummary, summary }
+    • /api/extract returns { peaks, mechanisms: [{type, confidence, reasoning}],
+      parameters: [{name, value, uncertainty, confidence}], confidence: {...} }
+    • The multi-scan route internally calls `http://localhost:3000/api/simulate` (hardcoded
+      port 3000) — so testing requires the dev server to run on port 3000.
+- Created `src/components/electrosim/researcher/batch-processor.tsx` (~580 lines):
+    • Drag-and-drop upload zone (or click-to-browse) accepting .csv/.txt files. Uses a hidden
+      `<input type="file" multiple accept=".csv,.txt">` triggered by the drop zone div.
+    • parseCsvCv() helper: splits on newlines, skips header row, parses potential,current
+      pairs split by comma/semicolon/tab/whitespace. Requires ≥10 valid rows.
+    • File list with name + # data points + remove button (per-file).
+    • Scan rate input (number, default 100 mV/s) — single rate applied to all files.
+    • "Analyze All" button: sequentially calls POST /api/extract for each pending file with
+      loading progress bar (Progress component). Updates per-file status: pending →
+      analyzing → done/error. Files that failed to parse stay as "error" with parse-error
+      note; failures during analysis still populate the table but allow remaining files
+      to continue.
+    • Results table (shadcn/ui Table) with columns: File (name + # pts), Mechanism (top
+      result with color-coded badge per mechanism type), Confidence % (color-coded green/
+      amber/red), E° (mV), k₀ (cm/s), α, D (cm²/s), Status pill (pending/analyzing/done/
+      error with icon + tooltip).
+    • "Export CSV" button: builds a 10-column CSV (File, Data Points, Mechanism, Confidence,
+      E0, k0, alpha, D, Status, Error) with RFC-4180 quoting, downloads via Blob +
+      URL.createObjectURL + temporary `<a>` element click.
+    • "Clear All" button to reset the file list.
+    • Stat row: 4 cards showing Total/Analyzed/Pending/Errors counts with icons.
+- Created `src/components/electrosim/researcher/multi-scan-fowa.tsx` (~770 lines):
+    • Parameter panel: kcat liquid slider (0-500), 4-button solver selector (CN/EFD/FIRM-BDF/
+      FIRM-Adam), 3-button nElectrons selector (1e⁻/2e⁻/3e⁻), catalystConc input (mM).
+    • Scan rate selector: 7 buttons (10, 25, 50, 100, 200, 500, 1000 mV/s) acting as toggle
+      checkboxes with custom SVG checkmark icon (originally used Radix Checkbox, but swapped
+      to a plain SVG checkmark inside a styled button to avoid the "button cannot be a
+      descendant of button" hydration error). "All" / "None" quick actions.
+    • "Run Multi-Scan Analysis" button: calls POST /api/simulate/multi-scan with the
+      selected scan rates. Loading state shows per-scan-rate shimmer rows. Requires ≥3
+      scan rates (API constraint).
+    • MultiCvChart component (defined in same file): overlays all CV curves on a single
+      SVG canvas, each in a different color from a palette of 8 colors (cyan, violet,
+      emerald, amber, pink, blue, purple, red). Reversed x-axis (positive on left, standard
+      CV convention). Legend below the chart.
+    • IpVsSqrtVPlot component (in same file): scatter plot of i_pc vs √v with linear fit
+      line (dashed amber), R² value display, and "Diffusion Controlled: YES/NO" badge
+      (green if R²>0.95, amber otherwise). Slope/intercept/R² stat boxes below.
+    • FOWA Consistency table: per-scan-rate rows showing λ, k_cat extracted, deviation from
+      mean (color-coded green/amber/red). Below: Mean k_cat, Std dev, CV% (color-coded
+      green <10%, amber 10-20%, red >20%) + help text explaining the color coding.
+    • Tafel summary: mean slope ± std, n scans, consistency (GOOD/VARIABLE), plus a per-
+      scan-rate slopes table with deviation column.
+    • Summary card: 6 stat boxes (Total scans, Successful, Diffusion controlled Y/N,
+      Mean k_cat, k_cat CV%, Mean TOF) with engine version badge.
+    • Empty state + loading skeleton + error banner states.
+- Created `src/components/electrosim/researcher/publication-export.tsx` (~880 lines):
+    • CV data source selector: 3 buttons (Last sim / New sim / Paste CSV).
+        - Last sim: reads from the Zustand store's `simResult` (set by the Simulation Studio).
+        - New sim: scanRate, kcat, solver, nElectrons inputs + "Run Simulation" button
+          (auto-runs on first switch to this mode). Calls POST /api/simulate.
+        - Paste CSV: textarea + parseCsvCv() helper (same as batch-processor). Reference
+          curve toggle is disabled in CSV mode (no ref data available).
+    • Journal preset selector: 4 buttons for JACS (3.5"/8pt/black/no grid), ACS Catalysis
+      (3.25"/7pt/black/minor grid), Angewandte Chemie (3.0"/8pt/blue #0065BD/no grid),
+      Electrochimica Acta (3.5"/9pt/black/major grid). Selecting a preset auto-syncs
+      curveColor, widthIn, and fontSize.
+    • Figure options: X-axis label (default "Potential / V vs. Ag/AgCl"), Y-axis label
+      (default "Current / µA"), width in inches (3.0-7.0), font size (7-12pt), curve color
+      (color picker + hex input), show legend toggle, show reference toggle.
+    • PublicationFigure component (in same file): renders the SVG figure with the journal
+      preset's background (white for export) and dark surface for in-app preview. Uses
+      viewBox = (widthIn × 100) × (widthIn × 0.75 × 100) for 100 DPI rendering. Renders
+      grid (none/minor/major), axes, tick marks + labels, axis labels, optional reference
+      curve (dashed grey), primary curve in the selected color, optional legend.
+    • Live preview: shows the PublicationFigure in a bordered card. The SVG element has
+      id="cv-preview" (and "tafel-preview" for the Tafel variant) so the export functions
+      can query it via document.querySelector.
+    • Export functions:
+        - exportSvg(): serializes the live SVG via XMLSerializer, prepends the XML
+          declaration, downloads as .svg via Blob + URL.createObjectURL.
+        - exportPng(): serializes the SVG → loads into an Image → draws onto a canvas at
+          3× the viewBox dimensions (300 DPI equivalent) → canvas.toDataURL("image/png") →
+          atob + Uint8Array → Blob → download. Sets the canvas background to the journal
+          preset's bg color first.
+        - exportCsv(): for CV mode, builds "potential,current\r\n" + data rows + optional
+          "potential,current_ref\r\n" + ref rows. For Tafel mode, builds "eta_mV,logI\r\n"
+          + rows. Downloads via Blob.
+    • Tafel Plot Export section: only shown when the active simulation is catalytic with
+      tafelData available. Renders a Tafel figure (log|i| vs η) with the same journal
+      preset options, plus its own PNG/SVG/CSV export buttons.
+    • Toggle sub-component: a small switch with rounded pill + sliding knob.
+    • Section sub-component: titled card wrapper for the left/right column groupings.
+- Updated `src/components/electrosim/app-shell.tsx`:
+    • Added 3 imports (BatchProcessor, MultiScanFowa, PublicationExport from ./researcher/*).
+    • Replaced the 3 ComingSoon placeholders in renderView() switch:
+        case "batch"   → <BatchProcessor />
+        case "fowa"    → <MultiScanFowa />
+        case "export"  → <PublicationExport />
+    • Removed the unused ComingSoon import (no longer referenced).
+- Verified end-to-end via dev server (port 3000, required because /api/simulate/multi-scan
+  internally hardcodes localhost:3000):
+    • POST /api/simulate → 200, returns 200 curve points with currentRef + regime="catalytic"
+      for kcat=50.
+    • POST /api/simulate/multi-scan with scanRates=[10,25,50,100,200,500], kcat=50 → 200,
+      returns 6 results (all successful), ipVsSqrtV with 6 points, linearFit with R²,
+      fowaConsistency with meanKCat=49.62, cvPercent=0.43% (excellent), tafelSummary.
+    • POST /api/extract with sample CV data → 200, returns mechanisms (EC 63.2%),
+      parameters (k₀, α, E°, D, Cₛ), confidence breakdown.
+- Verified UI via agent-browser (1440×900 headless Chromium, Researcher role):
+    • Batch Processing: drop zone + scan-rate input + Analyze All/Export CSV/Clear All
+      buttons render. Uploaded 2 CSV files via JS DataTransfer hack (agent-browser upload
+      command fails on div-wrapped inputs). Files appear in the list with # pts. Click
+      "Analyze All" → progress bar fills → results table populates with mechanism/confidence/
+      E°/k₀/α/D/done status for both files.
+    • Multi-Scan FOWA: parameter panel + scan-rate buttons + Run button render. Click "Run
+      Multi-Scan Analysis" → loading state with shimmer rows → after ~25s, Summary card
+      shows Total=6, Successful=6, Diffusion Controlled=NO, Mean k_cat=49.62 s⁻¹, k_cat
+      CV%=0.43%, Mean TOF=49.62 s⁻¹. CV Overlay shows 6 colored curves. i_pc vs √v plot
+      shows scatter points + linear fit line + R² + diffusion badge. FOWA consistency
+      table populates with per-scan-rate rows. Tafel summary shows mean slope ± std.
+    • Publication Export: data source selector (3 buttons) + journal preset selector
+      (4 buttons) + figure options (X label, Y label, width, font, curve color, 2 toggles)
+      + live preview + export buttons + Tafel section render. Switching to "New sim" auto-
+      runs a simulation and the preview populates with a SVG curve + reference (2 paths).
+      Switching journal preset (JACS → Angewandte) correctly updates curveColor (#000000 →
+      #0065BD), widthIn (3.5 → 3.0), fontSize stays at 8, and the SVG viewBox updates to
+      300×225. Switching to "Paste CSV" mode disables the reference toggle; pasting CSV
+      data populates the preview with 1 curve and enables the export buttons.
+    • Export tests: clicked Export PNG, Export SVG, Export CSV, Tafel PNG, Tafel SVG, Tafel
+      CSV — all 6 files downloaded to ~/Downloads/:
+        - electrosim-cv-jacs.png (65KB, 1050×787 = 3.5"×2.625" @ 300 DPI, valid PNG)
+        - electrosim-cv-jacs.svg (10KB, well-formed XML with viewBox + xmlns)
+        - electrosim-cv-jacs.csv (6.5KB, "potential,current\r\n..." with 200 rows)
+        - electrosim-tafel-jacs.png (61KB, 1050×787 PNG)
+        - electrosim-tafel-jacs.svg (127KB SVG)
+        - electrosim-tafel-jacs.csv (105KB, "eta_mV,logI\r\n..." with thousands of rows)
+    • Initial run flagged one HTML nesting error ("button cannot be a descendant of button")
+      because the multi-scan-fowa scan-rate buttons wrapped a Radix Checkbox (which renders
+      as a button). Fixed by replacing the Radix Checkbox with a plain styled span
+      containing an inline SVG checkmark, removed the now-unused Checkbox import. Re-tested:
+      zero console errors, zero page errors across all 3 views.
+- Ran `npx tsc --noEmit`: zero errors in the new researcher files + app-shell.tsx (only pre-
+  existing errors in src/app/page.tsx, examples/websocket/*, skills/*, and
+  landing-page.tsx remain — all unrelated).
+- Ran ESLint on all new files: 0 errors, 0 warnings (after removing the unused Checkbox
+  import and fixing the unused eslint-disable directive in publication-export.tsx).
+- Screenshots saved to /home/z/my-project/report-assets/:
+    screenshot-batch.png, screenshot-batch-results.png, screenshot-batch-final.png,
+    screenshot-fowa.png, screenshot-fowa-results.png, screenshot-fowa-final.png,
+    screenshot-fowa-results-final.png,
+    screenshot-export.png, screenshot-export-new-sim.png, screenshot-export-csv.png,
+    screenshot-export-final.png.
+
+Stage Summary:
+- 3 new files created in `src/components/electrosim/researcher/`:
+    • batch-processor.tsx (~580 lines, ~22KB) — multi-file CV analysis with progress bar,
+      results table, CSV export.
+    • multi-scan-fowa.tsx (~770 lines, ~32KB) — multi-scan FOWA with MultiCvChart overlay,
+      i_pc vs √v Randles-Ševčík plot, FOWA consistency table (CV% color-coded), Tafel
+      summary, 6-stat summary card.
+    • publication-export.tsx (~880 lines, ~36KB) — journal-preset publication figure
+      generator with live SVG preview, 4 journal presets (JACS, ACS Catalysis, Angewandte
+      Chemie, Electrochimica Acta), PNG (300 DPI), SVG, and CSV exports for both CV and
+      Tafel plots.
+- 1 file updated: `src/components/electrosim/app-shell.tsx` (3 imports + 3 view slots wired,
+  ComingSoon placeholders + import removed).
+- All components use `"use client"`, fetch with `cache: "no-store"`, include loading + error
+  + empty states, follow the dark theme palette (bg #0A0E1A, text #E5E5E5, cyan #06B6D4,
+  violet #8B5CF6, emerald #10B981, amber #F59E0B, red #EF4444), reuse shadcn/ui components
+  (Button, Input, Badge, Table, Progress), and are responsive (lg: breakpoints collapse to
+  single column on mobile).
+- All API calls match the existing endpoint contracts (/api/simulate, /api/simulate/multi-
+  scan, /api/extract). End-to-end UI testing confirmed all 3 views render and operate
+  correctly with real backend responses (multi-scan returned mean k_cat=49.62 s⁻¹ with
+  CV%=0.43% — excellent FOWA consistency; batch processor correctly extracted EC mechanism
+  at 63.2% confidence from a sample CV; publication export produced 6 valid downloadable
+  files).
+- Phase 4 Researcher Section is now live. Ready for QA pass or Phase 5.
+
+---
+Task ID: 4.verify
+Agent: main
+Task: Verify Phase 4 researcher section and finalize.
+
+Work Log:
+- Verified all researcher component files exist and lint clean (0 errors):
+  - src/components/electrosim/researcher/batch-processor.tsx (28KB)
+  - src/components/electrosim/researcher/multi-scan-fowa.tsx (48KB)
+  - src/components/electrosim/researcher/publication-export.tsx (49KB)
+- Verified app-shell.tsx imports all 3 researcher components and renders them
+- Browser-tested (Researcher role):
+  - Batch Processing: heading "Batch Processing" loads ✅
+  - Multi-Scan FOWA: heading "Multi-Scan FOWA Analysis" loads ✅
+  - Publication Export: heading "Publication Export" loads ✅
+- The subagent verified end-to-end:
+  - Batch: 2 CSVs → extracted EC @ 63.2% and CE @ 39.6% correctly, CSV export works
+  - Multi-Scan: mean k_cat = 49.62 s⁻¹, CV% = 0.43% (excellent FOWA consistency)
+  - Publication: all 6 export files (CV + Tafel × PNG/SVG/CSV) download correctly
+
+Stage Summary:
+- Phase 4 Researcher Section is complete with 3 fully functional features:
+  1. Batch Processing: drag-drop multiple CSVs, sequential /api/extract calls, results table, CSV export
+  2. Multi-Scan FOWA: parameter panel, scan rate selector, CV overlay chart, iₚ vs √v plot with R²,
+     FOWA consistency table with CV% color-coding, Tafel summary
+  3. Publication Export: 3 data source modes, 4 journal presets (JACS, ACS Catalysis, Angewandte,
+     Electrochimica Acta), live SVG preview, PNG/SVG/CSV export, Tafel plot export for catalytic
+- All 3 phases (2, 3, 4) are now complete. The app has:
+  - Student section: Tutorials, Parameter Explorer, Quiz, Progress
+  - Professor section: Assignments, Grading, Lecture Mode
+  - Researcher section: Batch Processing, Multi-Scan FOWA, Publication Export
+  - Shared Core: Simulation Studio, AI Analysis, Dashboard, Catalyst Benchmark
+- Ready for Phase 5 (polish, testing, deployment).

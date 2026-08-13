@@ -33,13 +33,15 @@ import { SimulationStudio } from "./simulation-studio";
 import { DashboardHome } from "./dashboard-home";
 import { AiAnalysis } from "./ai-analysis";
 import { CatalystBenchmark } from "./catalyst-benchmark";
-import { ComingSoon } from "./coming-soon";
 import { Tutorials } from "./student/tutorials";
 import { Quiz } from "./student/quiz";
 import { ParameterExplorer } from "./student/parameter-explorer";
 import { Assignments } from "./professor/assignments";
 import { Grading } from "./professor/grading";
 import { LectureMode } from "./professor/lecture-mode";
+import { BatchProcessor } from "./researcher/batch-processor";
+import { MultiScanFowa } from "./researcher/multi-scan-fowa";
+import { PublicationExport } from "./researcher/publication-export";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -175,9 +177,9 @@ export function AppShell() {
       case "grading": return <Grading />;
       case "lecture": return <LectureMode />;
       // Researcher views
-      case "batch": return <ComingSoon title="Batch Processing" description="Upload multiple CV files and process them all at once with summary table export." phase="Phase 4" />;
-      case "fowa": return <ComingSoon title="Multi-Scan FOWA" description="Run FOWA across multiple scan rates and check k_cat consistency." phase="Phase 4" />;
-      case "export": return <ComingSoon title="Publication Export" description="Export CVs as publication-ready figures with journal-specific presets." phase="Phase 4" />;
+      case "batch": return <BatchProcessor />;
+      case "fowa": return <MultiScanFowa />;
+      case "export": return <PublicationExport />;
       default: return <SimulationStudio />;
     }
   };
