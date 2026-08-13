@@ -26,6 +26,10 @@ import {
   Download,
   Repeat,
   Sliders,
+  GitCompare,
+  Save,
+  BookMarked,
+  Target,
 } from "lucide-react";
 import { useElectrosimStore, type AppView, type UserRole } from "@/lib/store";
 import { Logo } from "./logo";
@@ -36,12 +40,18 @@ import { CatalystBenchmark } from "./catalyst-benchmark";
 import { Tutorials } from "./student/tutorials";
 import { Quiz } from "./student/quiz";
 import { ParameterExplorer } from "./student/parameter-explorer";
+import { ScanRateOverlay } from "./student/scan-rate-overlay";
+import { GuidedFowa } from "./student/guided-fowa";
+import { Glossary } from "./student/glossary";
+import { Progress as StudentProgress } from "./student/progress";
 import { Assignments } from "./professor/assignments";
 import { Grading } from "./professor/grading";
 import { LectureMode } from "./professor/lecture-mode";
 import { BatchProcessor } from "./researcher/batch-processor";
 import { MultiScanFowa } from "./researcher/multi-scan-fowa";
 import { PublicationExport } from "./researcher/publication-export";
+import { CatalystComparison } from "./researcher/catalyst-comparison";
+import { Workspace } from "./researcher/workspace";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -68,7 +78,10 @@ const ROLE_NAV: Record<UserRole, { section: string; items: NavItem[] }[]> = {
       items: [
         { id: "tutorials", label: "Tutorials", icon: BookOpen, desc: "Interactive lessons", color: "#3B82F6" },
         { id: "explorer", label: "Parameter Explorer", icon: Sliders, desc: "Playground", color: "#06B6D4" },
+        { id: "scan-overlay", label: "Scan Rate Overlay", icon: Layers, desc: "Randles-Ševčík test", color: "#06B6D4" },
+        { id: "guided-fowa", label: "Guided FOWA", icon: Target, desc: "Extract k_cat step-by-step", color: "#8B5CF6" },
         { id: "quiz", label: "Mechanism Quiz", icon: HelpCircle, desc: "Test your knowledge", color: "#8B5CF6" },
+        { id: "glossary", label: "Glossary", icon: BookMarked, desc: "Reference terms", color: "#3B82F6" },
         { id: "progress", label: "My Progress", icon: TrendingUp, desc: "Badges & stats", color: "#10B981" },
       ],
     },
@@ -89,6 +102,8 @@ const ROLE_NAV: Record<UserRole, { section: string; items: NavItem[] }[]> = {
       items: [
         { id: "batch", label: "Batch Processing", icon: Layers, desc: "Analyze multiple CVs", color: "#10B981" },
         { id: "fowa", label: "Multi-Scan FOWA", icon: Activity, desc: "k_cat consistency check", color: "#06B6D4" },
+        { id: "comparison", label: "Catalyst Comparison", icon: GitCompare, desc: "Side-by-side report", color: "#F59E0B" },
+        { id: "workspace", label: "Workspace", icon: Save, desc: "Save & reload sessions", color: "#10B981" },
         { id: "export", label: "Publication Export", icon: Download, desc: "Figures & reports", color: "#8B5CF6" },
       ],
     },
@@ -158,20 +173,10 @@ export function AppShell() {
       case "tutorials": return <Tutorials />;
       case "explorer": return <ParameterExplorer />;
       case "quiz": return <Quiz />;
-      case "progress": return (
-        <div className="min-h-screen">
-          <div className="border-b border-[#1F2937] bg-gradient-to-r from-[#10B981]/10 via-transparent to-[#06B6D4]/10 px-4 py-3 lg:px-8">
-            <div className="mx-auto max-w-5xl flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-[#10B981]" />
-              <span className="text-[12.5px] font-semibold text-[#E5E5E5]">My Progress</span>
-              <span className="text-[11px] text-[#737373]">
-                · Full progress tracking (badges, tutorial completion, quiz history) lands in Phase 2.5. For now, keep practising the quiz below — your session score is live.
-              </span>
-            </div>
-          </div>
-          <Quiz />
-        </div>
-      );
+      case "scan-overlay": return <ScanRateOverlay />;
+      case "guided-fowa": return <GuidedFowa />;
+      case "glossary": return <Glossary />;
+      case "progress": return <StudentProgress />;
       // Professor views
       case "assignments": return <Assignments />;
       case "grading": return <Grading />;
@@ -179,6 +184,8 @@ export function AppShell() {
       // Researcher views
       case "batch": return <BatchProcessor />;
       case "fowa": return <MultiScanFowa />;
+      case "comparison": return <CatalystComparison />;
+      case "workspace": return <Workspace />;
       case "export": return <PublicationExport />;
       default: return <SimulationStudio />;
     }

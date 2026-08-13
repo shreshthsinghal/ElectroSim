@@ -20,6 +20,9 @@ export type AppView =
   | "quiz"
   | "explorer"
   | "progress"
+  | "scan-overlay"
+  | "guided-fowa"
+  | "glossary"
   // Professor-specific
   | "assignments"
   | "grading"
@@ -27,7 +30,9 @@ export type AppView =
   // Researcher-specific
   | "batch"
   | "fowa"
-  | "export";
+  | "export"
+  | "workspace"
+  | "comparison";
 
 interface AppState {
   /** Which top-level view is currently shown. */
