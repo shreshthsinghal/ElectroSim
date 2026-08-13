@@ -31,7 +31,7 @@ export default function Home() {
     return <LandingPage />;
   }
 
-  if (view === "role-select" || (!role && view !== "landing")) {
+  if (view === "role-select" || (!role && view !== "landing" && view !== "role-select")) {
     return <RoleSelector />;
   }
 

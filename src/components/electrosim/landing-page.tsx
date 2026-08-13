@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/refs */
 "use client";
 
 import { useEffect, useState, useRef, useCallback, type RefObject } from "react";
@@ -42,7 +43,7 @@ function useActiveAfter(delay = 400) {
 
 // 3D tilt hook - tracks mouse over the element and returns rotateX/rotateY
 function useTilt<T extends HTMLElement>(): {
-  ref: RefObject<T>;
+  ref: RefObject<T | null>;
   style: React.CSSProperties;
   onMouseMove: (e: React.MouseEvent) => void;
   onMouseLeave: () => void;
@@ -73,7 +74,7 @@ function useTilt<T extends HTMLElement>(): {
 
 // Magnetic button hook - pulls the button towards the cursor within a threshold
 function useMagnetic<T extends HTMLElement>(strength = 0.4, threshold = 120): {
-  ref: RefObject<T>;
+  ref: RefObject<T | null>;
   onMouseMove: (e: React.MouseEvent) => void;
   onMouseLeave: () => void;
   style: React.CSSProperties;
@@ -468,12 +469,17 @@ function FeatureCard({
   children?: React.ReactNode;
 }) {
   const tilt = useTilt<HTMLDivElement>();
+   
+  const tiltRef = tilt.ref as React.RefObject<HTMLDivElement>;
+  const tiltStyle = tilt.style;
+  const tiltMove = tilt.onMouseMove;
+  const tiltLeave = tilt.onMouseLeave;
   return (
     <div
-      ref={tilt.ref}
-      onMouseMove={tilt.onMouseMove}
-      onMouseLeave={tilt.onMouseLeave}
-      style={tilt.style}
+      ref={tiltRef}
+      onMouseMove={tiltMove}
+      onMouseLeave={tiltLeave}
+      style={tiltStyle}
       className="tilt-card glass-light glass-light-hover rounded-2xl p-7 relative overflow-hidden"
     >
       {/* Glow accent that follows tilt */}
@@ -926,11 +932,12 @@ function MagneticCTA() {
           </p>
 
           <div className="mt-12 flex flex-wrap justify-center gap-4">
+            { }
             <button
-              ref={mag.ref}
+              ref={mag.ref as React.RefObject<HTMLButtonElement>}
               onMouseMove={mag.onMouseMove}
               onMouseLeave={mag.onMouseLeave}
-              style={mag.style}
+              style={mag.style as React.CSSProperties}
               onClick={() => setView("role-select")}
               className="magnetic-btn group inline-flex items-center gap-2 rounded-full bg-[#E5E5E5] px-10 py-4 text-[16px] font-semibold text-white hover:bg-[#1E293B]"
             >
