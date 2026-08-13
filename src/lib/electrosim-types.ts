@@ -29,6 +29,8 @@ export interface KineticParams {
   alpha: number;
   k0: number;
   D: number;
+  nElectrons?: number;
+  catalystConc?: number; // mM
 }
 
 export interface Performance {
@@ -54,6 +56,13 @@ export interface FowaValidation {
   lambda_input: number;
   lambda_fowa: number | null;
   deviation: number | null;
+  // Phase 1.4: Tafel analysis
+  tafel_slope?: number | null;  // mV/decade
+  tafel_r2?: number | null;
+  // Phase 1.5: TOF calculation
+  k_cat_extracted?: number | null;  // s⁻¹
+  tof?: number | null;  // s⁻¹
+  tof_from_current?: number | null;  // s⁻¹
 }
 
 export type Validation = RandlesSevcikValidation | FowaValidation;
@@ -68,6 +77,13 @@ export interface SimulationResponse {
   lambda: number;
   psiPeak: number;
   regime: "reversible" | "catalytic";
+  // Phase 1: new fields
+  engineVersion?: string;
+  nElectrons?: number;
+  tafelSlope?: number | null;
+  tof?: number | null;
+  kCatExtracted?: number | null;
+  tafelData?: { eta_mV: number; logI: number }[] | null;
 }
 
 export interface SimulationRequest {
@@ -76,6 +92,10 @@ export interface SimulationRequest {
   alpha: number;      // transfer coefficient (accepted but not yet used - Bug 4)
   solver: SolverId;
   nPoints?: number;
+  // Phase 1: multi-electron + catalyst concentration
+  nElectrons?: number;      // 1, 2, or 3 (default 1)
+  catalystConc?: number;    // mM (for TOF calculation)
+  substrateConc?: number;   // mM (for EC' substrate-limited regime)
 }
 
 /** /extract response shapes */

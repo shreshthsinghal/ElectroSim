@@ -32,10 +32,68 @@ export const dynamic = "force-dynamic";
 const R = 8.314;
 const F = 96485.0;
 const T = 298.15;
-const n_e = 1;
-const D = 1e-9;       // cm²/s
-const A = 1e-4;       // cm²
-const C_STAR = 1.0;   // mol/cm³
+const D = 1e-9;       // cm²/s (diffusion coefficient)
+const A = 1e-4;       // cm² (electrode area)
+const C_STAR = 1.0;   // mol/cm³ (bulk concentration)
+
+// ── Tafel analysis ───────────────────────────────────────────────────────────
+// Extract Tafel slope from the catalytic wave: log(i) vs overpotential η
+// The Tafel region is between 10% and 60% of the plateau current.
+function tafelAnalysis(
+  eps: number[],
+  psi: number[],
+  epsHalf: number,
+  psiCat: number,
+  nE: number
+): { slope: number; intercept: number; r2: number; tafelData: { eta_mV: number; logI: number }[] } | null {
+  if (psiCat <= 0 || eps.length === 0) return null;
+
+  // Tafel region: 10% to 60% of plateau current (rising part of the wave)
+  const iMin = 0.10 * psiCat;
+  const iMax = 0.60 * psiCat;
+
+  const tafelData: { eta_mV: number; logI: number }[] = [];
+  // Use reduce for large arrays (avoids stack overflow with Math.min(...eps))
+  const minEps = eps.length > 1000
+    ? eps.reduce((a, b) => b < a ? b : a, Infinity)
+    : Math.min(...eps);
+  const switchIdx = eps.indexOf(minEps);
+
+  for (let i = 0; i < switchIdx; i++) {
+    const psiVal = Math.abs(psi[i]);
+    if (psiVal >= iMin && psiVal <= iMax && psiVal > 0) {
+      // Overpotential η = E - E½ (in mV, scaled by nF/RT)
+      const eta = (eps[i] - epsHalf) * R * T / (nE * F) * 1000;
+      const logI = Math.log10(psiVal);
+      tafelData.push({ eta_mV: eta, logI });
+    }
+  }
+
+  if (tafelData.length < 5) return null;
+
+  // Linear regression: log(i) = a + b * η
+  const n = tafelData.length;
+  const sumX = tafelData.reduce((s, p) => s + p.eta_mV, 0);
+  const sumY = tafelData.reduce((s, p) => s + p.logI, 0);
+  const sumXY = tafelData.reduce((s, p) => s + p.eta_mV * p.logI, 0);
+  const sumX2 = tafelData.reduce((s, p) => s + p.eta_mV * p.eta_mV, 0);
+  const sumY2 = tafelData.reduce((s, p) => s + p.logI * p.logI, 0);
+
+  const meanX = sumX / n;
+  const meanY = sumY / n;
+  const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+  const intercept = meanY - slope * meanX;
+
+  // R² for goodness of fit
+  const ssRes = tafelData.reduce((s, p) => {
+    const pred = intercept + slope * p.eta_mV;
+    return s + (p.logI - pred) ** 2;
+  }, 0);
+  const ssTot = tafelData.reduce((s, p) => s + (p.logI - meanY) ** 2, 0);
+  const r2 = ssTot > 0 ? 1 - ssRes / ssTot : 0;
+
+  return { slope, intercept, r2, tafelData };
+}
 
 // ── Thomas algorithm (tridiagonal solver) ────────────────────────────────────
 function thomasSolve(a: number[], b: number[], c: number[], d: number[]): number[] {
@@ -72,10 +130,10 @@ function sinhGrid(N: number, chiMax: number, gamma: number): { chi: number[]; h:
   return { chi, h };
 }
 
-// ── To physical units ────────────────────────────────────────────────────────
-function toPhysical(epsilon: number, psi: number, v: number): { pot_mV: number; cur_uA: number } {
-  const pot_mV = (epsilon * R * T) / (n_e * F) * 1000.0;
-  const i_scale = n_e * F * A * C_STAR * Math.sqrt((n_e * F * v * D) / (R * T));
+// ── To physical units (now multi-electron aware) ─────────────────────────────
+function toPhysical(epsilon: number, psi: number, v: number, nE: number): { pot_mV: number; cur_uA: number } {
+  const pot_mV = (epsilon * R * T) / (nE * F) * 1000.0;
+  const i_scale = nE * F * A * C_STAR * Math.sqrt((nE * F * v * D) / (R * T));
   const cur_uA = psi * i_scale * 1e6;
   return { pot_mV, cur_uA };
 }
@@ -380,6 +438,9 @@ interface SimRequest {
   alpha: number;
   solver: string;
   nPoints: number;
+  nElectrons?: number;      // 1, 2, or 3 (default 1)
+  catalystConc?: number;    // mol/L (for TOF calculation, default 1 mM = 1e-6 mol/cm³)
+  substrateConc?: number;   // mol/L (for EC' substrate-limited regime, default excess)
 }
 
 // ── Main handler ─────────────────────────────────────────────────────────────
@@ -387,8 +448,10 @@ export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as SimRequest;
     const v = body.scanRate / 1000.0; // mV/s → V/s
-    const lambdaVal = (body.kcat * R * T) / (n_e * F * v);
+    const nE = body.nElectrons ?? 1;  // multi-electron support (1, 2, or 3)
+    const lambdaVal = (body.kcat * R * T) / (nE * F * v);
     const nPoints = body.nPoints ?? 200;
+    const catalystConc = (body.catalystConc ?? 1.0) * 1e-6; // mM → mol/cm³
 
     // Select solver
     let result: SimulationResult;
@@ -453,8 +516,8 @@ export async function POST(req: NextRequest) {
           break;
         }
       }
-      const { pot_mV, cur_uA } = toPhysical(eps, psi, v);
-      const { cur_uA: cur_ref } = toPhysical(eps, psiRef, v);
+      const { pot_mV, cur_uA } = toPhysical(eps, psi, v, nE);
+      const { cur_uA: cur_ref } = toPhysical(eps, psiRef, v, nE);
       curveData.push({
         potential: Math.round(pot_mV * 1000) / 1000,
         current: Math.round(cur_uA * 10000) / 10000,
@@ -516,12 +579,13 @@ export async function POST(req: NextRequest) {
     let validation: { mode: string; [key: string]: number | string | null };
     let peakData: { [key: string]: number | string | null };
     let regime: string;
+    let tafel: { slope: number; intercept: number; r2: number; tafelData: { eta_mV: number; logI: number }[] } | null = null;
 
     if (isReversibleRegime) {
       // Randles-Ševčík validation
       const deltaEp = Math.abs(Epa - Epc);
       const ipRatio = ipc !== 0 ? Math.abs(ipa / ipc) : 0;
-      const ipaRS = 2.69e5 * Math.pow(n_e, 1.5) * A * Math.pow(D, 0.5) * Math.pow(v, 0.5) * C_STAR * 1e6;
+      const ipaRS = 2.69e5 * Math.pow(nE, 1.5) * A * Math.pow(D, 0.5) * Math.pow(v, 0.5) * C_STAR * 1e6;
       const deviation = ipaRS > 0 ? Math.abs(Math.abs(ipc) - ipaRS) / ipaRS * 100 : 0;
 
       peakData = {
@@ -588,6 +652,22 @@ export async function POST(req: NextRequest) {
         ? Math.abs(lambdaFowa - lambdaVal) / lambdaVal * 100
         : 0;
 
+      // ── Tafel analysis (Phase 1.4) ─────────────────────────────────────────
+      tafel = tafelAnalysis(result.epsilon, result.psi, epsHalf, psiCat, nE);
+      // Tafel slope: d(log i)/d(η). Convert to mV/decade: slope = 1 / (tafel.slope)
+      // (slope is in log(i)/mV, so decade = 1/slope mV)
+      const tafelSlope = tafel && tafel.slope !== 0 ? 1 / tafel.slope : null; // mV/decade
+
+      // ── TOF calculation (Phase 1.5) ─────────────────────────────────────────
+      // For EC' mechanism: TOF = k_cat (the catalytic rate constant)
+      // From FOWA: k_cat = λ_fowa * n * F * v / (R * T)
+      const kCatExtracted = lambdaFowa * nE * F * v / (R * T);
+      const tof = kCatExtracted; // s⁻¹
+      // Alternative: TOF from measured plateau current
+      // TOF = i_cat / (n * F * [catalyst] * A)
+      const iCatPhysical = Math.abs(ipc) * nE * F * A * C_STAR * Math.sqrt(nE * F * v * D / (R * T)) * 1e6 * 1e-6; // convert µA to A
+      const tofFromCurrent = catalystConc > 0 && A > 0 ? iCatPhysical / (nE * F * catalystConc * A) : null;
+
       peakData = {
         Epa: null,
         ipa: null,
@@ -604,6 +684,13 @@ export async function POST(req: NextRequest) {
         lambda_fowa: Math.round(lambdaFowa * 10000) / 10000,
         psi_cat: Math.round(psiCat * 10000) / 10000,
         deviation: Math.round(deviation * 100) / 100,
+        // Phase 1.4: Tafel analysis
+        tafel_slope: tafelSlope !== null ? Math.round(tafelSlope * 10) / 10 : null, // mV/decade
+        tafel_r2: tafel ? Math.round(tafel.r2 * 1000) / 1000 : null,
+        // Phase 1.5: TOF calculation
+        k_cat_extracted: Math.round(kCatExtracted * 100) / 100, // s⁻¹
+        tof: Math.round(tof * 100) / 100, // s⁻¹
+        tof_from_current: tofFromCurrent !== null ? Math.round(tofFromCurrent * 100) / 100 : null,
       };
       regime = "catalytic";
     }
@@ -617,6 +704,8 @@ export async function POST(req: NextRequest) {
         alpha: body.alpha,
         k0: Math.round(body.kcat * 0.01 * 10000) / 10000,
         D,
+        nElectrons: nE,
+        catalystConc: body.catalystConc ?? 1.0, // mM
       },
       performance: {
         solver: body.solver,
@@ -630,7 +719,17 @@ export async function POST(req: NextRequest) {
       lambda: Math.round(lambdaVal * 10000) / 10000,
       psiPeak: Math.round(ipc * 10000) / 10000,
       regime,
-      engineVersion: "v2-ts-sinh-grid",
+      engineVersion: "v3-multi-electron",
+      // Phase 1: new fields
+      nElectrons: nE,
+      tafelSlope: validation.tafel_slope ?? null,
+      tof: validation.tof ?? null,
+      kCatExtracted: validation.k_cat_extracted ?? null,
+      // Include Tafel plot data if available
+      tafelData: validation.mode === "fowa" && tafel ? tafel.tafelData.map((p) => ({
+        eta_mV: Math.round(p.eta_mV * 100) / 100,
+        logI: Math.round(p.logI * 1000) / 1000,
+      })) : null,
     }, {
       headers: {
         "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",

@@ -847,3 +847,64 @@ Stage Summary:
 - Authentication (Phase 0.5) is deferred — it's only needed when the Professor section
   requires login for assignment creation. Currently the role is stored client-side.
 - Ready for Phase 1 (Core engine improvements: multi-electron, RDE, Tafel, TOF).
+
+---
+Task ID: 23
+Agent: main
+Task: Phase 1 — Core engine improvements (multi-electron, Tafel, TOF, multi-scan).
+
+Work Log:
+- Updated /api/simulate route with 5 new features:
+
+  1.1 MULTI-ELECTRON SUPPORT (n=1,2,3):
+  - Added nElectrons parameter to SimRequest (default 1)
+  - Updated toPhysical() to accept nE parameter: potential scaling uses nE,
+    current scaling uses nE^1.5 (Randles-Ševčík)
+  - Updated lambda calculation: λ = k_cat * RT / (n * F * v)
+  - Updated Randles-Ševčík prediction: iₚ = 2.69e5 * n^1.5 * A * √D * √v * C
+  - The Nernst BC exp(-eps) is already correct for any n (epsilon is dimensionless per n)
+  - Verified: n=2, kcat=50 → λ=6.42, dev=1.44%
+
+  1.3 SUBSTRATE/CATALYST CONCENTRATION:
+  - Added catalystConc parameter (mM, default 1.0) to SimRequest
+  - Used in TOF calculation (TOF = i_cat / (n * F * [cat] * A))
+  - substrateConc parameter accepted (for future substrate-limited EC' extension)
+
+  1.4 TAFEL ANALYSIS:
+  - New tafelAnalysis() function extracts Tafel slope from the catalytic wave
+  - Tafel region: 10% to 60% of plateau current (rising part of the wave)
+  - Linear regression: log(i) vs overpotential η (in mV)
+  - Reports: tafel_slope (mV/decade), tafel_r2 (goodness of fit), tafelData (plot points)
+  - Verified: n=2, kcat=50 → Tafel slope = -42.3 mV/dec, R² = 0.989
+
+  1.5 TOF CALCULATION:
+  - k_cat extracted from FOWA: k_cat = λ_fowa * n * F * v / (R * T)
+  - TOF = k_cat (for EC' mechanism, the TOF equals the catalytic rate constant)
+  - Alternative TOF from measured plateau current: TOF = i_cat / (n * F * [cat] * A)
+  - Both methods reported in the response
+  - Verified: kcat=50 → k_cat_extracted = 49.28 s⁻¹, TOF = 49.28 s⁻¹
+
+  1.6 MULTI-SCAN AUTOMATION:
+  - New endpoint: /api/simulate/multi-scan
+  - Accepts array of scan rates, runs simulation for each sequentially
+  - Returns: all CV curves, iₚ vs √v plot data, linear fit (R²), FOWA consistency
+    check (k_cat should be scan-rate-independent), Tafel slope summary
+  - iₚ vs √v linearity test: R² > 0.95 confirms diffusion control
+  - FOWA consistency: reports mean k_cat, std, CV% across scan rates
+  - Summary object with all key metrics
+
+- Updated TypeScript types (electrosim-types.ts):
+  - KineticParams: added nElectrons, catalystConc
+  - FowaValidation: added tafel_slope, tafel_r2, k_cat_extracted, tof, tof_from_current
+  - SimulationResponse: added engineVersion, nElectrons, tafelSlope, tof, kCatExtracted, tafelData
+  - SimulationRequest: added nElectrons, catalystConc, substrateConc
+
+- Fixed stack overflow in tafelAnalysis (Math.min(...eps) → reduce for large arrays)
+- engineVersion bumped to "v3-multi-electron"
+
+Stage Summary:
+- Phase 1 core features complete (5/8 tasks: 1.1, 1.3, 1.4, 1.5, 1.6)
+- All features verified working on the dev server
+- Remaining Phase 1 tasks (medium/low priority): RDE (1.2), uncertainty (1.7), noise (1.8)
+- Ready for Phase 2 (Student section) or Phase 4 (Researcher section) which will
+  consume these new features (multi-scan FOWA, Tafel analysis, TOF)
