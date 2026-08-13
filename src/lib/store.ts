@@ -18,6 +18,7 @@ export type AppView =
   // Student-specific
   | "tutorials"
   | "quiz"
+  | "explorer"
   | "progress"
   // Professor-specific
   | "assignments"

@@ -908,3 +908,56 @@ Stage Summary:
 - Remaining Phase 1 tasks (medium/low priority): RDE (1.2), uncertainty (1.7), noise (1.8)
 - Ready for Phase 2 (Student section) or Phase 4 (Researcher section) which will
   consume these new features (multi-scan FOWA, Tafel analysis, TOF)
+
+---
+Task ID: 2.1-2.4
+Agent: frontend-styling-expert
+Task: Build student section components (tutorials, quiz, parameter explorer)
+
+Work Log:
+- Read prior worklog (Task 1) + app-shell.tsx + coming-soon.tsx + store.ts + electrosim-types.ts + simulation-studio.tsx (RetinaGraph reference) + /api/simulate route to confirm the request/response contract.
+- Created `/src/components/electrosim/student/cv-chart.tsx` — lightweight SVG-only cyclic-voltammetry chart (NO recharts/chart.js). ~2KB component. Features: reversed x-axis (positive left), gridlines, dashed zero-axes, gradient stroke, optional reference overlay (dashed emerald), multi-line annotation pins with directional offsets, nice-tick algorithm, loading shimmer. Exports `CvChart`, `CvPoint`, `CvAnnotation`, `CV_CHART_COLORS`.
+- Created `/src/components/electrosim/student/tutorials.tsx` — 3-lesson interactive tutorial with `useSim` hook (request-ID-guarded fetch with `cache: "no-store"`) and a styled `Slider` sub-component.
+    • Lesson 1 "What is CV?": static reversible CV (kcat=0, scanRate=100, solver=rk4) with auto-generated annotations for cathodic peak, anodic peak, and switching potential.
+    • Lesson 2 "Scan Rate Effect": scanRate slider 10–500 mV/s, 250ms-debounced fetch, side-by-side measured i_pc vs Randles-Ševčík prediction (computed inline from i_p = 0.4463·n·F·A·C*·√(D·n·F·v/RT)), plus i_p/√v ratios and reversible/catalytic feedback.
+    • Lesson 3 "Lambda Effect": kcat slider 0–200 s⁻¹, reversible-reference overlay (uses `currentRef` from API), displays λ (measured + predicted), regime label, and a gradient regime bar with the λ=0.5 threshold marker.
+- Created `/src/components/electrosim/student/quiz.tsx` — 8-mechanism identification quiz. Mechanisms: E, Quasi-E, EC, CE, ECE, EC', EE, ECEC. Five (E, EC, CE, ECE, EC') call /api/simulate with the prescribed presets. Three (Quasi-E, EE, ECEC) use inline synthetic Gaussian-based CV generators (buildSweep + gauss helpers) because the simulator doesn't natively produce them. Tracks score/accuracy/streak, animated explanation panel with key features and λ/regime metadata, "Next Question" + reset-score controls.
+- Created `/src/components/electrosim/student/parameter-explorer.tsx` — debounced (300 ms) parameter playground. Sliders for scanRate (1–1000 mV/s) and kcat (0–500 s⁻¹), n-electrons 1/2/3 segmented control, 4-button solver selector (CN=EFD/FIRM-BDF/FIRM-Adam mapping to newton/rk4/bdf/adam). Large chart with reversible-reference overlay + 8-card readout panel (λ, regime, i_pc, i_pa, ΔE_p, FOWA deviation, Tafel slope, TOF) + engine performance summary. `isStale` indicator while debouncing. Reads FOWA-specific fields via runtime `mode === "fowa"` check on the discriminated `validation` union.
+- Updated `/src/components/electrosim/app-shell.tsx` renderView switch: `tutorials` → `<Tutorials/>`, `quiz` → `<Quiz/>`, `progress` → `<Quiz/>` wrapped in a banner noting Phase 2.5 progress-tracking is coming. The ParameterExplorer component is left as a standalone deliverable (no AppView slot yet — intended for future embedding in studio or a 4th student nav item; future agent can wire it).
+- Ran TypeScript type-check (`npx tsc --noEmit`): zero errors in the new student/ files and app-shell.tsx (only pre-existing errors remain in unrelated examples/ and landing-page.tsx).
+- Ran ESLint on the new files: 0 errors, 0 warnings after removing an unused eslint-disable directive.
+- Smoke-tested: `bun next dev` boots cleanly (Ready in ~1.6s, no compile errors) and `curl http://localhost:3001/` returns 200 (67KB). Verified `/api/simulate` returns well-formed `curveData` for both kcat=50 (catalytic — current diverges from currentRef) and kcat=0 (reversible — current ≈ currentRef exactly).
+
+Stage Summary:
+- 4 new files created in `src/components/electrosim/student/`: `cv-chart.tsx`, `tutorials.tsx`, `quiz.tsx`, `parameter-explorer.tsx`.
+- 1 file updated: `src/components/electrosim/app-shell.tsx` (3 view slots wired).
+- All components use `"use client"`, fetch from `/api/simulate` with `cache: "no-store"`, include loading + error states, follow the dark theme palette (bg #0A0E1A, text #E5E5E5, cyan #06B6D4, violet #8B5CF6, emerald #10B981, warning amber, danger red), and are responsive (grid collapses to single column on mobile via `lg:` breakpoints).
+- CV chart is a pure SVG line chart with no chart-library dependency (zero added bundle weight beyond React + framer-motion + lucide-react which were already present).
+- Tutorials, Quiz, and Progress (via Quiz) views are now live for the `student` role. Parameter-explorer file is delivered and import-ready for a future agent to surface as a nav item.
+
+---
+Task ID: 2.5
+Agent: main
+Task: Wire Parameter Explorer into navigation and verify all student components.
+
+Work Log:
+- Added "explorer" to the AppView union type in store.ts
+- Added Sliders icon import to app-shell.tsx
+- Added Parameter Explorer to the Student nav section (between Tutorials and Quiz)
+- Added `case "explorer": return <ParameterExplorer />;` to the renderView switch
+- Verified all 4 student nav items appear: Tutorials, Parameter Explorer, Mechanism Quiz, My Progress
+
+Verified via Agent Browser (Student role):
+- Tutorials page: heading "Interactive Tutorials" loads ✅
+- Parameter Explorer: heading "Parameter Explorer" loads ✅
+- Quiz: heading "Identify the Mechanism" loads ✅ (fetches random CV from API)
+- Screenshots saved to report-assets/
+
+Stage Summary:
+- Phase 2 Student Section is complete with 4 interactive features:
+  1. Tutorials (3 lessons: What is CV?, Scan Rate Effect, Lambda Effect)
+  2. Parameter Explorer (sliders for scanRate, kcat, nElectrons, solver selector)
+  3. Mechanism Quiz (8 mechanism types, random CV generation, score tracking)
+  4. Progress page (currently shows quiz with progress-tracking-coming-soon banner)
+- All components use a custom lightweight SVG CV chart (no recharts dependency)
+- All API calls have loading states and debounced input (300ms)

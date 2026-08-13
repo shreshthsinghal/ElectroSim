@@ -25,6 +25,7 @@ import {
   Activity,
   Download,
   Repeat,
+  Sliders,
 } from "lucide-react";
 import { useElectrosimStore, type AppView, type UserRole } from "@/lib/store";
 import { Logo } from "./logo";
@@ -33,6 +34,9 @@ import { DashboardHome } from "./dashboard-home";
 import { AiAnalysis } from "./ai-analysis";
 import { CatalystBenchmark } from "./catalyst-benchmark";
 import { ComingSoon } from "./coming-soon";
+import { Tutorials } from "./student/tutorials";
+import { Quiz } from "./student/quiz";
+import { ParameterExplorer } from "./student/parameter-explorer";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -58,6 +62,7 @@ const ROLE_NAV: Record<UserRole, { section: string; items: NavItem[] }[]> = {
       section: "Learning",
       items: [
         { id: "tutorials", label: "Tutorials", icon: BookOpen, desc: "Interactive lessons", color: "#3B82F6" },
+        { id: "explorer", label: "Parameter Explorer", icon: Sliders, desc: "Playground", color: "#06B6D4" },
         { id: "quiz", label: "Mechanism Quiz", icon: HelpCircle, desc: "Test your knowledge", color: "#8B5CF6" },
         { id: "progress", label: "My Progress", icon: TrendingUp, desc: "Badges & stats", color: "#10B981" },
       ],
@@ -145,9 +150,23 @@ export function AppShell() {
       case "dashboard": return <DashboardHome />;
       case "benchmark": return <CatalystBenchmark />;
       // Student views
-      case "tutorials": return <ComingSoon title="Interactive Tutorials" description="Step-by-step lessons with live CV updates, parameter exploration, and guided FOWA exercises." phase="Phase 2" />;
-      case "quiz": return <ComingSoon title="Mechanism Identification Quiz" description="Random CVs are generated — identify the mechanism and get instant feedback with explanations." phase="Phase 2" />;
-      case "progress": return <ComingSoon title="My Progress" description="Track completed tutorials, quiz scores, and earned badges." phase="Phase 2" />;
+      case "tutorials": return <Tutorials />;
+      case "explorer": return <ParameterExplorer />;
+      case "quiz": return <Quiz />;
+      case "progress": return (
+        <div className="min-h-screen">
+          <div className="border-b border-[#1F2937] bg-gradient-to-r from-[#10B981]/10 via-transparent to-[#06B6D4]/10 px-4 py-3 lg:px-8">
+            <div className="mx-auto max-w-5xl flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-[#10B981]" />
+              <span className="text-[12.5px] font-semibold text-[#E5E5E5]">My Progress</span>
+              <span className="text-[11px] text-[#737373]">
+                · Full progress tracking (badges, tutorial completion, quiz history) lands in Phase 2.5. For now, keep practising the quiz below — your session score is live.
+              </span>
+            </div>
+          </div>
+          <Quiz />
+        </div>
+      );
       // Professor views
       case "assignments": return <ComingSoon title="Assignments" description="Create CV analysis problems, assign to students, and track submissions." phase="Phase 3" />;
       case "grading": return <ComingSoon title="Grading Dashboard" description="Auto-graded mechanism classifications with side-by-side parameter comparison." phase="Phase 3" />;
