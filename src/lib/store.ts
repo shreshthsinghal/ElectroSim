@@ -1,14 +1,42 @@
 "use client";
 
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 import type { SimulationRequest, SimulationResponse, SolverId } from "@/lib/electrosim-types";
 
-export type AppView = "landing" | "studio" | "dashboard" | "ai" | "benchmark";
+/** User role — determines which features are visible. */
+export type UserRole = "student" | "professor" | "researcher";
+
+/** Top-level view. "landing" = marketing page, "role-select" = role picker. */
+export type AppView =
+  | "landing"
+  | "role-select"
+  | "studio"
+  | "dashboard"
+  | "ai"
+  | "benchmark"
+  // Student-specific
+  | "tutorials"
+  | "quiz"
+  | "progress"
+  // Professor-specific
+  | "assignments"
+  | "grading"
+  | "lecture"
+  // Researcher-specific
+  | "batch"
+  | "fowa"
+  | "export";
 
 interface AppState {
-  /** Which top-level view is currently shown. Landing is the marketing page. */
+  /** Which top-level view is currently shown. */
   view: AppView;
   setView: (v: AppView) => void;
+
+  /** Selected user role (persisted in localStorage). */
+  role: UserRole | null;
+  setRole: (r: UserRole) => void;
+  clearRole: () => void;
 
   /** Last-run simulation inputs (so the studio can restore state). */
   simRequest: SimulationRequest;
@@ -29,26 +57,39 @@ interface AppState {
 
 const DEFAULT_SOLVER: SolverId = "bdf";
 
-export const useElectrosimStore = create<AppState>((set) => ({
-  view: "landing",
-  setView: (v) => set({ view: v }),
+export const useElectrosimStore = create<AppState>()(
+  persist(
+    (set) => ({
+      view: "landing",
+      setView: (v) => set({ view: v }),
 
-  simRequest: {
-    scanRate: 100,
-    kcat: 50,
-    alpha: 0.5,
-    solver: DEFAULT_SOLVER,
-    nPoints: 200,
-  },
-  setSimRequest: (patch) =>
-    set((s) => ({ simRequest: { ...s.simRequest, ...patch } })),
+      role: null,
+      setRole: (r) => set({ role: r, view: "studio" }),
+      clearRole: () => set({ role: null, view: "landing" }),
 
-  simResult: null,
-  setSimResult: (r) => set({ simResult: r }),
+      simRequest: {
+        scanRate: 100,
+        kcat: 50,
+        alpha: 0.5,
+        solver: DEFAULT_SOLVER,
+        nPoints: 200,
+      },
+      setSimRequest: (patch) =>
+        set((s) => ({ simRequest: { ...s.simRequest, ...patch } })),
 
-  simLoading: false,
-  setSimLoading: (b) => set({ simLoading: b }),
+      simResult: null,
+      setSimResult: (r) => set({ simResult: r }),
 
-  simError: null,
-  setSimError: (e) => set({ simError: e }),
-}));
+      simLoading: false,
+      setSimLoading: (b) => set({ simLoading: b }),
+
+      simError: null,
+      setSimError: (e) => set({ simError: e }),
+    }),
+    {
+      name: "electrosim-store",
+      // Only persist the role (not the view or sim state)
+      partialize: (state) => ({ role: state.role }),
+    }
+  )
+);

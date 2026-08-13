@@ -793,3 +793,57 @@ Stage Summary:
 - College logo placeholder left on cover page for the students to insert their college logo.
 - Output: /home/z/my-project/download/ElectroSim_Report_Shreshth_Singhal.pdf
          /home/z/my-project/download/ElectroSim_Report_Swapnil_Kaushal.pdf
+
+---
+Task ID: 22
+Agent: main
+Task: Phase 0 — Architecture restructuring for 3-role revamp (Student/Professor/Researcher).
+
+Work Log:
+- Updated Zustand store with role support (student/professor/researcher) + persist middleware
+  so the selected role survives page refreshes.
+- Created RoleSelector component with 3 cards:
+  - Student (blue): tutorials, quiz, progress, parameter exploration
+  - Professor (violet): assignments, grading, lecture mode, benchmarking
+  - Researcher (emerald): batch processing, multi-scan FOWA, publication export, API
+  Each card lists 5 key features and has a "Get Started" CTA.
+- Updated landing page: all "Launch App" buttons now route to role-select instead of studio.
+- Updated page.tsx: handles 3 states (landing → role-select → app-shell). If user has a
+  persisted role, skips the role selector and goes straight to the app.
+- Rewrote AppShell with role-aware navigation:
+  - Shared "Core" section: Simulation Studio, AI Analysis, Dashboard, Catalyst Benchmark
+  - Role-specific section: Student (Tutorials, Quiz, Progress), Professor (Assignments,
+    Grading, Lecture Mode), Researcher (Batch, FOWA, Export)
+  - Role badge at top of sidebar with "Switch role" button (Repeat icon)
+  - "Switch role" button in nav to go back to role selector
+- Created ComingSoon placeholder component for role-specific views that aren't built yet
+  (shows the phase number and description).
+- Updated Prisma schema with role-based models:
+  - User (with role field: student/professor/researcher)
+  - Simulation (with userId, nElectrons, curveData)
+  - SavedAnalysis (for researcher workspace saving)
+  - Assignment + Submission (for professor section)
+  - StudentProgress (tutorials, quizzes, badges)
+  - Kept existing Catalyst and ActivityLog models
+- Ran db:push — schema is in sync.
+
+Verified via Agent Browser:
+  - Landing page loads → click "Launch App" → role selector appears
+  - Click "I'm a Student" → sidebar shows Core + Learning sections
+  - Click "Tutorials" → Coming Soon page (Phase 2)
+  - Click "Switch role" → back to role selector
+  - Click "I'm a Researcher" → sidebar shows Core + Research Tools sections
+  - Role persists across page refreshes (localStorage via Zustand persist)
+
+Stage Summary:
+- Phase 0 complete. The app now has a 3-role architecture with:
+  - Role selector landing page
+  - Role-aware sidebar navigation
+  - Shared core (Studio + AI Analysis) available to all roles
+  - Role-specific placeholder views for Phases 2-4
+  - Database schema supporting users, assignments, submissions, progress
+- The simulation and AI engines are already shared (they're API routes called from any
+  view), so no refactoring was needed there.
+- Authentication (Phase 0.5) is deferred — it's only needed when the Professor section
+  requires login for assignment creation. Currently the role is stored client-side.
+- Ready for Phase 1 (Core engine improvements: multi-electron, RDE, Tafel, TOF).

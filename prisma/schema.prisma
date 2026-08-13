@@ -1,8 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// ElectroSim Prisma Schema — Phase 0 (3-role architecture)
+// Learn more: https://pris.ly/d/prisma-schema
 
 generator client {
   provider = "prisma-client-js"
@@ -13,23 +10,142 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ─── Users & Roles ────────────────────────────────────────────────────────────
+
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
   name      String?
+  role      String   @default("student") // "student" | "professor" | "researcher"
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  // Relations
+  simulations   Simulation[]
+  submissions   Submission[]
+  assignments   Assignment[]  @relation("AssignmentAuthor")
+  savedAnalyses SavedAnalysis[]
+  progress      StudentProgress?
 }
 
-model Post {
-  id        String   @id @default(cuid())
-  title     String
-  content   String?
-  published Boolean  @default(false)
-  authorId  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+// ─── Simulations ──────────────────────────────────────────────────────────────
+
+model Simulation {
+  id          String   @id @default(cuid())
+  name        String   @default("Untitled")
+  userId      String?
+
+  // Parameters
+  scanRate    Float
+  kcat        Float
+  alpha       Float
+  solver      String
+  nElectrons  Int      @default(1)
+  nPoints     Int      @default(200)
+
+  // Results
+  lambda      Float
+  regime      String
+  mode        String
+  deviation   Float
+  ipc         Float
+  psiPeak     Float
+
+  // Full curve data (JSON array of {potential, current, currentRef})
+  curveData   String
+
+  createdAt   DateTime @default(now())
+
+  user        User?    @relation(fields: [userId], references: [id])
 }
+
+model SavedAnalysis {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String   @default("Untitled Analysis")
+
+  // Uploaded CV data (JSON array of {potential, current})
+  cvData      String
+
+  // Analysis results (JSON)
+  peaks       String
+  mechanisms  String
+  parameters  String
+  confidence  String
+
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id])
+}
+
+// ─── Professor: Assignments & Submissions ────────────────────────────────────
+
+model Assignment {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  professorId String
+
+  // The CV dataset for this assignment (JSON array of {potential, current})
+  cvData      String
+
+  // Expected mechanism (for auto-grading)
+  expectedMechanism String
+  expectedParams    String? // JSON of expected parameters (optional)
+
+  // Due date
+  dueDate     DateTime?
+
+  // Whether the assignment is visible to students
+  published   Boolean  @default(false)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  professor   User     @relation("AssignmentAuthor", fields: [professorId], references: [id])
+  submissions Submission[]
+}
+
+model Submission {
+  id            String   @id @default(cuid())
+  assignmentId  String
+  studentId     String
+
+  // Student's analysis results
+  detectedMechanism String
+  extractedParams   String  // JSON
+  notes             String?
+
+  // Auto-grading result
+  grade             Float?
+  feedback          String?
+
+  submittedAt   DateTime @default(now())
+
+  assignment    Assignment @relation(fields: [assignmentId], references: [id])
+  student       User       @relation(fields: [studentId], references: [id])
+}
+
+// ─── Student Progress ────────────────────────────────────────────────────────
+
+model StudentProgress {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+
+  tutorialsCompleted Int    @default(0)
+  quizzesTaken       Int    @default(0)
+  quizzesPassed      Int    @default(0)
+  totalScore         Float  @default(0)
+
+  // Badges earned (JSON array of badge IDs)
+  badges             String @default("[]")
+
+  updatedAt       DateTime @updatedAt
+
+  user            User     @relation(fields: [userId], references: [id])
+}
+
+// ─── Catalysts (existing, kept for benchmark) ────────────────────────────────
 
 model Catalyst {
   id              String   @id @default(cuid())
@@ -53,24 +169,12 @@ model Catalyst {
   updatedAt       DateTime @updatedAt
 }
 
-model Simulation {
-  id          String   @id @default(cuid())
-  name        String   @default("Untitled")
-  scanRate    Float
-  kcat        Float
-  alpha       Float
-  solver      String
-  lambda      Float
-  regime      String
-  mode        String
-  deviation   Float
-  ipc         Float
-  createdAt   DateTime @default(now())
-}
+// ─── Activity Log ────────────────────────────────────────────────────────────
 
 model ActivityLog {
   id        String   @id @default(cuid())
   name      String
   status    String   @default("completed")
+  userId    String?
   createdAt DateTime @default(now())
 }
