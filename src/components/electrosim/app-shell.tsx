@@ -37,6 +37,9 @@ import { ComingSoon } from "./coming-soon";
 import { Tutorials } from "./student/tutorials";
 import { Quiz } from "./student/quiz";
 import { ParameterExplorer } from "./student/parameter-explorer";
+import { Assignments } from "./professor/assignments";
+import { Grading } from "./professor/grading";
+import { LectureMode } from "./professor/lecture-mode";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -168,9 +171,9 @@ export function AppShell() {
         </div>
       );
       // Professor views
-      case "assignments": return <ComingSoon title="Assignments" description="Create CV analysis problems, assign to students, and track submissions." phase="Phase 3" />;
-      case "grading": return <ComingSoon title="Grading Dashboard" description="Auto-graded mechanism classifications with side-by-side parameter comparison." phase="Phase 3" />;
-      case "lecture": return <ComingSoon title="Lecture Mode" description="Full-screen CV display with live annotations for classroom teaching." phase="Phase 3" />;
+      case "assignments": return <Assignments />;
+      case "grading": return <Grading />;
+      case "lecture": return <LectureMode />;
       // Researcher views
       case "batch": return <ComingSoon title="Batch Processing" description="Upload multiple CV files and process them all at once with summary table export." phase="Phase 4" />;
       case "fowa": return <ComingSoon title="Multi-Scan FOWA" description="Run FOWA across multiple scan rates and check k_cat consistency." phase="Phase 4" />;

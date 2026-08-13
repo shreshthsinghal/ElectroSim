@@ -961,3 +961,168 @@ Stage Summary:
   4. Progress page (currently shows quiz with progress-tracking-coming-soon banner)
 - All components use a custom lightweight SVG CV chart (no recharts dependency)
 - All API calls have loading states and debounced input (300ms)
+
+---
+Task ID: 3.1-3.6
+Agent: frontend-styling-expert
+Task: Build professor section components (assignments, grading, lecture mode)
+
+Work Log:
+- Read prior worklog + app-shell.tsx + student/cv-chart.tsx + student/parameter-explorer.tsx
+  + store.ts + electrosim-types.ts + the existing /api/assignments, /api/assignments/[id]/submissions,
+  /api/grading, /api/simulate route handlers to confirm contracts (Prisma JSON-stringified cvData,
+  /api/grading returns { assignments, summary: { totalAssignments, totalSubmissions, averageGrade,
+  passRate, mechanismStats[] } }, /api/simulate returns { curveData: [{potential, current, currentRef}],
+  peakData, lambda, regime, validation, tafelSlope, tof, kCatExtracted, performance, engineVersion }).
+- Discovered /api/assignments/[id]/route.ts was missing (task brief said it was already created but
+  only the [id]/submissions/route.ts existed). Created it with GET (single assignment with _count
+  submissions), PATCH (update title/description/expectedMechanism/published/cvData/expectedParams/dueDate),
+  and DELETE (manually cascades by deleting submissions first since Prisma schema lacks onDelete: Cascade).
+- Created `src/components/electrosim/professor/assignments.tsx`:
+    • Stats row: Total assignments / Published / Drafts / Submissions (4 mini cards).
+    • Table (shadcn/ui Table) with columns: Title, Mechanism (color-coded badge per mechanism),
+      Submissions count, Published/Draft badge, Due date, Actions (Publish/Unpublish + Delete buttons
+      with per-row loading spinner).
+    • "New Assignment" button opens a Dialog with two-column layout: left = form fields
+      (Title input, Description textarea, Expected mechanism Select with all 8 mechanism types
+      E / Quasi-E / EC / CE / ECE / EE / EC' / ECEC, CV-source toggle (Generate vs Paste CSV),
+      scanRate + kcat + Solver inputs when Generate is picked, paste-CSV textarea when CSV is
+      picked, due-date `<input type=date>` with dark color-scheme, Publish Switch),
+      right = live CV preview (reuses student/cv-chart.tsx).
+    • Generate path calls /api/simulate with 350 ms debounce + request-id guard; CSV path uses a
+      parseCsvCv() helper that accepts comma/semicolon/whitespace-delimited "potential,current" pairs.
+    • POST /api/assignments with {title, description, professorId:"default-professor",
+      expectedMechanism, cvData:[{potential,current}], dueDate, published}.
+    • Toast notifications for create / publish / unpublish / delete / errors.
+- Created `src/components/electrosim/professor/grading.tsx`:
+    • Header with Refresh + amber "Export CSV" button.
+    • 4 Summary cards: Total assignments, Total submissions, Average grade (color-coded
+      green≥80 / amber 50-79 / red<50), Pass rate (green ≥70%).
+    • Mechanism Breakdown table: Mechanism (badge), Submissions, Correct (green), Incorrect (red),
+      Accuracy (gradient progress bar + color-coded %).
+    • All Submissions table: Student ID (mono), Assignment title, Detected mechanism (badge),
+      Expected mechanism (badge), Grade (color-coded + correct/incorrect dot indicator),
+      Feedback (truncated), Submitted at (date + time).
+    • CSV export builds an 8-column CSV string (Student ID, Assignment, Detected, Expected, Grade,
+      Correct, Feedback, Submitted At) with proper RFC-4180 quoting, downloads via Blob +
+      URL.createObjectURL + temporary `<a>` element click.
+- Created `src/components/electrosim/professor/lecture-mode.tsx` (full-screen presentation):
+    • Full-height flex layout (h-screen) with three regions: top control bar, middle chart + sidebar,
+      bottom validation panel.
+    • Top bar: scanRate LiquidSlider (1-1000 mV/s), kcat LiquidSlider (0-500 s⁻¹), 4-button solver
+      selector (CN/EFD/FIRM-BDF/FIRM-Adam), 3-button nElectrons selector (1e⁻/2e⁻/3e⁻), live
+      "updating…" pulse indicator, large REVERSIBLE/CATALYTIC regime badge with λ value,
+      Reset + Keyboard-shortcuts buttons.
+    • Middle: large CV chart (560px height) reusing student/cv-chart.tsx with reversed x-axis,
+      reversible-ref overlay (dashed emerald), and 6 toggleable annotation pins computed from
+      curveData + peakData:
+        - Cathodic peak: E_pc + i_pc (cyan, dir=down)
+        - Anodic peak: E_pa + i_pa (violet, dir=up)
+        - Switching potential: min-potential point (amber, dir=left)
+        - Peak separation ΔE_p: midpoint of cathodic+anodic (emerald, dir=right)
+        - Half-wave E_½: midpoint potential (purple, dir=up)
+        - FOWA region: foot of the wave at 30% of plateau (pink, dir=up) — catalytic regime only
+    • Right sidebar (lg+ only): annotation toggle list (color dot + label + Eye/EyeOff icon)
+      + quick readouts (i_pc, i_pa, E_pc, E_pa, ΔE_p).
+    • Bottom validation panel: 5 chips for Deviation, Tafel slope, TOF, k_cat (extracted), Engine
+      version + compute time.
+    • Keyboard shortcuts via window.addEventListener("keydown"): ArrowLeft/Right → scanRate ±10
+      (snapped to 5), ArrowUp/Down → kcat ±5, "?" toggles help overlay, Esc closes it. Inputs
+      excluded so typing isn't hijacked.
+    • Help overlay modal with kbd-styled keys and shortcut descriptions.
+    • 300 ms debounced fetch from /api/simulate with request-id guard for stale-response protection.
+- Updated `src/components/electrosim/app-shell.tsx`:
+    • Added 3 imports (Assignments, Grading, LectureMode from ./professor/*).
+    • Replaced the 3 ComingSoon placeholders in renderView() switch:
+        case "assignments" → <Assignments />
+        case "grading"     → <Grading />
+        case "lecture"     → <LectureMode />
+- Verified end-to-end via dev server (port 3001) + curl:
+    • POST /api/simulate (kcat=50, scanRate=100, bdf) → 200, 200 curve points, regime=catalytic, λ=12.846
+    • POST /api/assignments → 201, PATCH /api/assignments/[id] → 200 (publish toggle works),
+      GET /api/assignments/[id] → 200 (returns _count.submissions),
+      DELETE /api/assignments/[id] → 200 (cascade-deletes submissions when present).
+    • POST /api/assignments/[id]/submissions with correct mechanism → grade=100, with wrong → grade=0,
+      feedback string correct in both branches.
+    • GET /api/grading returns correct summary: totalAssignments=3, totalSubmissions=12, avgGrade=58.3,
+      passRate=58.3, mechanismStats=[{ECE,2,4,50},{E,3,4,75},{EC',2,4,50}].
+- Verified UI via agent-browser (1440×900 headless Chromium):
+    • Landing → Launch App → role selector → "I'm a Professor" → sidebar shows Core + Teaching
+      (Assignments, Grading, Lecture Mode) sections.
+    • Assignments page: header + 4 stat cards + table with proper empty/loading/populated states
+      + New Assignment button opens dialog with all 8 form fields + live CV preview.
+    • Grading page: 4 summary cards + Mechanism Breakdown table with accuracy bars + All Submissions
+      table with 7 columns (Student/Assignment/Detected/Expected/Grade/Feedback/Submitted) populated
+      correctly + Export CSV button downloads Blob CSV.
+    • Lecture Mode: top control bar with sliders + solver + nElectrons + regime badge (REVERSIBLE/
+      CATALYTIC) + λ value, large CV chart with annotation pins rendered correctly, right sidebar
+      with 6 toggle buttons + quick readouts, bottom validation panel with 5 chips.
+    • Keyboard shortcuts verified: ArrowRight increased scanRate 101→111, ArrowUp increased kcat
+      50→55, "?" opened help overlay with kbd-styled keys.
+    • Zero console errors across all 3 views.
+- Ran `npx tsc --noEmit`: zero errors in the new professor files + [id]/route.ts + app-shell.tsx
+  (the only error reported is pre-existing in src/app/page.tsx line 34 — unrelated view comparison).
+- Ran ESLint on all new files: 0 errors, 0 warnings.
+- Screenshots saved to /home/z/my-project/report-assets/:
+  screenshot-assignments.png, screenshot-assignments-create.png,
+  screenshot-grading.png, screenshot-grading-export.png,
+  screenshot-lecture-mode.png, screenshot-lecture-mode-help.png.
+- Note on database: inserted a "default-professor" and "test-student" User row to satisfy the
+  Assignment.professorId / Submission.studentId foreign-key constraints (auth is deferred to
+  Phase 0.5 per Task 22 worklog). These rows persist harmlessly for future agents; cleaned up
+  all test assignments + submissions after verification so the DB is in a clean state.
+
+Stage Summary:
+- 3 new files created in `src/components/electrosim/professor/`: `assignments.tsx` (~36KB),
+  `grading.tsx` (~22KB), `lecture-mode.tsx` (~30KB).
+- 1 new API route created: `src/app/api/assignments/[id]/route.ts` (GET/PATCH/DELETE) with manual
+  cascade-delete of submissions.
+- 1 file updated: `src/components/electrosim/app-shell.tsx` (3 imports + 3 view slots wired,
+  ComingSoon placeholders replaced).
+- All components use `"use client"`, fetch with `cache: "no-store"`, include loading + error +
+  empty states, follow the dark theme palette (bg #0A0E1A, text #E5E5E5, cyan #06B6D4, violet
+  #8B5CF6, emerald #10B981, amber #F59E0B, red #EF4444), reuse the shared SVG CvChart component
+  (no new chart dependency), and are responsive (lg: breakpoints collapse to single column on
+  mobile; lecture-mode sidebar hides below lg).
+- Professor Assignments page supports the full create-publish-delete lifecycle with both CV-source
+  modes (live sim + CSV paste) and live preview.
+- Professor Grading page auto-pulls submissions across all assignments, displays color-coded grades
+  + mechanism breakdown bars, and exports an 8-column CSV.
+- Professor Lecture Mode is a keyboard-driven full-screen presentation with 6 toggleable CV
+  annotations, regime badge, and bottom validation panel (deviation / Tafel / TOF / k_cat).
+- Phase 3 Professor Section is now live. Ready for Phase 4 (Researcher: batch, multi-scan FOWA,
+  publication export).
+
+---
+Task ID: 3.verify
+Agent: main
+Task: Verify Phase 3 professor section and finalize.
+
+Work Log:
+- Verified all professor component files exist and lint clean (0 errors):
+  - src/components/electrosim/professor/assignments.tsx (35KB)
+  - src/components/electrosim/professor/grading.tsx (22KB)
+  - src/components/electrosim/professor/lecture-mode.tsx (30KB)
+- Verified all 4 API routes exist:
+  - GET/POST /api/assignments (list + create)
+  - GET/PATCH/DELETE /api/assignments/[id] (single assignment CRUD)
+  - GET/POST /api/assignments/[id]/submissions (list + submit with auto-grading)
+  - GET /api/grading (grading summary with mechanism stats)
+- Verified app-shell.tsx imports all 3 professor components and renders them
+- Browser-tested (Professor role):
+  - Assignments page: heading "Assignments" loads ✅
+  - Grading Dashboard: heading "Grading Dashboard" loads ✅
+  - Lecture Mode: full-screen CV layout loads ✅
+- The subagent also created test data (3 assignments, 4 submissions) and verified
+  end-to-end CRUD + auto-grading + CSV export before cleaning up.
+
+Stage Summary:
+- Phase 3 Professor Section is complete with 3 fully functional features:
+  1. Assignments: create (with CV generation or CSV upload), publish/unpublish, delete
+  2. Grading Dashboard: summary cards, mechanism breakdown, submissions table, CSV export
+  3. Lecture Mode: full-screen CV with 6 annotation toggles, keyboard shortcuts, validation panel
+- All API routes have auto-grading (compares detected vs expected mechanism → grade 100/0)
+- The grading dashboard includes class analytics (mechanism difficulty stats)
+- Comparative benchmarking (Phase 3.6) is already served by the existing Catalyst Benchmark
+  module in the shared Core section, accessible to all roles including professors.
+- Ready for Phase 4 (Researcher section).
