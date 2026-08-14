@@ -137,38 +137,32 @@ function Splash({ onComplete }: { onComplete: () => void }) {
 // ── CV Chart (smooth Catmull-Rom spline, animated draw-in) ──────────────────
 function generateCVCurve(): { x: number; y: number }[] {
   // Generate a classic "duck-shaped" reversible CV matching the reference:
-  // - Start slightly above baseline (small positive current)
-  // - Rise UP to anodic peak (GREEN dot, above zero) at ~30% of sweep
-  // - Fall DOWN crossing zero, to cathodic trough (RED dot, below zero) at ~70%
-  // - Recover back toward baseline
+  // - Start near baseline
+  // - Go DOWN first to cathodic peak (RED dot, below zero) at ~25% of sweep
+  // - Rise UP through zero to anodic peak (GREEN dot, above zero) at ~65%
+  // - Return back toward baseline
   const points: { x: number; y: number }[] = [];
   const N = 200;
-  const baseline = 0.50; // y=0.5 is the zero-current line in SVG coords (y increases downward)
+  const baseline = 0.50; // y=0.5 is the zero-current line (SVG y increases downward)
 
   for (let i = 0; i < N; i++) {
     const t = i / (N - 1);
     const x = 0.06 + t * 0.88; // x from 0.06 to 0.94
 
-    // The CV is a single continuous sweep. We model it as:
-    // y(t) = baseline - anodic_peak(t) + cathodic_trough(t)
-    // where anodic_peak is a Gaussian centered at t=0.25 (positive current, goes UP = y decreases)
-    // and cathodic_trough is a Gaussian centered at t=0.65 (negative current, goes DOWN = y increases)
+    // Cathodic peak (below baseline, negative current) — comes FIRST
+    // Gaussian centered at t=0.25, goes DOWN (y increases in SVG)
+    const cathodic = Math.exp(-Math.pow((t - 0.25) * 8, 2)) * 0.28;
 
-    // Anodic peak (above baseline, positive current)
-    // Gaussian: exp(-((t - 0.25) * 8)^2) * 0.30
-    const anodic = Math.exp(-Math.pow((t - 0.25) * 8, 2)) * 0.30;
+    // Anodic peak (above baseline, positive current) — comes SECOND
+    // Gaussian centered at t=0.65, goes UP (y decreases in SVG)
+    const anodic = Math.exp(-Math.pow((t - 0.65) * 8, 2)) * 0.30;
 
-    // Cathodic trough (below baseline, negative current)
-    // Gaussian: exp(-((t - 0.65) * 8)^2) * 0.26
-    const cathodic = Math.exp(-Math.pow((t - 0.65) * 8, 2)) * 0.26;
-
-    // Small baseline drift: starts slightly positive, ends slightly positive
+    // Small baseline drift
     const drift = 0.02 * Math.sin(t * Math.PI);
 
-    // SVG y increases downward, so:
-    // - positive current (anodic) → y decreases (goes up on screen)
-    // - negative current (cathodic) → y increases (goes down on screen)
-    const y = baseline - anodic + cathodic + drift;
+    // SVG y: cathodic (negative current) → y increases (down on screen)
+    //         anodic (positive current) → y decreases (up on screen)
+    const y = baseline + cathodic - anodic + drift;
 
     points.push({ x, y });
   }
@@ -205,11 +199,11 @@ function CVChart({ _isInView }: { _isInView?: boolean }) {
   // Always animate on mount (chart is in the hero, always visible)
   const shouldAnimate = true;
 
-  // Peak positions: anodic at 25% (above baseline, GREEN), cathodic at 65% (below baseline, RED)
-  const anodicPeakIdx = Math.floor(points.length * 0.25);
-  const cathodicPeakIdx = Math.floor(points.length * 0.65);
-  const anodicPeak = points[anodicPeakIdx];
+  // Peak positions: cathodic at 25% (below baseline, RED), anodic at 65% (above baseline, GREEN)
+  const cathodicPeakIdx = Math.floor(points.length * 0.25);
+  const anodicPeakIdx = Math.floor(points.length * 0.65);
   const cathodicPeak = points[cathodicPeakIdx];
+  const anodicPeak = points[anodicPeakIdx];
 
   return (
     <div className="relative w-full">
