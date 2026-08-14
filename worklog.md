@@ -1653,3 +1653,57 @@ Stage Summary:
 - The app now has 25 components and 20 API routes.
 - Every feature from the original task list (Phase 0-5, all priority levels) is implemented.
 - The codebase is ready for production deployment.
+
+---
+Task ID: landing-redesign
+Agent: main
+Task: Redesign landing page with Gestalt logo, dual theme, splash animation, CV chart
+
+Work Log:
+- Completely rewrote src/components/electrosim/landing-page.tsx (965 lines)
+- Gestalt "Waveform Monogram" logo: single continuous stroke that reads as both
+  a CV peak AND a legible "E" via closure. Monochrome SVG, works at 16px favicon.
+- Dual theme system (light/dark) via CSS custom properties on data-theme wrapper:
+  Light: bg #FFFFFF, accent #2563EB
+  Dark: bg #0A0A0B, accent #3B82F6
+  Smooth 300ms cross-fade transition on toggle
+- Theme toggle: sun/moon icon morph with rotate/scale animation, respects OS
+  prefers-color-scheme, persists in-memory
+- Splash animation: logo mark draws itself in (SVG stroke-dashoffset, 800ms),
+  wordmark fades/slides in (300ms delay), hold 400ms, then page content reveals.
+  Total under 2s. Respects prefers-reduced-motion (skips to final state).
+- CV chart: Catmull-Rom spline interpolation (smooth, no linear segments),
+  stroke-dasharray draw-in animation (1.2s ease-out on scroll into view),
+  pulsing peak markers (cathodic green, anodic red) after curve completes,
+  metrics readout (ΔEₚ, I_pc/I_pa, scan rate, TOF) that fade in after chart
+- Page structure:
+  1. Nav: sticky, solid background, logo + links + theme toggle + "Open Workspace" CTA
+  2. Hero: changelog pill, full-contrast headline, subheadline, "Free & open-source",
+     two CTAs ("Open Workspace" + "See how it works"), live CV chart with metrics
+  3. Audience section: 3-tab switcher (Students/Professors/Researchers) with cross-fade
+  4. Solvers: 3 cards (FIRM, Mechanism ID, Python Pipeline) with scroll reveal
+  5. Workflow: 3-step walkthrough (upload → simulate → export) with sequential reveal
+  6. Benchmark: catalyst table with scroll-in row animation + hover highlight
+  7. Final CTA: "Open Workspace" + "View documentation"
+  8. Footer: Product/Resources/Community columns (only real links)
+- Honesty rules enforced:
+  - NO GitHub star count, NO MIT license badge, NO user counts, NO status badge
+  - CTA is "Open Workspace" (not "Launch App")
+  - Only "Free & open-source" as trust element
+  - NO fake performance metrics ("48x faster" etc.)
+  - Benchmark table has "Community-submitted benchmark data" caption
+- Fixed lint: 0 errors, 0 warnings (used queueMicrotask for theme init)
+- Verified: page loads in 0.5s, HTTP 200, title correct, screenshot taken
+
+Stage Summary:
+- New landing page is live with the complete spec implemented:
+  - Original Gestalt logo (waveform "E" monogram)
+  - Dual theme with smooth toggle
+  - Splash animation with closure concept
+  - Smooth CV chart with draw-in and pulsing peaks
+  - Audience tabs with cross-fade
+  - All sections with scroll-reveal animations
+  - Honesty rules fully enforced
+  - Responsive (mobile/tablet/desktop)
+  - WCAG AA contrast in both themes
+  - prefers-reduced-motion respected throughout
