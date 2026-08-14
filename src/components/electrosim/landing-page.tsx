@@ -136,27 +136,40 @@ function Splash({ onComplete }: { onComplete: () => void }) {
 
 // ── CV Chart (smooth Catmull-Rom spline, animated draw-in) ──────────────────
 function generateCVCurve(): { x: number; y: number }[] {
-  // Generate a classic "duck-shaped" reversible CV
-  // Anodic peak (oxidation) ABOVE baseline, Cathodic peak (reduction) BELOW
+  // Generate a classic "duck-shaped" reversible CV matching the reference:
+  // - Start slightly above baseline (small positive current)
+  // - Rise UP to anodic peak (GREEN dot, above zero) at ~30% of sweep
+  // - Fall DOWN crossing zero, to cathodic trough (RED dot, below zero) at ~70%
+  // - Recover back toward baseline
   const points: { x: number; y: number }[] = [];
   const N = 200;
+  const baseline = 0.50; // y=0.5 is the zero-current line in SVG coords (y increases downward)
+
   for (let i = 0; i < N; i++) {
     const t = i / (N - 1);
-    const x = 0.08 + t * 0.84; // x from 0.08 to 0.92
-    let y: number;
-    if (t < 0.5) {
-      // Forward scan: anodic peak ABOVE baseline (positive current)
-      // Peak at t=0.30, Gaussian shape
-      const peak = Math.exp(-Math.pow((t - 0.30) * 7, 2)) * 0.32;
-      const baseline = 0.48 - 0.02 * t;
-      y = baseline - peak; // minus because SVG y increases downward
-    } else {
-      // Reverse scan: cathodic peak BELOW baseline (negative current)
-      // Peak at t=0.70
-      const peak = Math.exp(-Math.pow((t - 0.70) * 7, 2)) * 0.28;
-      const baseline = 0.50 + 0.02 * (t - 0.5);
-      y = baseline + peak; // plus → goes down (negative current in display)
-    }
+    const x = 0.06 + t * 0.88; // x from 0.06 to 0.94
+
+    // The CV is a single continuous sweep. We model it as:
+    // y(t) = baseline - anodic_peak(t) + cathodic_trough(t)
+    // where anodic_peak is a Gaussian centered at t=0.25 (positive current, goes UP = y decreases)
+    // and cathodic_trough is a Gaussian centered at t=0.65 (negative current, goes DOWN = y increases)
+
+    // Anodic peak (above baseline, positive current)
+    // Gaussian: exp(-((t - 0.25) * 8)^2) * 0.30
+    const anodic = Math.exp(-Math.pow((t - 0.25) * 8, 2)) * 0.30;
+
+    // Cathodic trough (below baseline, negative current)
+    // Gaussian: exp(-((t - 0.65) * 8)^2) * 0.26
+    const cathodic = Math.exp(-Math.pow((t - 0.65) * 8, 2)) * 0.26;
+
+    // Small baseline drift: starts slightly positive, ends slightly positive
+    const drift = 0.02 * Math.sin(t * Math.PI);
+
+    // SVG y increases downward, so:
+    // - positive current (anodic) → y decreases (goes up on screen)
+    // - negative current (cathodic) → y increases (goes down on screen)
+    const y = baseline - anodic + cathodic + drift;
+
     points.push({ x, y });
   }
   return points;
@@ -192,9 +205,11 @@ function CVChart({ _isInView }: { _isInView?: boolean }) {
   // Always animate on mount (chart is in the hero, always visible)
   const shouldAnimate = true;
 
-  // Peak positions: anodic at 30% (above baseline), cathodic at 70% (below)
-  const anodicPeak = points[Math.floor(points.length * 0.30)];
-  const cathodicPeak = points[Math.floor(points.length * 0.70)];
+  // Peak positions: anodic at 25% (above baseline, GREEN), cathodic at 65% (below baseline, RED)
+  const anodicPeakIdx = Math.floor(points.length * 0.25);
+  const cathodicPeakIdx = Math.floor(points.length * 0.65);
+  const anodicPeak = points[anodicPeakIdx];
+  const cathodicPeak = points[cathodicPeakIdx];
 
   return (
     <div className="relative w-full">
@@ -226,41 +241,43 @@ function CVChart({ _isInView }: { _isInView?: boolean }) {
         {/* Peak markers — show after curve draws */}
         {shouldAnimate && (
           <>
+            {/* Anodic peak (above baseline) — GREEN dot */}
             <motion.circle
-              cx={cathodicPeak.x * width}
-              cy={cathodicPeak.y * height}
+              cx={anodicPeak.x * width}
+              cy={anodicPeak.y * height}
               r="5"
-              fill="var(--chart-cathodic, #10B981)"
+              fill="#10B981"
               initial={{ scale: 0, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: prefersReducedMotion ? 0 : 1.3, duration: 0.3 }}
             />
             <motion.circle
-              cx={cathodicPeak.x * width}
-              cy={cathodicPeak.y * height}
+              cx={anodicPeak.x * width}
+              cy={anodicPeak.y * height}
               r="5"
               fill="none"
-              stroke="var(--chart-cathodic, #10B981)"
+              stroke="#10B981"
               strokeWidth="2"
               initial={{ scale: 1, opacity: 0.6 }}
               animate={prefersReducedMotion ? {} : { scale: 2.5, opacity: 0 }}
               transition={{ delay: 1.5, duration: 1.5, repeat: Infinity }}
             />
+            {/* Cathodic peak (below baseline) — RED dot */}
             <motion.circle
-              cx={anodicPeak.x * width}
-              cy={anodicPeak.y * height}
+              cx={cathodicPeak.x * width}
+              cy={cathodicPeak.y * height}
               r="5"
-              fill="var(--chart-anodic, #EF4444)"
+              fill="#EF4444"
               initial={{ scale: 0, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: prefersReducedMotion ? 0 : 1.3, duration: 0.3 }}
             />
             <motion.circle
-              cx={anodicPeak.x * width}
-              cy={anodicPeak.y * height}
+              cx={cathodicPeak.x * width}
+              cy={cathodicPeak.y * height}
               r="5"
               fill="none"
-              stroke="var(--chart-anodic, #EF4444)"
+              stroke="#EF4444"
               strokeWidth="2"
               initial={{ scale: 1, opacity: 0.6 }}
               animate={prefersReducedMotion ? {} : { scale: 2.5, opacity: 0 }}
