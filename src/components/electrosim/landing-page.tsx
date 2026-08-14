@@ -136,25 +136,26 @@ function Splash({ onComplete }: { onComplete: () => void }) {
 
 // ── CV Chart (smooth Catmull-Rom spline, animated draw-in) ──────────────────
 function generateCVCurve(): { x: number; y: number }[] {
-  // Generate a realistic reversible CV (duck-shaped)
+  // Generate a classic "duck-shaped" reversible CV
+  // Anodic peak (oxidation) ABOVE baseline, Cathodic peak (reduction) BELOW
   const points: { x: number; y: number }[] = [];
   const N = 200;
   for (let i = 0; i < N; i++) {
     const t = i / (N - 1);
-    // Forward scan (cathodic): 0 → 0.5
-    // Reverse scan (anodic): 0.5 → 1
-    const x = 0.1 + t * 0.8; // x from 0.1 to 0.9
+    const x = 0.08 + t * 0.84; // x from 0.08 to 0.92
     let y: number;
     if (t < 0.5) {
-      // Cathodic peak at t=0.35
-      const peak = Math.exp(-Math.pow((t - 0.35) * 6, 2)) * 0.7;
-      const baseline = -0.05 * t;
-      y = 0.5 - peak + baseline;
+      // Forward scan: anodic peak ABOVE baseline (positive current)
+      // Peak at t=0.30, Gaussian shape
+      const peak = Math.exp(-Math.pow((t - 0.30) * 7, 2)) * 0.32;
+      const baseline = 0.48 - 0.02 * t;
+      y = baseline - peak; // minus because SVG y increases downward
     } else {
-      // Anodic peak at t=0.65
-      const peak = Math.exp(-Math.pow((t - 0.65) * 6, 2)) * 0.6;
-      const baseline = 0.05 * (1 - t);
-      y = 0.5 + peak + baseline;
+      // Reverse scan: cathodic peak BELOW baseline (negative current)
+      // Peak at t=0.70
+      const peak = Math.exp(-Math.pow((t - 0.70) * 7, 2)) * 0.28;
+      const baseline = 0.50 + 0.02 * (t - 0.5);
+      y = baseline + peak; // plus → goes down (negative current in display)
     }
     points.push({ x, y });
   }
@@ -180,7 +181,7 @@ function cvToPath(points: { x: number; y: number }[], width: number, height: num
   return d;
 }
 
-function CVChart({ isInView }: { isInView: boolean }) {
+function CVChart({ _isInView }: { _isInView?: boolean }) {
   const points = generateCVCurve();
   const width = 600;
   const height = 280;
@@ -188,9 +189,12 @@ function CVChart({ isInView }: { isInView: boolean }) {
   const prefersReducedMotion = typeof window !== "undefined"
     && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-  // Peak positions (for markers)
-  const cathodicPeak = points[Math.floor(points.length * 0.35)];
-  const anodicPeak = points[Math.floor(points.length * 0.65)];
+  // Always animate on mount (chart is in the hero, always visible)
+  const shouldAnimate = true;
+
+  // Peak positions: anodic at 30% (above baseline), cathodic at 70% (below)
+  const anodicPeak = points[Math.floor(points.length * 0.30)];
+  const cathodicPeak = points[Math.floor(points.length * 0.70)];
 
   return (
     <div className="relative w-full">
@@ -215,12 +219,12 @@ function CVChart({ isInView }: { isInView: boolean }) {
           strokeLinecap="round"
           strokeLinejoin="round"
           initial={{ pathLength: 0 }}
-          animate={isInView || prefersReducedMotion ? { pathLength: 1 } : { pathLength: 0 }}
-          transition={{ duration: prefersReducedMotion ? 0 : 1.2, ease: "easeOut" }}
+          animate={shouldAnimate || prefersReducedMotion ? { pathLength: 1 } : { pathLength: 0 }}
+          transition={{ duration: prefersReducedMotion ? 0 : 1.2, ease: "easeOut", delay: 0.3 }}
         />
 
-        {/* Peak markers */}
-        {isInView && (
+        {/* Peak markers — show after curve draws */}
+        {shouldAnimate && (
           <>
             <motion.circle
               cx={cathodicPeak.x * width}
@@ -452,8 +456,6 @@ function Nav({ theme, toggleTheme }: { theme: "light" | "dark"; toggleTheme: () 
 // ── Hero ────────────────────────────────────────────────────────────────────
 function Hero() {
   const setView = useElectrosimStore((s) => s.setView);
-  const chartRef = useRef(null);
-  const chartInView = useInView(chartRef, { once: true, margin: "-50px" });
 
   return (
     <section className="pt-24 pb-16 px-5">
@@ -538,11 +540,10 @@ function Hero() {
 
         {/* CV Chart demo */}
         <motion.div
-          ref={chartRef}
+          className="mx-auto max-w-2xl rounded-xl p-6"
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.4 }}
-          className="mx-auto max-w-2xl rounded-xl p-6"
           style={{ background: "var(--bg-subtle)", border: "1px solid var(--border)" }}
         >
           <div className="flex items-center justify-between mb-4">
@@ -556,7 +557,7 @@ function Hero() {
             </div>
           </div>
 
-          <CVChart isInView={chartInView} />
+          <CVChart />
 
           {/* Metrics readout */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
@@ -941,7 +942,8 @@ export function LandingPage() {
         {showSplash && <Splash onComplete={() => setShowSplash(false)} />}
       </AnimatePresence>
 
-      <div
+      {/* Page content: hidden until splash completes */}
+      <motion.div
         data-theme={theme}
         style={{
           ...themeVars,
@@ -949,7 +951,11 @@ export function LandingPage() {
           color: "var(--text-primary)",
           minHeight: "100vh",
           transition: "background 0.3s, color 0.3s",
+          visibility: showSplash ? "hidden" : "visible",
         }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: showSplash ? 0 : 1 }}
+        transition={{ duration: 0.4, ease: "easeOut" }}
       >
         <Nav theme={theme} toggleTheme={toggleTheme} />
         <main>
@@ -961,7 +967,7 @@ export function LandingPage() {
           <FinalCTA />
           <Footer />
         </main>
-      </div>
+      </motion.div>
     </>
   );
 }
