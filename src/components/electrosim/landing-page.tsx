@@ -916,14 +916,20 @@ export function LandingPage() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-    // Use a microtask to avoid synchronous setState in effect
     queueMicrotask(() => {
-      setTheme(prefersDark ? "dark" : "light");
+      const initial = prefersDark ? "dark" : "light";
+      setTheme(initial);
+      (window as any).__electrosimTheme = initial;
     });
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === "light" ? "dark" : "light"));
+    setTheme((prev) => {
+      const next = prev === "light" ? "dark" : "light";
+      // Share theme with role selector via global
+      if (typeof window !== "undefined") (window as any).__electrosimTheme = next;
+      return next;
+    });
   }, []);
 
   // CSS custom properties for the current theme
