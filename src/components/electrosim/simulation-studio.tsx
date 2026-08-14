@@ -28,40 +28,77 @@ import { cn } from "@/lib/utils";
 
 const EASE = [0.25, 1, 0.5, 1] as const;
 
-const SOLVERS: { id: SolverId; label: string; desc: string }[] = [
-  { id: "bdf", label: "FIRM (BDF)", desc: "Non-uniform sinh grid . 50 nodes" },
-  { id: "newton", label: "Crank-Nicolson", desc: "Implicit . 200 nodes" },
-  { id: "rk4", label: "EFD (RK4)", desc: "Explicit . 200 nodes" },
-  { id: "adam", label: "FIRM (Adam)", desc: "Non-uniform . gamma=4" },
-];
-
-/* ══ Dark palette constants ════════════════════════════════════════════════ */
+/* ══ Unified accent palette ════════════════════════════════════════════════
+ * All colors resolve to the same accent (#3B82F6) set by the AppShell wrapper
+ * via the `--accent` CSS custom property. Semantic colors (warning/danger/
+ * success) remain for deviation coding and catalytic regime indicators.
+ * ════════════════════════════════════════════════════════════════════════ */
 const C = {
-  bg: "#0A0A0A",
-  surface: "#161616",
-  surfaceAlt: "#1E1E1E",
-  border: "#2A2A2A",
-  borderAlt: "#333333",
-  text: "#E5E5E5",
-  textSec: "#A3A3A3",
-  textMuted: "#737373",
-  textDim: "#525252",
-  accent: "#06B6D4",
-  accent2: "#3B82F6",
-  accent3: "#10B981",
+  bg: "var(--bg)",
+  surface: "var(--bg-subtle)",
+  surfaceAlt: "#161619",
+  border: "var(--border)",
+  borderAlt: "#333336",
+  text: "var(--text-primary)",
+  textSec: "var(--text-secondary)",
+  textMuted: "#71717A",
+  textDim: "#52525B",
+  accent: "var(--accent)",
+  accentSolid: "#3B82F6", // for SVG / canvas contexts that can't resolve CSS vars
+  accentSoft: "#60A5FA", // lighter accent for anodic peak annotations
   warning: "#F59E0B",
   danger: "#EF4444",
+  success: "#10B981",
   purple: "#8B5CF6",
 };
 
 /* ════════════════════════════════════════════════════════════════════════════
- * HOOKS (preserved from 10X version)
+ * SOLVERS — technical vs. plain-language labels (role-aware disclosure)
  * ════════════════════════════════════════════════════════════════════════════ */
+const SOLVER_TECHNICAL: Record<SolverId, { label: string; desc: string }> = {
+  bdf: { label: "FIRM (BDF)", desc: "Non-uniform sinh grid · 50 nodes" },
+  newton: { label: "Crank-Nicolson", desc: "Implicit · 200 nodes" },
+  rk4: { label: "EFD (RK4)", desc: "Explicit · 200 nodes" },
+  adam: { label: "FIRM (Adam)", desc: "Non-uniform · gamma=4" },
+};
+
+const SOLVER_PLAIN: Record<SolverId, { label: string; desc: string }> = {
+  bdf: { label: "Fast (recommended)", desc: "Best for most simulations — accurate and quick" },
+  newton: { label: "Classic method", desc: "Gold standard for accuracy, slower" },
+  rk4: { label: "Simple method", desc: "Fast but less stable for high catalytic rates" },
+  adam: { label: "Fast (alternate)", desc: "Alternative fast solver" },
+};
+
+const SOLVER_ORDER: SolverId[] = ["bdf", "newton", "rk4", "adam"];
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * HOOKS
+ * ════════════════════════════════════════════════════════════════════════════ */
+function usePrefersReducedMotion() {
+  // Lazy initial state — read once on mount, avoid synchronous setState in effect.
+  const [reduced, setReduced] = useState<boolean>(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const handler = () => setReduced(mq.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+  return reduced;
+}
+
 function TickerNumber({ value, suffix, color, disabled }: { value: number | string; suffix?: string; color?: string; disabled?: boolean }) {
   return (
-    <span key={String(value)} className="scramble-text text-[14px] font-semibold tabular-nums ticker-bounce" style={{ color: disabled ? C.textMuted : color || C.text }}>
+    <span
+      key={String(value)}
+      className="scramble-text text-[14px] font-semibold tabular-nums ticker-bounce"
+      style={{ color: disabled ? C.textMuted : color || C.text }}
+    >
       {value}
-      {suffix && <span className="text-[10px] text-[#525252] font-sans font-normal ml-1">{suffix}</span>}
+      {suffix && <span className="text-[10px] font-sans font-normal ml-1" style={{ color: C.textDim }}>{suffix}</span>}
     </span>
   );
 }
@@ -69,10 +106,11 @@ function TickerNumber({ value, suffix, color, disabled }: { value: number | stri
 function useScramble(value: number | null | undefined, active: boolean, duration = 500) {
   const [display, setDisplay] = useState<string>(value != null ? String(value) : "-");
   const prevRef = useRef<number | null | undefined>(value);
+  const reduced = usePrefersReducedMotion();
   useEffect(() => {
     if (value === prevRef.current) return;
     prevRef.current = value;
-    if (!active || value == null) { setDisplay(value != null ? String(value) : "-"); return; }
+    if (!active || value == null || reduced) { setDisplay(value != null ? String(value) : "-"); return; }
     const target = String(value);
     const chars = "0123456789.";
     let frame = 0;
@@ -86,7 +124,7 @@ function useScramble(value: number | null | undefined, active: boolean, duration
       setDisplay(s);
     }, 30);
     return () => clearInterval(interval);
-  }, [value, active, duration]);
+  }, [value, active, duration, reduced]);
   return display;
 }
 
@@ -105,14 +143,8 @@ function useMagneticOffset(strength = 0.25, threshold = 70) {
   return { offset, onMouseMove, onMouseLeave };
 }
 
-function useActiveAfter(delay = 400) {
-  const [active, setActive] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setActive(true), delay); return () => clearTimeout(t); }, [delay]);
-  return active;
-}
-
 /* ════════════════════════════════════════════════════════════════════════════
- * LIQUID SLIDER (dark)
+ * LIQUID SLIDER
  * ════════════════════════════════════════════════════════════════════════════ */
 function LiquidSlider({ label, unit, value, min, max, step, onChange, hint, color = C.accent, disabled, disabledNote }: {
   label: string; unit: string; value: number; min: number; max: number; step: number;
@@ -129,49 +161,124 @@ function LiquidSlider({ label, unit, value, min, max, step, onChange, hint, colo
         <TickerNumber value={value} suffix={unit} color={C.text} disabled={disabled} />
       </div>
       <div className="relative">
-        <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} disabled={disabled}
-          className="liquid-slider" style={{ ["--fill" as string]: `${fillPct}%`, accentColor: color, background: `linear-gradient(90deg, ${color} var(--fill, 50%), ${C.border} var(--fill, 50%))` }} />
-        {disabled && <div className="absolute inset-0 flex items-center justify-center pointer-events-none"><span className="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded" style={{ color: C.textMuted, background: C.surfaceAlt }}>disabled</span></div>}
+        <input
+          type="range" min={min} max={max} step={step} value={value}
+          onChange={(e) => onChange(Number(e.target.value))} disabled={disabled}
+          className="liquid-slider"
+          style={{
+            ["--fill" as string]: `${fillPct}%`,
+            accentColor: color,
+            background: `linear-gradient(90deg, ${color} var(--fill, 50%), ${C.border} var(--fill, 50%))`,
+          } as React.CSSProperties}
+        />
+        {disabled && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span className="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded" style={{ color: C.textMuted, background: C.surfaceAlt }}>
+              disabled
+            </span>
+          </div>
+        )}
       </div>
-      {disabledNote ? <p className="mt-1.5 text-[10.5px] leading-relaxed flex items-start gap-1" style={{ color: C.textMuted }}><Info className="h-3 w-3 mt-0.5 shrink-0" />{disabledNote}</p> : hint ? <p className="mt-1.5 text-[10.5px]" style={{ color: C.textMuted }}>{hint}</p> : null}
+      {disabledNote ? (
+        <p className="mt-1.5 text-[10.5px] leading-relaxed flex items-start gap-1" style={{ color: C.textMuted }}>
+          <Info className="h-3 w-3 mt-0.5 shrink-0" />{disabledNote}
+        </p>
+      ) : hint ? (
+        <p className="mt-1.5 text-[10.5px]" style={{ color: C.textMuted }}>{hint}</p>
+      ) : null}
     </div>
   );
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * SOLVER CARD (dark, magnetic)
+ * SOLVER CARD — unified accent border + bg tint (no glow), animated
  * ════════════════════════════════════════════════════════════════════════════ */
-function SolverCard({ solver, selected, onSelect }: { solver: { id: SolverId; label: string; desc: string }; selected: boolean; onSelect: () => void }) {
+interface SolverCardProps {
+  id: SolverId;
+  /** Primary label (plain-language for student/professor, technical for researcher). */
+  label: string;
+  /** Description shown under the label. */
+  desc: string;
+  /** Optional technical name to reveal inline when "Show technical details" is on. */
+  technicalLabel?: string;
+  technicalDesc?: string;
+  showTechnical?: boolean;
+  selected: boolean;
+  onSelect: () => void;
+  reducedMotion: boolean;
+}
+
+function SolverCard({ id, label, desc, technicalLabel, technicalDesc, showTechnical, selected, onSelect, reducedMotion }: SolverCardProps) {
+  void id; // id unused inside card; selection handled by parent
   const cardRef = useRef<HTMLButtonElement>(null);
-  const { offset, onMouseMove, onMouseLeave } = useMagneticOffset(0.25, 70);
+  const { offset, onMouseMove, onMouseLeave } = useMagneticOffset(0.2, 70);
   const [ripples, setRipples] = useState<{ x: number; y: number; id: number }[]>([]);
+
   const handleClick = (e: React.MouseEvent) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const id = Date.now();
-    setRipples((r) => [...r, { x: e.clientX - rect.left, y: e.clientY - rect.top, id }]);
-    setTimeout(() => setRipples((r) => r.filter((rp) => rp.id !== id)), 600);
+    const rid = Date.now();
+    if (!reducedMotion) {
+      setRipples((r) => [...r, { x: e.clientX - rect.left, y: e.clientY - rect.top, id: rid }]);
+      setTimeout(() => setRipples((r) => r.filter((rp) => rp.id !== rid)), 600);
+    }
     onSelect();
   };
+
   return (
-    <button ref={cardRef} onMouseMove={(e) => onMouseMove(e, cardRef.current)} onMouseLeave={onMouseLeave} onClick={handleClick}
-      style={{ transform: `translate(${offset.x}px, ${offset.y}px)`, background: C.surface, borderColor: selected ? C.accent : C.border, boxShadow: selected ? `0 0 0 1px ${C.accent}, 0 8px 24px ${C.accent}22` : undefined }}
-      className="solver-card relative w-full text-left rounded-xl border px-3.5 py-3 overflow-hidden">
-      {ripples.map((r) => <span key={r.id} className="ripple-span" style={{ left: r.x - 10, top: r.y - 10, width: 20, height: 20 }} />)}
-      <div className="relative flex items-center justify-between">
-        <div>
-          <div className="text-[13px] font-semibold" style={{ color: C.text }}>{solver.label}</div>
-          <div className="text-[11px] scramble-text mt-0.5" style={{ color: C.textMuted }}>{solver.desc}</div>
+    <button
+      ref={cardRef}
+      onMouseMove={(e) => onMouseMove(e, cardRef.current)}
+      onMouseLeave={onMouseLeave}
+      onClick={handleClick}
+      style={{
+        transform: reducedMotion ? undefined : `translate(${offset.x}px, ${offset.y}px)`,
+        background: selected
+          ? "color-mix(in srgb, var(--accent) 7%, var(--bg-subtle))"
+          : "var(--bg-subtle)",
+        borderColor: selected ? "var(--accent)" : "var(--border)",
+        borderWidth: "2px",
+        transition: reducedMotion
+          ? "border-color 150ms linear, background 150ms linear"
+          : "border-color 150ms cubic-bezier(0.25, 1, 0.5, 1), background 150ms ease, transform 0.3s cubic-bezier(0.25, 1, 0.5, 1)",
+      }}
+      className="solver-card relative w-full text-left rounded-xl border px-3.5 py-3 overflow-hidden"
+      aria-pressed={selected}
+    >
+      {ripples.map((r) => (
+        <span key={r.id} className="ripple-span" style={{ left: r.x - 10, top: r.y - 10, width: 20, height: 20 }} />
+      ))}
+      <div className="relative flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <div className="text-[13px] font-semibold truncate" style={{ color: C.text }}>{label}</div>
+          {showTechnical && technicalLabel ? (
+            <>
+              <div className="text-[10.5px] mt-0.5 scramble-text" style={{ color: C.accent }}>
+                {technicalLabel}
+              </div>
+              <div className="text-[10.5px] scramble-text" style={{ color: C.textDim }}>{technicalDesc}</div>
+            </>
+          ) : (
+            <div className="text-[11px] scramble-text mt-0.5" style={{ color: C.textMuted }}>{desc}</div>
+          )}
         </div>
-        {selected && <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 400, damping: 20 }} className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: C.accent, boxShadow: `0 0 8px ${C.accent}` }} />}
+        {selected && (
+          <motion.span
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 20 }}
+            className="h-2.5 w-2.5 rounded-full shrink-0"
+            style={{ background: "var(--accent)" }}
+          />
+        )}
       </div>
     </button>
   );
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * CV GRAPH - scientifically rigorous: numerical axes, ticks, labels, peak pins
+ * CV GRAPH — empty state, animated curve draw-in (stroke-dashoffset)
  * ════════════════════════════════════════════════════════════════════════════ */
-function RetinaGraph({ result, loading }: { result: SimulationResponse | null; loading: boolean }) {
+function RetinaGraph({ result, loading, reducedMotion }: { result: SimulationResponse | null; loading: boolean; reducedMotion: boolean }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
   const particleRef = useRef<SVGCircleElement>(null);
@@ -191,26 +298,67 @@ function RetinaGraph({ result, loading }: { result: SimulationResponse | null; l
     return data.map((d, i) => `${i === 0 ? "M" : "L"} ${x(d.potential).toFixed(1)} ${y(d.current).toFixed(1)}`).join(" ");
   }, [result]);
 
+  // Animated particle tracer along the curve (skipped when reduced motion is on)
   useEffect(() => {
-    if (!displayPath || !pathRef.current || !particleRef.current) return;
-    const path = pathRef.current; const particle = particleRef.current;
-    const len = path.getTotalLength(); if (!len) return;
-    let raf = 0; let start: number | null = null; const speed = 8000;
-    const tick = (now: number) => { if (start === null) start = now; const t = ((now - start) % speed) / speed; const pt = path.getPointAtLength(t * len); particle.setAttribute("cx", String(pt.x)); particle.setAttribute("cy", String(pt.y)); raf = requestAnimationFrame(tick); };
-    raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
-  }, [displayPath]);
+    if (!displayPath || !pathRef.current || !particleRef.current || reducedMotion) return;
+    const path = pathRef.current;
+    const particle = particleRef.current;
+    const len = path.getTotalLength();
+    if (!len) return;
+    let raf = 0;
+    let start: number | null = null;
+    const speed = 8000;
+    const tick = (now: number) => {
+      if (start === null) start = now;
+      const t = ((now - start) % speed) / speed;
+      const pt = path.getPointAtLength(t * len);
+      particle.setAttribute("cx", String(pt.x));
+      particle.setAttribute("cy", String(pt.y));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [displayPath, reducedMotion]);
+
+  // Curve draw-in: stroke-dashoffset animates from full length to 0 over ~1s
+  useEffect(() => {
+    if (!pathRef.current || !displayPath) return;
+    const path = pathRef.current;
+    const len = path.getTotalLength();
+    if (!len) return;
+    if (reducedMotion) {
+      path.style.strokeDasharray = "";
+      path.style.strokeDashoffset = "";
+      path.style.transition = "";
+      return;
+    }
+    // Reset to fully hidden
+    path.style.transition = "none";
+    path.style.strokeDasharray = String(len);
+    path.style.strokeDashoffset = String(len);
+    // Force reflow so the browser commits the starting state
+    void path.getBoundingClientRect();
+    // Animate to fully drawn
+    path.style.transition = "stroke-dashoffset 1s cubic-bezier(0.25, 1, 0.5, 1)";
+    path.style.strokeDashoffset = "0";
+  }, [displayPath, reducedMotion]);
 
   const onMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
     if (!result?.curveData.length || !svgRef.current) return;
-    const svg = svgRef.current; const rect = svg.getBoundingClientRect();
+    const svg = svgRef.current;
+    const rect = svg.getBoundingClientRect();
     const scaleX = 760 / rect.width;
     const mx = (e.clientX - rect.left) * scaleX;
     const W = 760, PAD_L = 60, PAD_R = 30;
     const pots = result.curveData.map((d) => d.potential);
     const minP = Math.min(...pots), maxP = Math.max(...pots);
     const targetPot = maxP - ((mx - PAD_L) / (W - PAD_L - PAD_R)) * (maxP - minP);
-    let nearest = result.curveData[0]; let minDist = Infinity;
-    for (const d of result.curveData) { const dist = Math.abs(d.potential - targetPot); if (dist < minDist) { minDist = dist; nearest = d; } }
+    let nearest = result.curveData[0];
+    let minDist = Infinity;
+    for (const d of result.curveData) {
+      const dist = Math.abs(d.potential - targetPot);
+      if (dist < minDist) { minDist = dist; nearest = d; }
+    }
     const curs = result.curveData.map((d) => d.current);
     const minC = Math.min(...curs, 0), maxC = Math.max(...curs, 0);
     const H = 400, PAD_T = 30, PAD_B = 50;
@@ -219,8 +367,41 @@ function RetinaGraph({ result, loading }: { result: SimulationResponse | null; l
     setHover({ x: px, y: py, pot: nearest.potential, cur: nearest.current });
   };
 
-  if (loading && !result) return <div className="graph-retina h-[440px] flex flex-col items-center justify-center gap-3"><div className="flex items-end gap-1 h-10">{[0.4, 0.7, 1, 0.7, 0.4].map((h, i) => <span key={i} className="w-1.5 rounded-full" style={{ height: `${h * 100}%`, background: C.accent, animation: "waveform 1.1s ease-in-out infinite", animationDelay: `${i * 0.12}s` }} />)}</div><span className="text-[12px] scramble-text" style={{ color: C.textMuted }}>solving diffusion equations...</span></div>;
-  if (!result) return <div className="graph-retina h-[440px] flex items-center justify-center text-[13px]" style={{ color: C.textMuted }}>No simulation yet - press &ldquo;Run Simulation&rdquo;.</div>;
+  // Loading state — solving diffusion equations
+  if (loading && !result) {
+    return (
+      <div className="graph-retina h-[440px] flex flex-col items-center justify-center gap-3" style={{ background: C.surface, borderRadius: 16, boxShadow: "inset 0 2px 8px rgba(0,0,0,0.3)" }}>
+        <div className="flex items-end gap-1 h-10">
+          {[0.4, 0.7, 1, 0.7, 0.4].map((h, i) => (
+            <span
+              key={i}
+              className="w-1.5 rounded-full"
+              style={{
+                height: `${h * 100}%`,
+                background: "var(--accent)",
+                animation: reducedMotion ? "none" : "waveform 1.1s ease-in-out infinite",
+                animationDelay: `${i * 0.12}s`,
+              }}
+            />
+          ))}
+        </div>
+        <span className="text-[12px] scramble-text" style={{ color: C.textMuted }}>solving diffusion equations…</span>
+      </div>
+    );
+  }
+
+  // Empty state — before first simulation
+  if (!result) {
+    return (
+      <div
+        className="graph-retina h-[440px] flex flex-col items-center justify-center gap-3"
+        style={{ background: C.surface, borderRadius: 16, boxShadow: "inset 0 2px 8px rgba(0,0,0,0.3)" }}
+      >
+        <FlaskConical className="h-12 w-12" style={{ color: "var(--accent)", opacity: 0.3 }} strokeWidth={1.5} />
+        <p className="text-[13px]" style={{ color: C.textSec }}>Run a simulation to see your voltammogram here</p>
+      </div>
+    );
+  }
 
   // Graph dimensions
   const W = 760, H = 400, PAD_L = 60, PAD_R = 30, PAD_T = 30, PAD_B = 50;
@@ -228,7 +409,6 @@ function RetinaGraph({ result, loading }: { result: SimulationResponse | null; l
   const curs = result.curveData.map((d) => d.current);
   const minP = Math.min(...pots), maxP = Math.max(...pots);
   const minC = Math.min(...curs, 0), maxC = Math.max(...curs, 0);
-  // REVERSED x-axis: positive potential on LEFT, negative on RIGHT (standard CV convention)
   const x = (p: number) => PAD_L + (1 - (p - minP) / (maxP - minP || 1)) * (W - PAD_L - PAD_R);
   const y = (c: number) => PAD_T + (1 - (c - minC) / (maxC - minC || 1)) * (H - PAD_T - PAD_B);
   const zeroY = y(0);
@@ -237,7 +417,7 @@ function RetinaGraph({ result, loading }: { result: SimulationResponse | null; l
   const xTicks = Array.from({ length: 7 }, (_, i) => maxP - (i * (maxP - minP)) / 6);
   const yRange = maxC - minC;
   const yTicks = Array.from({ length: 5 }, (_, i) => minC + (i * yRange) / 4);
-  const fmtNum = (v: number) => v >= 1000 ? (v / 1000).toFixed(1) + "k" : v.toFixed(0);
+  const fmtNum = (v: number) => (v >= 1000 ? (v / 1000).toFixed(1) + "k" : v.toFixed(0));
 
   // Find peak data for pinning
   const pd = result.peakData;
@@ -248,14 +428,24 @@ function RetinaGraph({ result, loading }: { result: SimulationResponse | null; l
   const epaVal = typeof pd.Epa === "number" ? pd.Epa : null;
 
   return (
-    <div className="graph-retina h-[440px] p-3 relative overflow-hidden" style={{ background: "#121212", borderRadius: 16, boxShadow: "inset 0 2px 8px rgba(0,0,0,0.3)" }}>
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="w-full h-full block" onMouseMove={onMouseMove} onMouseLeave={() => setHover(null)} style={{ cursor: "crosshair" }}>
+    <div className="graph-retina h-[440px] p-3 relative overflow-hidden" style={{ background: C.surface, borderRadius: 16, boxShadow: "inset 0 2px 8px rgba(0,0,0,0.3)" }}>
+      <svg
+        ref={svgRef}
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full h-full block"
+        onMouseMove={onMouseMove}
+        onMouseLeave={() => setHover(null)}
+        style={{ cursor: "crosshair" }}
+      >
         <defs>
+          {/* Unified accent gradient — primary curve */}
           <linearGradient id="curve-stroke" x1="0" y1="0" x2={W} y2="0" gradientUnits="userSpaceOnUse">
-            <stop stopColor={C.accent} /><stop offset="0.5" stopColor={C.accent2} /><stop offset="1" stopColor={C.accent3} />
+            <stop stopColor={C.accentSolid} />
+            <stop offset="1" stopColor={C.accentSoft} />
           </linearGradient>
           <linearGradient id="curve-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop stopColor={C.accent} stopOpacity="0.15" /><stop offset="1" stopColor={C.accent} stopOpacity="0" />
+            <stop stopColor={C.accentSolid} stopOpacity="0.15" />
+            <stop offset="1" stopColor={C.accentSolid} stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -294,40 +484,49 @@ function RetinaGraph({ result, loading }: { result: SimulationResponse | null; l
         {/* Fill under curve */}
         {displayPath && <path d={`${displayPath} L ${x(maxP).toFixed(1)} ${zeroY} L ${x(minP).toFixed(1)} ${zeroY} Z`} fill="url(#curve-fill)" />}
 
-        {/* Curve */}
-        <path ref={pathRef} d={displayPath} fill="none" stroke="url(#curve-stroke)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ filter: "drop-shadow(0 0 4px rgba(6,182,212,0.4))" }} />
+        {/* Primary curve — accent color, animated draw-in */}
+        <path
+          ref={pathRef}
+          d={displayPath}
+          fill="none"
+          stroke="url(#curve-stroke)"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ filter: "drop-shadow(0 0 4px rgba(59, 130, 246, 0.4))" }}
+        />
 
-        {/* Particle tracer */}
-        <circle ref={particleRef} r="4" fill={C.accent} style={{ filter: "drop-shadow(0 0 6px #06B6D4) drop-shadow(0 0 12px #06B6D4)" }} />
+        {/* Particle tracer (hidden when reduced motion) */}
+        {!reducedMotion && (
+          <circle ref={particleRef} r="4" fill={C.accentSolid} style={{ filter: "drop-shadow(0 0 6px #3B82F6) drop-shadow(0 0 12px #3B82F6)" }} />
+        )}
 
-        {/* Pinned peak annotations */}
-        {/* Cathodic peak (I_pc / E_pc) */}
+        {/* Pinned peak annotations — cathodic (accent), anodic (softer accent) */}
         {epcVal != null && ipcVal != null && !isCat && (
           <g>
-            <line x1={x(epcVal)} y1={y(ipcVal)} x2={x(epcVal)} y2={H - PAD_B} stroke={C.accent} strokeWidth="1" strokeDasharray="3 3" opacity="0.5" />
-            <circle cx={x(epcVal)} cy={y(ipcVal)} r="6" fill="none" stroke={C.accent} strokeWidth="2" />
-            <circle cx={x(epcVal)} cy={y(ipcVal)} r="3" fill={C.accent} />
-            <rect x={x(epcVal) + 8} y={y(ipcVal) - 22} width="100" height="32" rx="4" fill="rgba(6,182,212,0.12)" stroke={C.accent} strokeWidth="0.5" />
-            <text x={x(epcVal) + 14} y={y(ipcVal) - 10} fill={C.accent} fontSize="9" fontFamily="ui-monospace, monospace" fontWeight="600">E_pc: {epcVal} mV</text>
-            <text x={x(epcVal) + 14} y={y(ipcVal) + 2} fill={C.accent} fontSize="9" fontFamily="ui-monospace, monospace" fontWeight="600">I_pc: {ipcVal} uA</text>
+            <line x1={x(epcVal)} y1={y(ipcVal)} x2={x(epcVal)} y2={H - PAD_B} stroke={C.accentSolid} strokeWidth="1" strokeDasharray="3 3" opacity="0.5" />
+            <circle cx={x(epcVal)} cy={y(ipcVal)} r="6" fill="none" stroke={C.accentSolid} strokeWidth="2" />
+            <circle cx={x(epcVal)} cy={y(ipcVal)} r="3" fill={C.accentSolid} />
+            <rect x={x(epcVal) + 8} y={y(ipcVal) - 22} width="100" height="32" rx="4" fill="rgba(59, 130, 246, 0.12)" stroke={C.accentSolid} strokeWidth="0.5" />
+            <text x={x(epcVal) + 14} y={y(ipcVal) - 10} fill={C.accentSolid} fontSize="9" fontFamily="ui-monospace, monospace" fontWeight="600">E_pc: {epcVal} mV</text>
+            <text x={x(epcVal) + 14} y={y(ipcVal) + 2} fill={C.accentSolid} fontSize="9" fontFamily="ui-monospace, monospace" fontWeight="600">I_pc: {ipcVal} uA</text>
           </g>
         )}
-        {/* Anodic peak (I_pa / E_pa) */}
         {epaVal != null && ipaVal != null && !isCat && (
           <g>
-            <line x1={x(epaVal)} y1={y(ipaVal)} x2={x(epaVal)} y2={H - PAD_B} stroke={C.accent3} strokeWidth="1" strokeDasharray="3 3" opacity="0.5" />
-            <circle cx={x(epaVal)} cy={y(ipaVal)} r="6" fill="none" stroke={C.accent3} strokeWidth="2" />
-            <circle cx={x(epaVal)} cy={y(ipaVal)} r="3" fill={C.accent3} />
-            <rect x={x(epaVal) + 8} y={y(ipaVal) - 22} width="100" height="32" rx="4" fill="rgba(16,185,129,0.12)" stroke={C.accent3} strokeWidth="0.5" />
-            <text x={x(epaVal) + 14} y={y(ipaVal) - 10} fill={C.accent3} fontSize="9" fontFamily="ui-monospace, monospace" fontWeight="600">E_pa: {epaVal} mV</text>
-            <text x={x(epaVal) + 14} y={y(ipaVal) + 2} fill={C.accent3} fontSize="9" fontFamily="ui-monospace, monospace" fontWeight="600">I_pa: {ipaVal} uA</text>
+            <line x1={x(epaVal)} y1={y(ipaVal)} x2={x(epaVal)} y2={H - PAD_B} stroke={C.accentSoft} strokeWidth="1" strokeDasharray="3 3" opacity="0.5" />
+            <circle cx={x(epaVal)} cy={y(ipaVal)} r="6" fill="none" stroke={C.accentSoft} strokeWidth="2" />
+            <circle cx={x(epaVal)} cy={y(ipaVal)} r="3" fill={C.accentSoft} />
+            <rect x={x(epaVal) + 8} y={y(epaVal) - 22} width="100" height="32" rx="4" fill="rgba(96, 165, 250, 0.12)" stroke={C.accentSoft} strokeWidth="0.5" />
+            <text x={x(epaVal) + 14} y={y(ipaVal) - 10} fill={C.accentSoft} fontSize="9" fontFamily="ui-monospace, monospace" fontWeight="600">E_pa: {epaVal} mV</text>
+            <text x={x(epaVal) + 14} y={y(ipaVal) + 2} fill={C.accentSoft} fontSize="9" fontFamily="ui-monospace, monospace" fontWeight="600">I_pa: {ipaVal} uA</text>
           </g>
         )}
         {/* Catalytic plateau pin */}
         {isCat && ipcVal != null && (
           <g>
             <line x1={x(0)} y1={y(ipcVal)} x2={x(0)} y2={H - PAD_B} stroke={C.warning} strokeWidth="1" strokeDasharray="3 3" opacity="0.5" />
-            <rect x={x(0) + 8} y={y(ipcVal) - 18} width="120" height="16" rx="4" fill="rgba(245,158,11,0.12)" stroke={C.warning} strokeWidth="0.5" />
+            <rect x={x(0) + 8} y={y(ipcVal) - 18} width="120" height="16" rx="4" fill="rgba(245, 158, 11, 0.12)" stroke={C.warning} strokeWidth="0.5" />
             <text x={x(0) + 14} y={y(ipcVal) - 6} fill={C.warning} fontSize="9" fontFamily="ui-monospace, monospace" fontWeight="600">Plateau: {ipcVal} uA</text>
           </g>
         )}
@@ -335,16 +534,27 @@ function RetinaGraph({ result, loading }: { result: SimulationResponse | null; l
         {/* Hover crosshair */}
         {hover && (
           <g>
-            <line x1={hover.x} y1={PAD_T} x2={hover.x} y2={H - PAD_B} stroke="rgba(6,182,212,0.4)" strokeWidth="1" strokeDasharray="3 3" />
-            <line x1={PAD_L} y1={hover.y} x2={W - PAD_R} y2={hover.y} stroke="rgba(6,182,212,0.4)" strokeWidth="1" strokeDasharray="3 3" />
-            <circle cx={hover.x} cy={hover.y} r="5" fill={C.accent} stroke="#fff" strokeWidth="2" />
+            <line x1={hover.x} y1={PAD_T} x2={hover.x} y2={H - PAD_B} stroke="rgba(59, 130, 246, 0.4)" strokeWidth="1" strokeDasharray="3 3" />
+            <line x1={PAD_L} y1={hover.y} x2={W - PAD_R} y2={hover.y} stroke="rgba(59, 130, 246, 0.4)" strokeWidth="1" strokeDasharray="3 3" />
+            <circle cx={hover.x} cy={hover.y} r="5" fill={C.accentSolid} stroke="#fff" strokeWidth="2" />
           </g>
         )}
       </svg>
 
       {/* Floating tooltip */}
       {hover && (
-        <div className="crosshair-tooltip absolute px-3 py-2 pointer-events-none z-10" style={{ left: `${(hover.x / W) * 100}%`, top: `${(hover.y / H) * 100}%`, transform: "translate(-50%, calc(-100% - 12px))", background: "rgba(30,30,30,0.95)", border: "1px solid rgba(6,182,212,0.3)", borderRadius: 8, backdropFilter: "blur(12px)" }}>
+        <div
+          className="crosshair-tooltip absolute px-3 py-2 pointer-events-none z-10"
+          style={{
+            left: `${(hover.x / W) * 100}%`,
+            top: `${(hover.y / H) * 100}%`,
+            transform: "translate(-50%, calc(-100% - 12px))",
+            background: "rgba(20, 20, 22, 0.95)",
+            border: "1px solid rgba(59, 130, 246, 0.3)",
+            borderRadius: 8,
+            backdropFilter: "blur(12px)",
+          }}
+        >
           <div className="text-[10px] scramble-text" style={{ color: C.textMuted }}>E = {hover.pot.toFixed(1)} mV</div>
           <div className="text-[12px] font-semibold scramble-text" style={{ color: C.text }}>I = {hover.cur.toFixed(2)} uA</div>
         </div>
@@ -354,24 +564,41 @@ function RetinaGraph({ result, loading }: { result: SimulationResponse | null; l
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * ACCORDION ITEM - progressive disclosure
+ * ACCORDION ITEM — smooth height expand/collapse (~250ms), chevron rotates
  * ════════════════════════════════════════════════════════════════════════════ */
-function AccordionItem({ title, icon, accent, children, defaultOpen = false }: {
-  title: string; icon: React.ReactNode; accent: string; children: React.ReactNode; defaultOpen?: boolean;
+function AccordionItem({ title, icon, children, defaultOpen = false, reducedMotion }: {
+  title: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+  reducedMotion: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="rounded-xl overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.border}` }}>
-      <button onClick={() => setOpen(!open)} className="w-full flex items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-[#1E1E1E]">
-        <span style={{ color: accent }}>{icon}</span>
+      <button
+        onClick={() => setOpen(!open)}
+        className="w-full flex items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-[#161619]"
+        aria-expanded={open}
+      >
+        <span style={{ color: "var(--accent)" }}>{icon}</span>
         <span className="text-[13px] font-semibold flex-1" style={{ color: C.text }}>{title}</span>
-        <motion.div animate={{ rotate: open ? 0 : -90 }} transition={{ duration: 0.2 }}>
+        <motion.div
+          animate={{ rotate: open ? 0 : -90 }}
+          transition={reducedMotion ? { duration: 0 } : { duration: 0.25, ease: "easeInOut" }}
+        >
           <ChevronDown className="h-4 w-4" style={{ color: C.textMuted }} />
         </motion.div>
       </button>
-      <AnimatePresence>
+      <AnimatePresence initial={false}>
         {open && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className="overflow-hidden">
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={reducedMotion ? { duration: 0 } : { duration: 0.25, ease: EASE }}
+            className="overflow-hidden"
+          >
             <div className="p-4 pt-0">{children}</div>
           </motion.div>
         )}
@@ -381,7 +608,7 @@ function AccordionItem({ title, icon, accent, children, defaultOpen = false }: {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * SCRAMBLE VALUE + PARAM ROW + STAT (dark)
+ * SCRAMBLE VALUE + PARAM ROW + STAT
  * ════════════════════════════════════════════════════════════════════════════ */
 function ScrambleValue({ value, active, suffix, color }: { value: number | null | undefined; active: boolean; suffix?: string; color?: string }) {
   const display = useScramble(value, active);
@@ -389,14 +616,27 @@ function ScrambleValue({ value, active, suffix, color }: { value: number | null 
 }
 
 function ParamRow({ label, value, color, muted }: { label: string; value: React.ReactNode; color?: string; muted?: boolean }) {
-  return <div className="flex items-center justify-between gap-2"><dt className="text-[12px]" style={{ color: muted ? C.textMuted : C.textSec }}>{label}</dt><dd className="scramble-text text-[12.5px] font-semibold text-right" style={{ color: color || (muted ? C.textMuted : C.text) }}>{value}</dd></div>;
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <dt className="text-[12px]" style={{ color: muted ? C.textMuted : C.textSec }}>{label}</dt>
+      <dd className="scramble-text text-[12.5px] font-semibold text-right" style={{ color: color || (muted ? C.textMuted : C.text) }}>{value}</dd>
+    </div>
+  );
 }
 
 function Stat({ label, value, color }: { label: string; value: React.ReactNode; color: string }) {
-  return <div className="px-3 py-2.5"><div className="text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: C.textMuted }}>{label}</div><div className="scramble-text text-[13px] font-semibold tabular-nums mt-0.5" style={{ color }}>{value}</div></div>;
+  return (
+    <div className="px-3 py-2.5">
+      <div className="text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: C.textMuted }}>{label}</div>
+      <div className="scramble-text text-[13px] font-semibold tabular-nums mt-0.5" style={{ color }}>{value}</div>
+    </div>
+  );
 }
 
-function RunButton({ onClick, loading }: { onClick: () => void; loading: boolean }) {
+/* ════════════════════════════════════════════════════════════════════════════
+ * RUN BUTTON — accent fill, "Running…" loading state, disabled while in flight
+ * ════════════════════════════════════════════════════════════════════════════ */
+function RunButton({ onClick, loading, reducedMotion }: { onClick: () => void; loading: boolean; reducedMotion: boolean }) {
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!loading) {
@@ -407,114 +647,225 @@ function RunButton({ onClick, loading }: { onClick: () => void; loading: boolean
   }, [loading]);
   const stage: "idle" | "loading" | "done" = loading ? "loading" : done ? "done" : "idle";
   return (
-    <button onClick={onClick} disabled={loading} className="btn-glow-pulse relative inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-[14px] font-semibold transition-all overflow-hidden"
-      style={{ background: stage === "done" ? C.accent3 : C.accent, color: "#fff", boxShadow: "0 0 16px rgba(6,182,212,0.3), 0 4px 12px rgba(6,182,212,0.2)" }}>
+    <button
+      onClick={onClick}
+      disabled={loading}
+      className="relative inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-[14px] font-semibold transition-all overflow-hidden disabled:cursor-not-allowed"
+      style={{
+        background: stage === "done" ? C.success : "var(--accent)",
+        color: stage === "done" ? "#fff" : "var(--accent-contrast)",
+        boxShadow: stage === "loading"
+          ? "0 4px 12px color-mix(in srgb, var(--accent) 15%, transparent)"
+          : "0 4px 12px color-mix(in srgb, var(--accent) 25%, transparent)",
+        opacity: stage === "loading" ? 0.85 : 1,
+      }}
+    >
       <AnimatePresence mode="wait">
-        {stage === "loading" ? <motion.span key="l" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Simulating...</motion.span>
-        : stage === "done" ? <motion.span key="d" initial={{ scale: 0, rotate: -180 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 400, damping: 15 }} className="inline-flex items-center gap-2"><Check className="h-4 w-4" /> Done</motion.span>
-        : <motion.span key="i" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="inline-flex items-center gap-2"><Play className="h-4 w-4 fill-white" /> Run Simulation</motion.span>}
+        {stage === "loading" ? (
+          <motion.span
+            key="l"
+            initial={reducedMotion ? false : { opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={reducedMotion ? undefined : { opacity: 0, scale: 0.8 }}
+            className="inline-flex items-center gap-2"
+          >
+            <Loader2 className="h-4 w-4 animate-spin" /> Running…
+          </motion.span>
+        ) : stage === "done" ? (
+          <motion.span
+            key="d"
+            initial={reducedMotion ? false : { scale: 0, rotate: -180 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 15 }}
+            className="inline-flex items-center gap-2"
+          >
+            <Check className="h-4 w-4" /> Done
+          </motion.span>
+        ) : (
+          <motion.span
+            key="i"
+            initial={reducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reducedMotion ? undefined : { opacity: 0 }}
+            className="inline-flex items-center gap-2"
+          >
+            <Play className="h-4 w-4 fill-current" /> Run Simulation
+          </motion.span>
+        )}
       </AnimatePresence>
     </button>
   );
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * PEAK ANALYSIS + VALIDATION BLOCKS (dark, preserved logic)
+ * PEAK ANALYSIS + VALIDATION BLOCKS (preserved logic, accent-unified colors)
  * ════════════════════════════════════════════════════════════════════════════ */
 function PeakAnalysisBlock({ result, scrambling }: { result: SimulationResponse; scrambling: boolean }) {
-  const p = result.peakData; const isFowa = p.regime === "catalytic";
+  const p = result.peakData;
+  const isFowa = p.regime === "catalytic";
   if (isFowa) return (
     <div className="space-y-2.5">
-      <div className="rounded-lg px-3 py-2 flex items-start gap-2" style={{ background: `${C.warning}12`, border: `1px solid ${C.warning}25` }}><AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" style={{ color: C.warning }} /><p className="text-[10.5px] leading-relaxed" style={{ color: C.warning }}>No return peak - fully catalytic plateau regime (lambda &gt; 0.5). The forward wave plateaus before the scan reverses, so E_pa/deltaEp are boundary artifacts.</p></div>
+      <div className="rounded-lg px-3 py-2 flex items-start gap-2" style={{ background: `${C.warning}12`, border: `1px solid ${C.warning}25` }}>
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" style={{ color: C.warning }} />
+        <p className="text-[10.5px] leading-relaxed" style={{ color: C.warning }}>
+          No return peak — fully catalytic plateau regime (lambda &gt; 0.5). The forward wave plateaus before the scan reverses, so E_pa/deltaEp are boundary artifacts.
+        </p>
+      </div>
       <ParamRow label="Plateau current (I_pc)" value={<ScrambleValue value={p.ipc} active={scrambling} suffix=" uA" />} color={C.warning} />
-      <ParamRow label="E_pc" value="N/A - plateau" muted /><ParamRow label="E_pa" value="N/A - plateau" muted /><ParamRow label="dE_p" value="N/A" muted /><ParamRow label="I_pa / I_pc" value="N/A" muted />
+      <ParamRow label="E_pc" value="N/A — plateau" muted />
+      <ParamRow label="E_pa" value="N/A — plateau" muted />
+      <ParamRow label="dE_p" value="N/A" muted />
+      <ParamRow label="I_pa / I_pc" value="N/A" muted />
     </div>
   );
   return (
     <div className="space-y-2.5">
-      <ParamRow label="E_pc" value={<ScrambleValue value={p.Epc as number} active={scrambling} suffix=" mV" />} color={C.accent} />
-      <ParamRow label="I_pc" value={<ScrambleValue value={p.ipc} active={scrambling} suffix=" uA" />} color={C.accent} />
-      <ParamRow label="E_pa" value={<ScrambleValue value={p.Epa as number} active={scrambling} suffix=" mV" />} color={C.accent2} />
-      <ParamRow label="I_pa" value={p.ipa != null ? <ScrambleValue value={p.ipa} active={scrambling} suffix=" uA" /> : "-"} color={C.accent2} />
+      <ParamRow label="E_pc" value={<ScrambleValue value={p.Epc as number} active={scrambling} suffix=" mV" />} color="var(--accent)" />
+      <ParamRow label="I_pc" value={<ScrambleValue value={p.ipc} active={scrambling} suffix=" uA" />} color="var(--accent)" />
+      <ParamRow label="E_pa" value={<ScrambleValue value={p.Epa as number} active={scrambling} suffix=" mV" />} color={C.accentSoft} />
+      <ParamRow label="I_pa" value={p.ipa != null ? <ScrambleValue value={p.ipa} active={scrambling} suffix=" uA" /> : "-"} color={C.accentSoft} />
       <ParamRow label="dE_p" value={<ScrambleValue value={p.deltaEp as number} active={scrambling} suffix=" mV" />} />
       <ParamRow label="I_pa / I_pc" value={String(p.ipRatio)} />
-      <div className="mt-1 pt-2 border-t" style={{ borderColor: C.border }}><p className="text-[10px] leading-relaxed flex items-start gap-1" style={{ color: C.textMuted }}><HelpCircle className="h-3 w-3 mt-0.5 shrink-0" />I_pa and I_pc are measured from the zero-current axis. Baseline-corrected values (per Nicholson, 1966) may differ.</p></div>
+      <div className="mt-1 pt-2 border-t" style={{ borderColor: C.border }}>
+        <p className="text-[10px] leading-relaxed flex items-start gap-1" style={{ color: C.textMuted }}>
+          <HelpCircle className="h-3 w-3 mt-0.5 shrink-0" />
+          I_pa and I_pc are measured from the zero-current axis. Baseline-corrected values (per Nicholson, 1966) may differ.
+        </p>
+      </div>
     </div>
   );
 }
 
 function ValidationBlock({ validation, scrambling }: { validation: Validation; scrambling: boolean }) {
   if (validation.mode === "fowa") {
-    const dev = validation.deviation; const isGood = dev != null && dev < 30;
-    const devColor = dev == null ? C.textMuted : dev < 10 ? C.accent3 : dev < 30 ? C.warning : C.danger;
+    const dev = validation.deviation;
+    const isGood = dev != null && dev < 30;
+    const devColor = dev == null ? C.textMuted : dev < 10 ? C.success : dev < 30 ? C.warning : C.danger;
     return (
       <div className="space-y-3">
-        <div className="rounded-lg px-3 py-2" style={{ background: `${C.purple}12`, border: `1px solid ${C.purple}25` }}><p className="text-[10.5px] leading-relaxed" style={{ color: C.purple }}>Forward wave doesn&apos;t return to baseline &ndash; switched to <strong>FOWA</strong> (Foot of the Wave Analysis). Lambda is extracted from the sigmoid fit and compared to the input.</p></div>
+        <div className="rounded-lg px-3 py-2" style={{ background: `${C.purple}12`, border: `1px solid ${C.purple}25` }}>
+          <p className="text-[10.5px] leading-relaxed" style={{ color: C.purple }}>
+            Forward wave doesn&apos;t return to baseline — switched to <strong>FOWA</strong> (Foot of the Wave Analysis). Lambda is extracted from the sigmoid fit and compared to the input.
+          </p>
+        </div>
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-lg p-3" style={{ border: `1px solid ${C.border}`, background: C.surfaceAlt }}><div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: C.textMuted }}>Lambda Input</div><div className="mt-1 scramble-text text-[17px] font-semibold tabular-nums" style={{ color: C.text }}><ScrambleValue value={validation.lambda_input} active={scrambling} /></div></div>
-          <div className={cn("rounded-lg border p-3", isGood ? "glow-mint" : "glow-amber")} style={{ borderColor: isGood ? `${C.accent3}30` : `${C.warning}30`, background: isGood ? `${C.accent3}08` : `${C.warning}08` }}><div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: isGood ? C.accent3 : C.warning }}>Lambda Extracted (FOWA)</div><div className="mt-1 scramble-text text-[17px] font-semibold tabular-nums" style={{ color: isGood ? C.accent3 : C.warning }}><ScrambleValue value={validation.lambda_fowa} active={scrambling} /></div></div>
+          <div className="rounded-lg p-3" style={{ border: `1px solid ${C.border}`, background: C.surfaceAlt }}>
+            <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: C.textMuted }}>Lambda Input</div>
+            <div className="mt-1 scramble-text text-[17px] font-semibold tabular-nums" style={{ color: C.text }}>
+              <ScrambleValue value={validation.lambda_input} active={scrambling} />
+            </div>
+          </div>
+          <div
+            className={cn("rounded-lg border p-3", isGood ? "glow-mint" : "glow-amber")}
+            style={{ borderColor: isGood ? `${C.success}30` : `${C.warning}30`, background: isGood ? `${C.success}08` : `${C.warning}08` }}
+          >
+            <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: isGood ? C.success : C.warning }}>Lambda Extracted (FOWA)</div>
+            <div className="mt-1 scramble-text text-[17px] font-semibold tabular-nums" style={{ color: isGood ? C.success : C.warning }}>
+              <ScrambleValue value={validation.lambda_fowa} active={scrambling} />
+            </div>
+          </div>
         </div>
         <ParamRow label="psi_cat (plateau)" value={<ScrambleValue value={validation.psi_cat} active={scrambling} />} />
-        <div className="flex items-center justify-between gap-2"><dt className="text-[12px]" style={{ color: C.textSec }}>Deviation</dt><dd className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: devColor, boxShadow: `0 0 8px ${devColor}` }} /><ScrambleValue value={dev} active={scrambling} suffix="%" color={devColor} /></dd></div>
+        <div className="flex items-center justify-between gap-2">
+          <dt className="text-[12px]" style={{ color: C.textSec }}>Deviation</dt>
+          <dd className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: devColor, boxShadow: `0 0 8px ${devColor}` }} />
+            <ScrambleValue value={dev} active={scrambling} suffix="%" color={devColor} />
+          </dd>
+        </div>
       </div>
     );
   }
-  const dev = validation.deviation; const devColor = dev < 10 ? C.accent3 : dev < 30 ? C.warning : C.danger;
+  const dev = validation.deviation;
+  const devColor = dev < 10 ? C.success : dev < 30 ? C.warning : C.danger;
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-lg p-3" style={{ border: `1px solid ${C.border}`, background: C.surfaceAlt }}><div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: C.textMuted }}>Predicted I_pa</div><div className="mt-1 scramble-text text-[15px] font-semibold tabular-nums" style={{ color: C.text }}><ScrambleValue value={validation.predicted_ipa} active={scrambling} suffix=" uA" /></div></div>
-        <div className={cn("rounded-lg border p-3", dev < 10 ? "glow-mint" : dev < 30 ? "glow-amber" : "")} style={{ borderColor: `${devColor}30`, background: `${devColor}08` }}><div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: devColor }}>Measured I_pa</div><div className="mt-1 scramble-text text-[15px] font-semibold tabular-nums" style={{ color: devColor }}><ScrambleValue value={validation.measured_ipa} active={scrambling} suffix=" uA" /></div></div>
+        <div className="rounded-lg p-3" style={{ border: `1px solid ${C.border}`, background: C.surfaceAlt }}>
+          <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: C.textMuted }}>Predicted I_pa</div>
+          <div className="mt-1 scramble-text text-[15px] font-semibold tabular-nums" style={{ color: C.text }}>
+            <ScrambleValue value={validation.predicted_ipa} active={scrambling} suffix=" uA" />
+          </div>
+        </div>
+        <div className={cn("rounded-lg border p-3", dev < 10 ? "glow-mint" : dev < 30 ? "glow-amber" : "")} style={{ borderColor: `${devColor}30`, background: `${devColor}08` }}>
+          <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: devColor }}>Measured I_pa</div>
+          <div className="mt-1 scramble-text text-[15px] font-semibold tabular-nums" style={{ color: devColor }}>
+            <ScrambleValue value={validation.measured_ipa} active={scrambling} suffix=" uA" />
+          </div>
+        </div>
       </div>
-      <div className="flex items-center justify-between gap-2"><dt className="text-[12px]" style={{ color: C.textSec }}>Deviation</dt><dd className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: devColor, boxShadow: `0 0 8px ${devColor}` }} /><ScrambleValue value={dev} active={scrambling} suffix="%" color={devColor} /></dd></div>
-      <p className="text-[10px] leading-relaxed pt-1" style={{ color: C.textMuted }}>Randles-Sevcik predicted vs measured peak current. Green &lt;10%, amber 10-30%, red &gt;30%.</p>
+      <div className="flex items-center justify-between gap-2">
+        <dt className="text-[12px]" style={{ color: C.textSec }}>Deviation</dt>
+        <dd className="flex items-center gap-2">
+          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: devColor, boxShadow: `0 0 8px ${devColor}` }} />
+          <ScrambleValue value={dev} active={scrambling} suffix="%" color={devColor} />
+        </dd>
+      </div>
+      <p className="text-[10px] leading-relaxed pt-1" style={{ color: C.textMuted }}>
+        Randles-Sevcik predicted vs measured peak current. Green &lt;10%, amber 10-30%, red &gt;30%.
+      </p>
     </div>
   );
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * MAIN SIMULATION STUDIO - dark, progressive disclosure
+ * MAIN SIMULATION STUDIO — role-aware progressive disclosure
  * ════════════════════════════════════════════════════════════════════════════ */
 export function SimulationStudio() {
+  const role = useElectrosimStore((s) => s.role) || "researcher";
   const { simRequest, setSimRequest, simResult, setSimResult, simLoading, setSimLoading, simError, setSimError } = useElectrosimStore();
   const [scrambling, setScrambling] = useState(false);
+  const [showTechnical, setShowTechnical] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
+
+  // Student/Professor see plain-language solver names; Researcher sees technical.
+  const simplified = role !== "researcher";
 
   const run = useCallback(async () => {
-    setSimLoading(true); setSimError(null); setScrambling(true);
-    try { const res = await runSimulation(simRequest); setSimResult(res); }
-    catch (e) { setSimError(e instanceof Error ? e.message : String(e)); }
-    finally { setSimLoading(false); setTimeout(() => setScrambling(false), 600); }
+    setSimLoading(true);
+    setSimError(null);
+    setScrambling(true);
+    try {
+      const res = await runSimulation(simRequest);
+      setSimResult(res);
+    } catch (e) {
+      setSimError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSimLoading(false);
+      setTimeout(() => setScrambling(false), 600);
+    }
   }, [simRequest, setSimResult, setSimLoading, setSimError]);
 
-  useEffect(() => { if (!simResult && !simLoading) run(); }, []);
-
+  // Auto-run once on mount so the first view isn't empty
   useEffect(() => {
-    const prev = document.documentElement.style.backgroundColor;
-    const prevBody = document.body.style.backgroundColor;
-    document.documentElement.style.backgroundColor = C.bg;
-    document.body.style.backgroundColor = C.bg;
-    return () => { document.documentElement.style.backgroundColor = prev; document.body.style.backgroundColor = prevBody; };
+    if (!simResult && !simLoading) run();
   }, []);
 
   const validation = simResult?.validation;
   const isFowa = validation?.mode === "fowa";
-  const perfColor = simResult ? (simResult.performance.computeTime < 10 ? C.accent3 : simResult.performance.computeTime < 50 ? C.warning : C.danger) : C.textMuted;
+  const perfColor = simResult
+    ? (simResult.performance.computeTime < 10 ? C.success : simResult.performance.computeTime < 50 ? C.warning : C.danger)
+    : C.textMuted;
 
   const exportPNG = () => {
     const svg = document.querySelector(".graph-retina svg") as SVGElement;
     if (!svg) return;
-    // Clone the SVG and add a white background rect for readable export
     const clone = svg.cloneNode(true) as SVGElement;
     const bgRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    bgRect.setAttribute("x", "0"); bgRect.setAttribute("y", "0");
-    bgRect.setAttribute("width", "760"); bgRect.setAttribute("height", "400");
-    bgRect.setAttribute("fill", "#121212");
+    bgRect.setAttribute("x", "0");
+    bgRect.setAttribute("y", "0");
+    bgRect.setAttribute("width", "760");
+    bgRect.setAttribute("height", "400");
+    bgRect.setAttribute("fill", "#111113");
     clone.insertBefore(bgRect, clone.firstChild);
     const svgData = new XMLSerializer().serializeToString(clone);
     const canvas = document.createElement("canvas");
-    canvas.width = 1520; canvas.height = 800;
-    const ctx = canvas.getContext("2d"); if (!ctx) return;
-    ctx.fillStyle = "#121212"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    canvas.width = 1520;
+    canvas.height = 800;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.fillStyle = "#111113";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     const img = new Image();
     img.onload = () => {
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -527,20 +878,38 @@ export function SimulationStudio() {
   };
 
   return (
-    <div className="min-h-screen p-4 sm:p-6 lg:p-8" style={{ background: C.bg }}>
+    <div className="min-h-screen p-4 sm:p-6 lg:p-8" style={{ background: C.bg, color: C.text }}>
       <div className="max-w-[1600px] mx-auto">
         {/* Header */}
         <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider mb-3" style={{ border: `1px solid ${C.border}`, background: C.surface, color: C.accent }}>
+            <div
+              className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider mb-3"
+              style={{ border: `1px solid ${C.border}`, background: C.surface, color: "var(--accent)" }}
+            >
               <Activity className="h-3.5 w-3.5" /> Lab Console
             </div>
-            <h1 className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight" style={{ color: C.text, fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>Simulation Studio</h1>
-            <p className="mt-1 text-[14px]" style={{ color: C.textSec }}>Run EC' cyclic voltammetry simulations. The validator auto-switches between Randles-Sevcik (reversible) and FOWA self-consistency (catalytic).</p>
+            <h1
+              className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight"
+              style={{ color: C.text, fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}
+            >
+              Simulation Studio
+            </h1>
+            <p className="mt-1 text-[14px]" style={{ color: C.textSec }}>
+              Run EC&apos; cyclic voltammetry simulations. The validator auto-switches between Randles-Sevcik (reversible) and FOWA self-consistency (catalytic).
+            </p>
           </div>
           <div className="flex items-center gap-2">
-            <RunButton onClick={run} loading={simLoading} />
-            {simResult && <button onClick={exportPNG} className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition-all" style={{ border: `1px solid ${C.border}`, background: C.surface, color: C.textSec }}><Download className="h-4 w-4" /> Export PNG</button>}
+            <RunButton onClick={run} loading={simLoading} reducedMotion={reducedMotion} />
+            {simResult && (
+              <button
+                onClick={exportPNG}
+                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition-all hover:border-[var(--accent)]"
+                style={{ border: `1px solid ${C.border}`, background: C.surface, color: C.textSec }}
+              >
+                <Download className="h-4 w-4" /> Export PNG
+              </button>
+            )}
           </div>
         </div>
 
@@ -548,67 +917,132 @@ export function SimulationStudio() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* LEFT: scan params + solver */}
           <div className="lg:col-span-3 space-y-5">
-            {/* Scan Parameters - always visible (primary) */}
+            {/* Scan Parameters — always visible */}
             <div className="rounded-2xl overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.border}` }}>
-              <div className="flex items-center gap-2 px-4 sm:px-5 py-3" style={{ borderBottom: `1px solid ${C.border}` }}><span style={{ color: C.accent }}><Gauge className="h-4 w-4" /></span><h3 className="text-[13.5px] font-semibold" style={{ color: C.text }}>Scan Parameters</h3></div>
+              <div className="flex items-center gap-2 px-4 sm:px-5 py-3" style={{ borderBottom: `1px solid ${C.border}` }}>
+                <span style={{ color: "var(--accent)" }}><Gauge className="h-4 w-4" /></span>
+                <h3 className="text-[13.5px] font-semibold" style={{ color: C.text }}>Scan Parameters</h3>
+              </div>
               <div className="p-4 sm:p-5">
-                <LiquidSlider label="Scan Rate" unit="mV/s" value={simRequest.scanRate} min={10} max={1000} step={10} onChange={(v) => setSimRequest({ scanRate: v })} hint="Potential sweep speed" color={C.accent} />
-                <LiquidSlider label="k_cat" unit="s-1" value={simRequest.kcat} min={0} max={500} step={1} onChange={(v) => setSimRequest({ kcat: v })} hint="Catalytic rate constant" color={C.accent2} />
-                <LiquidSlider label="Transfer Coefficient (a)" unit="" value={simRequest.alpha} min={0.1} max={0.9} step={0.05} onChange={() => {}} disabled disabledNote="Assumes reversible (Nernstian) electron transfer. Quasi-reversible kinetics coming in v0.2." color={C.textMuted} />
+                <LiquidSlider label="Scan Rate" unit="mV/s" value={simRequest.scanRate} min={10} max={1000} step={10} onChange={(v) => setSimRequest({ scanRate: v })} hint="Potential sweep speed" color="var(--accent)" />
+                <LiquidSlider label="k_cat" unit="s⁻¹" value={simRequest.kcat} min={0} max={500} step={1} onChange={(v) => setSimRequest({ kcat: v })} hint="Catalytic rate constant" color="var(--accent)" />
+                {/* Transfer Coefficient — locked (KEEP AS-IS per spec) */}
+                <LiquidSlider
+                  label="Transfer Coefficient (α)"
+                  unit=""
+                  value={simRequest.alpha}
+                  min={0.1}
+                  max={0.9}
+                  step={0.05}
+                  onChange={() => {}}
+                  disabled
+                  disabledNote="Assumes reversible (Nernstian) electron transfer. Quasi-reversible kinetics coming in v0.2."
+                  color={C.textMuted}
+                />
               </div>
             </div>
-            {/* Solver - always visible (primary) */}
+
+            {/* Solver — role-aware labels + "Show technical details" toggle */}
             <div className="rounded-2xl overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.border}` }}>
-              <div className="flex items-center gap-2 px-4 sm:px-5 py-3" style={{ borderBottom: `1px solid ${C.border}` }}><span style={{ color: C.purple }}><Cpu className="h-4 w-4" /></span><h3 className="text-[13.5px] font-semibold" style={{ color: C.text }}>Solver</h3></div>
+              <div className="flex items-center gap-2 px-4 sm:px-5 py-3" style={{ borderBottom: `1px solid ${C.border}` }}>
+                <span style={{ color: "var(--accent)" }}><Cpu className="h-4 w-4" /></span>
+                <h3 className="text-[13.5px] font-semibold flex-1" style={{ color: C.text }}>Solver</h3>
+              </div>
               <div className="p-4 space-y-2">
-                {SOLVERS.map((s) => <SolverCard key={s.id} solver={s} selected={simRequest.solver === s.id} onSelect={() => setSimRequest({ solver: s.id })} />)}
+                {SOLVER_ORDER.map((id) => {
+                  const plain = SOLVER_PLAIN[id];
+                  const tech = SOLVER_TECHNICAL[id];
+                  return (
+                    <SolverCard
+                      key={id}
+                      id={id}
+                      label={simplified ? plain.label : tech.label}
+                      desc={simplified ? plain.desc : tech.desc}
+                      technicalLabel={simplified ? tech.label : undefined}
+                      technicalDesc={simplified ? tech.desc : undefined}
+                      showTechnical={simplified && showTechnical}
+                      selected={simRequest.solver === id}
+                      onSelect={() => setSimRequest({ solver: id })}
+                      reducedMotion={reducedMotion}
+                    />
+                  );
+                })}
+                {simplified && (
+                  <button
+                    onClick={() => setShowTechnical((v) => !v)}
+                    className="mt-1 w-full text-center text-[11px] font-medium transition-colors hover:opacity-80"
+                    style={{ color: "var(--accent)" }}
+                  >
+                    {showTechnical ? "Hide technical details" : "Show technical details"}
+                  </button>
+                )}
               </div>
             </div>
           </div>
 
-          {/* CENTER: CV graph (primary - always visible) */}
+          {/* CENTER: CV graph */}
           <div className="lg:col-span-6">
             <div className="rounded-2xl overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.border}` }}>
-              <div className="flex items-center gap-2 px-4 sm:px-5 py-3" style={{ borderBottom: `1px solid ${C.border}` }}><span style={{ color: C.accent }}><Activity className="h-4 w-4" /></span><h3 className="text-[13.5px] font-semibold" style={{ color: C.text }}>Cyclic Voltammogram</h3></div>
-              <RetinaGraph result={simResult} loading={simLoading} />
+              <div className="flex items-center gap-2 px-4 sm:px-5 py-3" style={{ borderBottom: `1px solid ${C.border}` }}>
+                <span style={{ color: "var(--accent)" }}><Activity className="h-4 w-4" /></span>
+                <h3 className="text-[13.5px] font-semibold" style={{ color: C.text }}>Cyclic Voltammogram</h3>
+              </div>
+              <RetinaGraph result={simResult} loading={simLoading} reducedMotion={reducedMotion} />
               {simResult && (
                 <div className="grid grid-cols-3 divide-x" style={{ borderTop: `1px solid ${C.border}`, borderColor: C.border }}>
-                  <Stat label="lambda (dimensionless)" value={<ScrambleValue value={simResult.lambda} active={scrambling} />} color={C.accent} />
-                  <Stat label="psi peak" value={<ScrambleValue value={simResult.psiPeak} active={scrambling} />} color={C.accent2} />
-                  <Stat label="Regime" value={simResult.regime === "catalytic" ? "Catalytic" : "Reversible"} color={simResult.regime === "catalytic" ? C.warning : C.accent3} />
+                  <Stat label="lambda (dimensionless)" value={<ScrambleValue value={simResult.lambda} active={scrambling} />} color="var(--accent)" />
+                  <Stat label="psi peak" value={<ScrambleValue value={simResult.psiPeak} active={scrambling} />} color={C.accentSoft} />
+                  <Stat label="Regime" value={simResult.regime === "catalytic" ? "Catalytic" : "Reversible"} color={simResult.regime === "catalytic" ? C.warning : C.success} />
                 </div>
               )}
             </div>
-            {simError && <div className="mt-4 rounded-xl p-4 flex items-start gap-3" style={{ border: `1px solid ${C.danger}30`, background: `${C.danger}08` }}><AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" style={{ color: C.danger }} /><div><div className="text-[13px] font-semibold" style={{ color: C.danger }}>Simulation failed</div><div className="text-[12px] mt-0.5 scramble-text" style={{ color: C.textSec }}>{simError}</div></div></div>}
+            {simError && (
+              <div className="mt-4 rounded-xl p-4 flex items-start gap-3" style={{ border: `1px solid ${C.danger}30`, background: `${C.danger}08` }}>
+                <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" style={{ color: C.danger }} />
+                <div>
+                  <div className="text-[13px] font-semibold" style={{ color: C.danger }}>Simulation failed</div>
+                  <div className="text-[12px] mt-0.5 scramble-text" style={{ color: C.textSec }}>{simError}</div>
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* RIGHT: Analytics - PROGRESSIVE DISCLOSURE (accordion, collapsed by default) */}
+          {/* RIGHT: Analytics — progressive disclosure accordion */}
           <div className="lg:col-span-3 space-y-3">
             <div className="text-[11px] font-semibold uppercase tracking-wider mb-1 flex items-center gap-1.5" style={{ color: C.textMuted }}>
               <ChevronRight className="h-3 w-3" /> Analytics (tap to expand)
             </div>
             {simResult ? (
               <>
-                <AccordionItem title="Peak Analysis" icon={<TrendingUp className="h-4 w-4" />} accent={C.accent}>
+                <AccordionItem title="Peak Analysis" icon={<TrendingUp className="h-4 w-4" />} reducedMotion={reducedMotion}>
                   <PeakAnalysisBlock result={simResult} scrambling={scrambling} />
                 </AccordionItem>
-                <AccordionItem title={isFowa ? "Validation (FOWA)" : "Validation (Randles-Sevcik)"} icon={<FlaskConical className="h-4 w-4" />} accent={isFowa ? C.purple : C.accent3}>
+                <AccordionItem
+                  title={isFowa ? "Validation (FOWA)" : "Validation (Randles-Sevcik)"}
+                  icon={<FlaskConical className="h-4 w-4" />}
+                  reducedMotion={reducedMotion}
+                >
                   <ValidationBlock validation={validation!} scrambling={scrambling} />
                 </AccordionItem>
-                <AccordionItem title="Kinetic Parameters" icon={<Zap className="h-4 w-4" />} accent={C.warning}>
+                <AccordionItem title="Kinetic Parameters" icon={<Zap className="h-4 w-4" />} reducedMotion={reducedMotion}>
                   <dl className="space-y-2">
-                    <ParamRow label="k_cat" value={<ScrambleValue value={simResult.kineticParams.kcat} active={scrambling} suffix=" s-1" />} />
-                    <ParamRow label="a" value={simResult.kineticParams.alpha.toFixed(2)} muted />
+                    <ParamRow label="k_cat" value={<ScrambleValue value={simResult.kineticParams.kcat} active={scrambling} suffix=" s⁻¹" />} />
+                    <ParamRow label="α" value={simResult.kineticParams.alpha.toFixed(2)} muted />
                     <ParamRow label="k0 (not yet active)" value={String(simResult.kineticParams.k0)} muted />
-                    <ParamRow label="D" value={`${simResult.kineticParams.D.toExponential(2)} cm2/s`} />
+                    <ParamRow label="D" value={`${simResult.kineticParams.D.toExponential(2)} cm²/s`} />
                   </dl>
                 </AccordionItem>
-                <AccordionItem title="Solver Performance" icon={<Clock className="h-4 w-4" />} accent={C.accent}>
+                <AccordionItem title="Solver Performance" icon={<Clock className="h-4 w-4" />} reducedMotion={reducedMotion}>
                   <dl className="space-y-2">
                     <ParamRow label="Solver" value={String(simResult.performance.solver)} />
                     <ParamRow label="Convergence" value={<ScrambleValue value={simResult.performance.convergence} active={scrambling} suffix="%" />} />
                     <ParamRow label="Iterations" value={<ScrambleValue value={simResult.performance.iterations} active={scrambling} />} />
-                    <div className="flex items-center justify-between gap-2 slide-in-right"><dt className="text-[12px]" style={{ color: C.textSec }}>Compute time</dt><dd className="scramble-text text-[12.5px] font-semibold tabular-nums" style={{ color: perfColor }}><ScrambleValue value={simResult.performance.computeTime} active={scrambling} suffix=" ms" color={perfColor} /></dd></div>
+                    <div className="flex items-center justify-between gap-2 slide-in-right">
+                      <dt className="text-[12px]" style={{ color: C.textSec }}>Compute time</dt>
+                      <dd className="scramble-text text-[12.5px] font-semibold tabular-nums" style={{ color: perfColor }}>
+                        <ScrambleValue value={simResult.performance.computeTime} active={scrambling} suffix=" ms" color={perfColor} />
+                      </dd>
+                    </div>
                   </dl>
                 </AccordionItem>
               </>

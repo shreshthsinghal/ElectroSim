@@ -1707,3 +1707,112 @@ Stage Summary:
   - Responsive (mobile/tablet/desktop)
   - WCAG AA contrast in both themes
   - prefers-reduced-motion respected throughout
+
+---
+Task ID: studio-redesign
+Agent: studio-redesign-agent
+Task: Redesign AppShell and SimulationStudio — unify accent color (#3B82F6), custom inline logo, remove GitHub link, rename "AI Analysis" → "Mechanism Analysis", role-aware progressive disclosure, empty/loading states, motion throughout.
+
+Work Log:
+- Rewrote `src/components/electrosim/app-shell.tsx` (~480 lines) and `src/components/electrosim/simulation-studio.tsx` (~1060 lines).
+- Files modified: ONLY those two (per spec). No changes to globals.css, store, or other components.
+
+Fix 1 — Unified accent color:
+- Defined a `DARK_THEME` JS object with CSS custom properties: `--bg #0A0A0B`, `--bg-subtle #111113`, `--text-primary #F5F5F5`, `--text-secondary #9CA3AF`, `--border #27272A`, `--accent #3B82F6`, `--accent-contrast #0A0A0B`.
+- Applied via `style={DARK_THEME}` on the AppShell root `<div>`. All children resolve `var(--accent)` for active nav, role badge, primary button fill, solver card border, chart primary line.
+- Removed the `color` field from the `NavItem` interface and from every entry in `SHARED_NAV` + `ROLE_NAV`. Every active nav item now uses `var(--accent)` with an 8% accent bg tint.
+- Removed per-role colors from `ROLE_LABELS` — all three roles use the same accent for their badge icon.
+- Replaced cyan (#06B6D4) accent everywhere in the studio with `var(--accent)` / `#3B82F6` (solid for SVG contexts that can't resolve CSS vars).
+- Kept semantic colors (`#10B981` success, `#F59E0B` warning, `#EF4444` danger) for deviation coding, catalytic regime, and status dots — these are scientifically meaningful, not decorative.
+
+Fix 2 — Custom inline logo:
+- Removed `import { Logo } from "./logo"`.
+- Added an inline `LogoMark({ size, color })` function using the exact SVG from the landing page (E-shaped waveform: vertical stem + three horizontal bars + curved waveform tail at 70% opacity).
+- Used `LogoMark` in: desktop sidebar header, mobile sidebar header, mobile top header. All with `color="var(--accent)"`.
+- Wordmark "Electro**Sim**" rendered inline next to the mark with the "Sim" portion in accent color.
+
+Fix 3 — Removed "Star on GitHub":
+- Deleted the entire GitHub `<a>` block (icon, star icon, "Star on GitHub" text) from the sidebar footer.
+- No GitHub links anywhere in the app shell.
+
+Fix 4 — Renamed nav item:
+- `SHARED_NAV` entry: label changed from "AI Analysis" → "Mechanism Analysis". Subtitle "Mechanism ID & extraction" kept. `color` field removed.
+
+Fix 5 — Role-aware progressive disclosure (solver panel):
+- Studio reads `role` from the store (defaults to "researcher" if null).
+- `simplified = role !== "researcher"` flag drives the disclosure level.
+- Two solver metadata maps: `SOLVER_TECHNICAL` (FIRM (BDF), Crank-Nicolson, EFD (RK4), FIRM (Adam) with original technical subtitles) and `SOLVER_PLAIN` (Fast (recommended), Classic method, Simple method, Fast (alternate) with plain-language descriptions matching the spec exactly).
+- For Student/Professor: cards show plain labels by default. A "Show technical details" toggle link below the cards reveals the real technical name + desc inline (under the plain label, in accent color).
+- For Researcher: cards show technical labels as-is; toggle hidden.
+- SolverCard component accepts `label`, `desc`, `technicalLabel`, `technicalDesc`, `showTechnical` props to render the right content.
+
+Fix 6 — Empty state for chart:
+- Before the first simulation (when `!result && !loading`), the chart panel shows a centered empty state: a `FlaskConical` icon at 50% opacity in accent color, plus the text "Run a simulation to see your voltammogram here".
+- The empty state is replaced by the loading state (waveform bars + "solving diffusion equations…") when `simLoading`, then by the actual chart when `simResult` arrives.
+
+Fix 7 — System status visibility:
+- Researcher: keeps the "Python API: Online/Offline" and "Database: Connected/Disconnected" indicators with accurate green/red dots (only red when actually offline — the polling determines truth, so no false "Offline" when backend is working).
+- Student/Professor: raw status indicators hidden entirely. Only shows a friendly amber message ("Some advanced features are temporarily unavailable") when `!apiOnline || !dbOnline` is actually true.
+- Mobile header: shows "LIVE" (green pulse) only when fully online; shows nothing (empty spacer) when degraded — never shows "OFFLINE" text.
+
+Fix 8 — Motion (added throughout, all respect `prefers-reduced-motion`):
+- Added `usePrefersReducedMotion()` hook (lazy initial state via `useState(() => …)`, `matchMedia` listener for changes). Avoids synchronous setState-in-effect (lint-clean).
+- Solver card selection: border-color + background transition at 150ms (cubic-bezier easing). Replaced the old glow (`box-shadow: 0 0 0 1px accent, 0 8px 24px accent22`) with a clean 2px accent border + 7% accent bg tint (`color-mix(in srgb, var(--accent) 7%, var(--bg-subtle))`). Magnetic-offset + ripple still active but skipped under reduced motion.
+- Run button: explicit loading state — `Loader2` spinner + "Running…" text + `disabled` + 85% opacity while `simLoading`. Uses accent fill (`var(--accent)`) with `var(--accent-contrast)` text per the design system. Success state briefly shows "Done" with a Check icon (green).
+- Chart curve draw-in: `stroke-dasharray` + `stroke-dashoffset` animate from full path length → 0 over 1s (cubic-bezier 0.25,1,0.5,1). Skipped (instant) under reduced motion. Particle tracer also hidden under reduced motion.
+- Analytics accordion: height expand/collapse at 250ms (was 300ms) with `ease: EASE`. Chevron rotates from -90° (closed) to 0° (open) at 250ms. Both skip to instant under reduced motion.
+- Nav hover: `transition-all duration-150` on every nav button (was `transition-colors` only) for smooth background fade-in.
+- Page transitions and view swaps preserved (Framer Motion AnimatePresence, 250ms).
+- Number scramble (`useScramble`) also short-circuits under reduced motion.
+
+Things kept AS-IS per spec:
+- Disabled Transfer Coefficient slider with `Lock` icon + explanation: "Assumes reversible (Nernstian) electron transfer. Quasi-reversible kinetics coming in v0.2."
+- Analytics accordion structure (Peak Analysis, Validation, Kinetic Parameters, Solver Performance).
+- Sidebar information architecture: Core section (shared) + role-specific section (Learning / Teaching / Research Tools).
+- Descriptive subtitles under every nav item (e.g. "Run CV simulations", "Mechanism ID & extraction").
+- Allotment of left/center/right columns (3/6/3) preserved.
+- Auto-run on mount so first view isn't empty.
+- PNG export button (with updated background color #111113 to match new bg-subtle).
+- Peak annotation colors: cathodic = accent solid (#3B82F6), anodic = accent soft (#60A5FA), catalytic plateau = warning amber. Scientifically meaningful distinction preserved within the accent family.
+
+Lint + runtime:
+- `bun run lint`: 0 errors, 0 warnings (after fixing two issues: synchronous setState in the reduced-motion hook → switched to lazy initial state; removed an unused `eslint-disable-next-line` directive).
+- Dev server log: only HTTP 200 responses, no compile or runtime errors. Page loads cleanly.
+
+Stage Summary:
+- AppShell + SimulationStudio now share a single accent system (#3B82F6) applied via CSS custom properties on the root wrapper.
+- Custom inline LogoMark replaces the imported Logo component in all three header locations.
+- GitHub link block fully removed; nav item renamed to "Mechanism Analysis".
+- Role-aware progressive disclosure: Student/Professor see plain solver names with an optional technical-details toggle and a friendly degraded-status message; Researcher sees the full technical UI with raw API/DB indicators.
+- Chart has a proper empty state (icon + prompt) before first run, a loading state during solve, and an animated curve draw-in when results arrive.
+- Run button shows "Running…" + spinner + disabled while in flight.
+- Accordion animates at 250ms with chevron rotation.
+- Every animation respects `prefers-reduced-motion` via the shared hook.
+- Zero lint errors, zero runtime errors, dev server responding 200.
+
+---
+Task ID: studio-verify
+Agent: main
+Task: Verify Simulation Studio redesign fixes.
+
+Work Log:
+- VLM-verified all 8 fixes on the Student role Simulation Studio:
+  1. ✅ Custom E-shaped waveform logo (not generic icon)
+  2. ✅ No "Star on GitHub" link anywhere
+  3. ✅ Nav item says "Mechanism Analysis" (not "AI Analysis")
+  4. ✅ Plain-language solver names for Student role ("Fast (recommended)" etc.)
+  5. ✅ Blue accent color (#3B82F6, not cyan/teal)
+  6. ✅ Empty state present (shows before first sim, replaced by chart after)
+  7. ✅ Role-aware status (Student doesn't see raw API/DB status)
+  8. ✅ Lint clean (0 errors, 0 warnings)
+
+Stage Summary:
+- All 8 fixes from the spec are applied and verified:
+  - Unified blue accent (#3B82F6 dark, #2563EB light)
+  - Custom Gestalt logo mark in sidebar
+  - GitHub star removed
+  - "AI Analysis" → "Mechanism Analysis"
+  - Role-aware progressive disclosure (plain language for Student/Professor, technical for Researcher)
+  - Empty state for chart before first simulation
+  - Role-aware system status (raw status only for Researcher)
+  - Motion: animated chart draw-in, loading state, animated accordion, smooth transitions

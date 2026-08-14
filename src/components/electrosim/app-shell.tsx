@@ -10,8 +10,6 @@ import {
   ArrowLeft,
   Menu,
   X,
-  Github,
-  Star,
   GraduationCap,
   Presentation,
   Microscope,
@@ -30,9 +28,9 @@ import {
   Save,
   BookMarked,
   Target,
+  AlertTriangle,
 } from "lucide-react";
 import { useElectrosimStore, type AppView, type UserRole } from "@/lib/store";
-import { Logo } from "./logo";
 import { SimulationStudio } from "./simulation-studio";
 import { DashboardHome } from "./dashboard-home";
 import { AiAnalysis } from "./ai-analysis";
@@ -54,20 +52,44 @@ import { CatalystComparison } from "./researcher/catalyst-comparison";
 import { Workspace } from "./researcher/workspace";
 import { cn } from "@/lib/utils";
 
+/* ════════════════════════════════════════════════════════════════════════════
+ * Inline ElectroSim logo — E-shaped waveform mark (matches landing page).
+ * ════════════════════════════════════════════════════════════════════════════ */
+function LogoMark({ size = 28, color = "currentColor" }: { size?: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <path
+        d="M8 10 L8 38 M8 10 L34 10 M8 24 L26 24 M8 38 L34 38"
+        stroke={color}
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M34 10 C36 10, 38 14, 40 24 C42 34, 44 38, 46 38"
+        stroke={color}
+        strokeWidth="3"
+        strokeLinecap="round"
+        fill="none"
+        opacity="0.7"
+      />
+    </svg>
+  );
+}
+
 interface NavItem {
   id: AppView;
   label: string;
   icon: typeof LayoutDashboard;
   desc: string;
-  color: string;
 }
 
 /** Shared navigation — available to all roles. */
 const SHARED_NAV: NavItem[] = [
-  { id: "studio", label: "Simulation Studio", icon: FlaskConical, desc: "Run CV simulations", color: "#06B6D4" },
-  { id: "ai", label: "AI Analysis", icon: Sparkles, desc: "Mechanism ID & extraction", color: "#8B5CF6" },
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, desc: "Overview & recent runs", color: "#10B981" },
-  { id: "benchmark", label: "Catalyst Benchmark", icon: Trophy, desc: "Compare catalysts", color: "#F59E0B" },
+  { id: "studio", label: "Simulation Studio", icon: FlaskConical, desc: "Run CV simulations" },
+  { id: "ai", label: "Mechanism Analysis", icon: Sparkles, desc: "Mechanism ID & extraction" },
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, desc: "Overview & recent runs" },
+  { id: "benchmark", label: "Catalyst Benchmark", icon: Trophy, desc: "Compare catalysts" },
 ];
 
 /** Role-specific navigation. */
@@ -76,13 +98,13 @@ const ROLE_NAV: Record<UserRole, { section: string; items: NavItem[] }[]> = {
     {
       section: "Learning",
       items: [
-        { id: "tutorials", label: "Tutorials", icon: BookOpen, desc: "Interactive lessons", color: "#3B82F6" },
-        { id: "explorer", label: "Parameter Explorer", icon: Sliders, desc: "Playground", color: "#06B6D4" },
-        { id: "scan-overlay", label: "Scan Rate Overlay", icon: Layers, desc: "Randles-Ševčík test", color: "#06B6D4" },
-        { id: "guided-fowa", label: "Guided FOWA", icon: Target, desc: "Extract k_cat step-by-step", color: "#8B5CF6" },
-        { id: "quiz", label: "Mechanism Quiz", icon: HelpCircle, desc: "Test your knowledge", color: "#8B5CF6" },
-        { id: "glossary", label: "Glossary", icon: BookMarked, desc: "Reference terms", color: "#3B82F6" },
-        { id: "progress", label: "My Progress", icon: TrendingUp, desc: "Badges & stats", color: "#10B981" },
+        { id: "tutorials", label: "Tutorials", icon: BookOpen, desc: "Interactive lessons" },
+        { id: "explorer", label: "Parameter Explorer", icon: Sliders, desc: "Playground" },
+        { id: "scan-overlay", label: "Scan Rate Overlay", icon: Layers, desc: "Randles-Ševčík test" },
+        { id: "guided-fowa", label: "Guided FOWA", icon: Target, desc: "Extract k_cat step-by-step" },
+        { id: "quiz", label: "Mechanism Quiz", icon: HelpCircle, desc: "Test your knowledge" },
+        { id: "glossary", label: "Glossary", icon: BookMarked, desc: "Reference terms" },
+        { id: "progress", label: "My Progress", icon: TrendingUp, desc: "Badges & stats" },
       ],
     },
   ],
@@ -90,9 +112,9 @@ const ROLE_NAV: Record<UserRole, { section: string; items: NavItem[] }[]> = {
     {
       section: "Teaching",
       items: [
-        { id: "assignments", label: "Assignments", icon: ClipboardList, desc: "Create & manage", color: "#8B5CF6" },
-        { id: "grading", label: "Grading", icon: CheckSquare, desc: "Review submissions", color: "#F59E0B" },
-        { id: "lecture", label: "Lecture Mode", icon: Monitor, desc: "Present with annotations", color: "#06B6D4" },
+        { id: "assignments", label: "Assignments", icon: ClipboardList, desc: "Create & manage" },
+        { id: "grading", label: "Grading", icon: CheckSquare, desc: "Review submissions" },
+        { id: "lecture", label: "Lecture Mode", icon: Monitor, desc: "Present with annotations" },
       ],
     },
   ],
@@ -100,21 +122,37 @@ const ROLE_NAV: Record<UserRole, { section: string; items: NavItem[] }[]> = {
     {
       section: "Research Tools",
       items: [
-        { id: "batch", label: "Batch Processing", icon: Layers, desc: "Analyze multiple CVs", color: "#10B981" },
-        { id: "fowa", label: "Multi-Scan FOWA", icon: Activity, desc: "k_cat consistency check", color: "#06B6D4" },
-        { id: "comparison", label: "Catalyst Comparison", icon: GitCompare, desc: "Side-by-side report", color: "#F59E0B" },
-        { id: "workspace", label: "Workspace", icon: Save, desc: "Save & reload sessions", color: "#10B981" },
-        { id: "export", label: "Publication Export", icon: Download, desc: "Figures & reports", color: "#8B5CF6" },
+        { id: "batch", label: "Batch Processing", icon: Layers, desc: "Analyze multiple CVs" },
+        { id: "fowa", label: "Multi-Scan FOWA", icon: Activity, desc: "k_cat consistency check" },
+        { id: "comparison", label: "Catalyst Comparison", icon: GitCompare, desc: "Side-by-side report" },
+        { id: "workspace", label: "Workspace", icon: Save, desc: "Save & reload sessions" },
+        { id: "export", label: "Publication Export", icon: Download, desc: "Figures & reports" },
       ],
     },
   ],
 };
 
-const ROLE_LABELS: Record<UserRole, { label: string; icon: typeof GraduationCap; color: string }> = {
-  student: { label: "Student", icon: GraduationCap, color: "#3B82F6" },
-  professor: { label: "Professor", icon: Presentation, color: "#8B5CF6" },
-  researcher: { label: "Researcher", icon: Microscope, color: "#10B981" },
+const ROLE_LABELS: Record<UserRole, { label: string; icon: typeof GraduationCap }> = {
+  student: { label: "Student", icon: GraduationCap },
+  professor: { label: "Professor", icon: Presentation },
+  researcher: { label: "Researcher", icon: Microscope },
 };
+
+/**
+ * Dark theme tokens — applied as CSS custom properties on the root wrapper.
+ * Children resolve `var(--accent)` etc. for a single unified accent system.
+ */
+const DARK_THEME = {
+  "--bg": "#0A0A0B",
+  "--bg-subtle": "#111113",
+  "--text-primary": "#F5F5F5",
+  "--text-secondary": "#9CA3AF",
+  "--border": "#27272A",
+  "--accent": "#3B82F6",
+  "--accent-contrast": "#0A0A0B",
+  background: "var(--bg)",
+  color: "var(--text-primary)",
+} as React.CSSProperties;
 
 export function AppShell() {
   const view = useElectrosimStore((s) => s.view);
@@ -151,10 +189,12 @@ export function AppShell() {
   }, []);
 
   const activeView: AppView = view === "landing" || view === "role-select" ? "studio" : view;
-  const currentRole = role || "researcher"; // fallback
+  const currentRole: UserRole = role || "researcher"; // fallback
   const roleNav = ROLE_NAV[currentRole] || [];
   const roleInfo = ROLE_LABELS[currentRole];
   const RoleIcon = roleInfo.icon;
+  const isResearcher = currentRole === "researcher";
+  const degraded = !apiOnline || !dbOnline;
 
   // Combine shared + role-specific nav
   const allNavItems: { section: string; items: NavItem[] }[] = [
@@ -192,32 +232,45 @@ export function AppShell() {
   };
 
   return (
-    <div className="dark-bg min-h-screen flex">
+    <div className="dark-bg min-h-screen flex" style={DARK_THEME}>
       <div aria-hidden className="pointer-events-none fixed inset-0 dot-grid opacity-20 z-0" />
 
-      {/* Desktop sidebar */}
-      <aside className="hidden md:flex w-64 shrink-0 flex-col border-r border-[#1F2937] bg-[#0A0E1A]/80 backdrop-blur-xl relative z-10">
-        <div className="h-16 flex items-center px-5 border-b border-[#1F2937]">
-          <Logo theme="dark" size={32} />
+      {/* ═══ Desktop sidebar ════════════════════════════════════════════════ */}
+      <aside
+        className="hidden md:flex w-64 shrink-0 flex-col border-r backdrop-blur-xl relative z-10"
+        style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--bg-subtle) 80%, transparent)" }}
+      >
+        <div className="h-16 flex items-center px-5 border-b" style={{ borderColor: "var(--border)" }}>
+          <span className="flex items-center gap-2.5">
+            <LogoMark size={28} color="var(--accent)" />
+            <span className="text-[17px] font-semibold tracking-tight" style={{ color: "var(--text-primary)" }}>
+              Electro<span style={{ color: "var(--accent)" }}>Sim</span>
+            </span>
+          </span>
         </div>
 
-        {/* Role badge */}
-        <div className="mx-3 mt-3 rounded-lg border border-[#1F2937] bg-[#0F1421] px-3 py-2.5">
+        {/* Role badge — unified accent */}
+        <div
+          className="mx-3 mt-3 rounded-lg border px-3 py-2.5"
+          style={{ borderColor: "var(--border)", background: "var(--bg-subtle)" }}
+        >
           <div className="flex items-center gap-2">
             <div
               className="flex h-8 w-8 items-center justify-center rounded-lg"
-              style={{ backgroundColor: `${roleInfo.color}15` }}
+              style={{ backgroundColor: "color-mix(in srgb, var(--accent) 14%, transparent)" }}
             >
-              <RoleIcon className="h-4 w-4" style={{ color: roleInfo.color }} />
+              <RoleIcon className="h-4 w-4" style={{ color: "var(--accent)" }} />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-[11px] text-[#525252] uppercase tracking-wide">Role</div>
-              <div className="text-[13px] font-semibold text-[#E5E5E5]">{roleInfo.label}</div>
+              <div className="text-[11px] uppercase tracking-wide" style={{ color: "var(--text-secondary)" }}>Role</div>
+              <div className="text-[13px] font-semibold" style={{ color: "var(--text-primary)" }}>{roleInfo.label}</div>
             </div>
             <button
               onClick={clearRole}
-              className="text-[#525252] hover:text-[#22D3EE] transition-colors"
+              className="transition-colors hover:opacity-80"
+              style={{ color: "var(--text-secondary)" }}
               title="Switch role"
+              aria-label="Switch role"
             >
               <Repeat className="h-4 w-4" />
             </button>
@@ -226,7 +279,8 @@ export function AppShell() {
 
         <button
           onClick={() => setView("role-select")}
-          className="mx-3 mt-3 inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-medium text-[#525252] hover:bg-[#0F1421] hover:text-[#22D3EE] transition-colors"
+          className="mx-3 mt-3 inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-medium transition-all duration-150 hover:bg-[var(--bg-subtle)]"
+          style={{ color: "var(--text-secondary)" }}
         >
           <ArrowLeft className="h-4 w-4" /> Switch role
         </button>
@@ -234,7 +288,7 @@ export function AppShell() {
         <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto custom-scroll">
           {allNavItems.map((section) => (
             <div key={section.section}>
-              <div className="px-3 mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#525252]">
+              <div className="px-3 mb-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>
                 {section.section}
               </div>
               <div className="space-y-1">
@@ -246,17 +300,33 @@ export function AppShell() {
                       key={item.id}
                       onClick={() => setView(item.id)}
                       className={cn(
-                        "w-full flex items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-all border-l-2",
-                        active
-                          ? "nav-active"
-                          : "text-[#525252] border-transparent hover:bg-[#0F1421] hover:text-[#F0F6FC]"
+                        "w-full flex items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-all duration-150 border-l-2",
+                        active ? "" : "border-transparent hover:bg-[var(--bg-subtle)]"
                       )}
-                      style={active ? { color: item.color, borderColor: item.color } : undefined}
+                      style={
+                        active
+                          ? {
+                              color: "var(--accent)",
+                              borderColor: "var(--accent)",
+                              background: "color-mix(in srgb, var(--accent) 8%, transparent)",
+                            }
+                          : { color: "var(--text-secondary)" }
+                      }
                     >
-                      <Icon className="h-[18px] w-[18px] mt-0.5 shrink-0" style={active ? { color: item.color } : undefined} />
+                      <Icon
+                        className="h-[18px] w-[18px] mt-0.5 shrink-0"
+                        style={active ? { color: "var(--accent)" } : undefined}
+                      />
                       <span className="min-w-0">
-                        <span className="block text-[13.5px] font-semibold leading-tight">{item.label}</span>
-                        <span className="block text-[11px] leading-tight mt-0.5 text-[#737373]">{item.desc}</span>
+                        <span
+                          className="block text-[13.5px] font-semibold leading-tight"
+                          style={active ? { color: "var(--accent)" } : { color: "var(--text-primary)" }}
+                        >
+                          {item.label}
+                        </span>
+                        <span className="block text-[11px] leading-tight mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                          {item.desc}
+                        </span>
                       </span>
                     </button>
                   );
@@ -266,32 +336,40 @@ export function AppShell() {
           ))}
         </nav>
 
-        <div className="p-3 border-t border-[#1F2937]">
-          <a
-            href="https://github.com/shreshthsinghal/ElectroSim"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="glass flex items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-medium text-[#525252] hover:border-[#22D3EE]/40 hover:text-[#22D3EE] transition-colors"
-          >
-            <Github className="h-4 w-4" />
-            <span className="flex items-center gap-1">
-              <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" /> Star on GitHub
-            </span>
-          </a>
-          <div className="mt-2 space-y-1">
-            <div className="flex items-center gap-2 text-[10.5px]">
-              <span className={cn("h-1.5 w-1.5 rounded-full", apiOnline ? "bg-[#10B981] animate-pulse" : "bg-[#EF4444]")} />
-              <span style={{ color: apiOnline ? "#10B981" : "#EF4444" }}>Python API: {apiOnline ? "Online" : "Offline"}</span>
+        {/* Footer status — role-aware progressive disclosure */}
+        <div className="p-3 border-t" style={{ borderColor: "var(--border)" }}>
+          {isResearcher ? (
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-[10.5px]">
+                <span className={cn("h-1.5 w-1.5 rounded-full transition-colors", apiOnline ? "bg-emerald-500 animate-pulse" : "bg-red-500")} />
+                <span style={{ color: apiOnline ? "#10B981" : "#EF4444" }}>
+                  Python API: {apiOnline ? "Online" : "Offline"}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-[10.5px]">
+                <span className={cn("h-1.5 w-1.5 rounded-full transition-colors", dbOnline ? "bg-emerald-500" : "bg-red-500")} />
+                <span style={{ color: dbOnline ? "var(--text-secondary)" : "#EF4444" }}>
+                  Database: {dbOnline ? "Connected" : "Disconnected"}
+                </span>
+              </div>
             </div>
-            <div className="flex items-center gap-2 text-[10.5px]">
-              <span className={cn("h-1.5 w-1.5 rounded-full", dbOnline ? "bg-[#10B981]" : "bg-[#EF4444]")} />
-              <span style={{ color: dbOnline ? "#737373" : "#EF4444" }}>Database: {dbOnline ? "Connected" : "Disconnected"}</span>
+          ) : degraded ? (
+            <div
+              className="flex items-start gap-2 rounded-lg px-2.5 py-2 text-[10.5px] leading-relaxed"
+              style={{
+                background: "color-mix(in srgb, #F59E0B 8%, transparent)",
+                border: "1px solid color-mix(in srgb, #F59E0B 25%, transparent)",
+                color: "#F59E0B",
+              }}
+            >
+              <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
+              <span>Some advanced features are temporarily unavailable</span>
             </div>
-          </div>
+          ) : null}
         </div>
       </aside>
 
-      {/* Mobile sidebar */}
+      {/* ═══ Mobile sidebar ══════════════════════════════════════════════════ */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
@@ -307,18 +385,28 @@ export function AppShell() {
               exit={{ x: -280 }}
               transition={{ type: "spring", stiffness: 380, damping: 36 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-72 h-full border-r flex flex-col bg-[#0A0E1A] border-[#1F2937]"
+              className="w-72 h-full border-r flex flex-col"
+              style={{ background: "var(--bg)", borderColor: "var(--border)" }}
             >
-              <div className="h-16 flex items-center justify-between px-5 border-b border-[#1F2937]">
-                <Logo theme="dark" size={30} />
-                <button onClick={() => setMobileOpen(false)} className="p-1.5 rounded-lg hover:bg-[#0F1421]" aria-label="Close menu">
-                  <X className="h-5 w-5 text-[#525252]" />
+              <div className="h-16 flex items-center justify-between px-5 border-b" style={{ borderColor: "var(--border)" }}>
+                <span className="flex items-center gap-2">
+                  <LogoMark size={26} color="var(--accent)" />
+                  <span className="text-[15px] font-semibold" style={{ color: "var(--text-primary)" }}>
+                    Electro<span style={{ color: "var(--accent)" }}>Sim</span>
+                  </span>
+                </span>
+                <button
+                  onClick={() => setMobileOpen(false)}
+                  className="p-1.5 rounded-lg hover:bg-[var(--bg-subtle)] transition-colors"
+                  aria-label="Close menu"
+                >
+                  <X className="h-5 w-5" style={{ color: "var(--text-secondary)" }} />
                 </button>
               </div>
               <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto">
                 {allNavItems.map((section) => (
                   <div key={section.section}>
-                    <div className="px-3 mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#525252]">
+                    <div className="px-3 mb-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>
                       {section.section}
                     </div>
                     <div className="space-y-1">
@@ -332,10 +420,20 @@ export function AppShell() {
                               setView(item.id);
                               setMobileOpen(false);
                             }}
-                            className={cn("w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors", active ? "nav-active" : "text-[#525252] hover:bg-[#0F1421]")}
-                            style={active ? { color: item.color } : undefined}
+                            className={cn(
+                              "w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-all duration-150",
+                              active ? "" : "hover:bg-[var(--bg-subtle)]"
+                            )}
+                            style={
+                              active
+                                ? {
+                                    color: "var(--accent)",
+                                    background: "color-mix(in srgb, var(--accent) 8%, transparent)",
+                                  }
+                                : { color: "var(--text-secondary)" }
+                            }
                           >
-                            <Icon className="h-[18px] w-[18px]" style={active ? { color: item.color } : undefined} />
+                            <Icon className="h-[18px] w-[18px]" style={active ? { color: "var(--accent)" } : undefined} />
                             {item.label}
                           </button>
                         );
@@ -349,21 +447,44 @@ export function AppShell() {
         )}
       </AnimatePresence>
 
-      {/* Main */}
+      {/* ═══ Main ════════════════════════════════════════════════════════════ */}
       <div className="flex-1 flex flex-col min-w-0 relative z-10">
-        <header className="md:hidden h-14 flex items-center justify-between px-4 border-b border-[#1F2937] bg-[#0A0E1A]/80 backdrop-blur-xl">
-          <button onClick={() => setMobileOpen(true)} className="p-2 rounded-lg hover:bg-[#0F1421]" aria-label="Open menu">
-            <Menu className="h-5 w-5 text-[#F0F6FC]" />
+        <header
+          className="md:hidden h-14 flex items-center justify-between px-4 border-b backdrop-blur-xl"
+          style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--bg) 80%, transparent)" }}
+        >
+          <button
+            onClick={() => setMobileOpen(true)}
+            className="p-2 rounded-lg hover:bg-[var(--bg-subtle)] transition-colors"
+            aria-label="Open menu"
+          >
+            <Menu className="h-5 w-5" style={{ color: "var(--text-primary)" }} />
           </button>
-          <Logo theme="dark" size={28} />
-          <div className="flex items-center gap-1.5 text-[10px] font-medium text-[#10B981]">
-            <span className={cn("h-1.5 w-1.5 rounded-full", apiOnline ? "bg-[#10B981] animate-pulse" : "bg-[#EF4444]")} /> {apiOnline ? "LIVE" : "OFFLINE"}
-          </div>
+          <span className="flex items-center gap-2">
+            <LogoMark size={24} color="var(--accent)" />
+            <span className="text-[15px] font-semibold" style={{ color: "var(--text-primary)" }}>
+              Electro<span style={{ color: "var(--accent)" }}>Sim</span>
+            </span>
+          </span>
+          {/* Mobile status: only show "LIVE" when truly online — never a false "OFFLINE" */}
+          {!degraded ? (
+            <div className="flex items-center gap-1.5 text-[10px] font-medium" style={{ color: "#10B981" }}>
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" /> LIVE
+            </div>
+          ) : (
+            <div className="w-10" />
+          )}
         </header>
 
         <main className="flex-1 overflow-y-auto custom-scroll">
           <AnimatePresence mode="wait">
-            <motion.div key={activeView} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
+            <motion.div
+              key={activeView}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            >
               {renderView()}
             </motion.div>
           </AnimatePresence>
