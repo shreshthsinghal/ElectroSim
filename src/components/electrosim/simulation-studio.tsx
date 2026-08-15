@@ -66,7 +66,7 @@ const SOLVER_PLAIN: Record<SolverId, { label: string; desc: string }> = {
   bdf: { label: "Fast (recommended)", desc: "Best for most simulations — accurate and quick" },
   newton: { label: "Classic method", desc: "Gold standard for accuracy, slower" },
   rk4: { label: "Simple method", desc: "Fast but less stable for high catalytic rates" },
-  adam: { label: "Fast (alternate)", desc: "Alternative fast solver" },
+  adam: { label: "Fast (wider range)", desc: "Alternative fast solver — handles a wider parameter range" },
 };
 
 const SOLVER_ORDER: SolverId[] = ["bdf", "newton", "rk4", "adam"];
@@ -926,19 +926,36 @@ export function SimulationStudio() {
               <div className="p-4 sm:p-5">
                 <LiquidSlider label="Scan Rate" unit="mV/s" value={simRequest.scanRate} min={10} max={1000} step={10} onChange={(v) => setSimRequest({ scanRate: v })} hint="Potential sweep speed" color="var(--accent)" />
                 <LiquidSlider label="k_cat" unit="s⁻¹" value={simRequest.kcat} min={0} max={500} step={1} onChange={(v) => setSimRequest({ kcat: v })} hint="Catalytic rate constant" color="var(--accent)" />
-                {/* Transfer Coefficient — locked (KEEP AS-IS per spec) */}
-                <LiquidSlider
-                  label="Transfer Coefficient (α)"
-                  unit=""
-                  value={simRequest.alpha}
-                  min={0.1}
-                  max={0.9}
-                  step={0.05}
-                  onChange={() => {}}
-                  disabled
-                  disabledNote="Assumes reversible (Nernstian) electron transfer. Quasi-reversible kinetics coming in v0.2."
-                  color={C.textMuted}
-                />
+                {/* Transfer Coefficient — static readout (NOT a slider). Locked at 0.50
+                    because quasi-reversible kinetics aren't yet supported. */}
+                <div className="py-2.5">
+                  <div className="flex items-center justify-between">
+                    <label
+                      className="flex items-center gap-1.5 text-[12.5px] font-medium"
+                      style={{ color: C.textSec }}
+                    >
+                      <Lock className="h-3 w-3" style={{ color: C.textMuted }} />
+                      Transfer Coefficient (α)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="text-[14px] font-semibold tabular-nums"
+                        style={{ color: C.textMuted }}
+                      >
+                        0.50
+                      </span>
+                      <span
+                        className="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded"
+                        style={{ color: C.textMuted, background: C.surfaceAlt, border: `1px solid ${C.border}` }}
+                      >
+                        Coming in v0.2
+                      </span>
+                    </div>
+                  </div>
+                  <p className="mt-1.5 text-[10.5px] leading-relaxed" style={{ color: C.textMuted }}>
+                    Fixed at 0.50 — assumes reversible (Nernstian) electron transfer.
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -1014,12 +1031,13 @@ export function SimulationStudio() {
             </div>
             {simResult ? (
               <>
-                <AccordionItem title="Peak Analysis" icon={<TrendingUp className="h-4 w-4" />} reducedMotion={reducedMotion}>
+                <AccordionItem title="Peak Analysis" icon={<TrendingUp className="h-4 w-4" />} defaultOpen reducedMotion={reducedMotion}>
                   <PeakAnalysisBlock result={simResult} scrambling={scrambling} />
                 </AccordionItem>
                 <AccordionItem
                   title={isFowa ? "Validation (FOWA)" : "Validation (Randles-Sevcik)"}
                   icon={<FlaskConical className="h-4 w-4" />}
+                  defaultOpen={!simplified}
                   reducedMotion={reducedMotion}
                 >
                   <ValidationBlock validation={validation!} scrambling={scrambling} />
@@ -1032,7 +1050,7 @@ export function SimulationStudio() {
                     <ParamRow label="D" value={`${simResult.kineticParams.D.toExponential(2)} cm²/s`} />
                   </dl>
                 </AccordionItem>
-                <AccordionItem title="Solver Performance" icon={<Clock className="h-4 w-4" />} reducedMotion={reducedMotion}>
+                <AccordionItem title="Solver Performance" icon={<Clock className="h-4 w-4" />} defaultOpen={false} reducedMotion={reducedMotion}>
                   <dl className="space-y-2">
                     <ParamRow label="Solver" value={String(simResult.performance.solver)} />
                     <ParamRow label="Convergence" value={<ScrambleValue value={simResult.performance.convergence} active={scrambling} suffix="%" />} />

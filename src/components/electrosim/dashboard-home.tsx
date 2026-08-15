@@ -11,6 +11,17 @@ import {
   Clock,
   CheckCircle2,
   ArrowRight,
+  BookOpen,
+  Flame,
+  Target,
+  ClipboardList,
+  Users,
+  TrendingUp,
+  Server,
+  Database,
+  AlertTriangle,
+  Layers,
+  Save,
 } from "lucide-react";
 import { useElectrosimStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -117,7 +128,373 @@ function QuickAction({ icon: Icon, label, desc, onClick, color }: { icon: typeof
   );
 }
 
-export function DashboardHome() {
+/** Compact stat tile for student/professor dashboards (no chart, simpler). */
+function MiniStat({ label, value, sub, icon: Icon, color }: { label: string; value: string; sub?: string; icon: typeof FlaskConical; color: string }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, ease: EASE }}
+      className="rounded-2xl p-5"
+      style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 8px 30px rgba(255,255,255,0.04)" }}
+    >
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: `${color}15`, border: `1px solid ${color}30`, color }}><Icon className="h-[18px] w-[18px]" /></div>
+      </div>
+      <div className="font-mono text-[26px] font-bold tabular-nums leading-none" style={{ color: C.text }}>{value}</div>
+      <div className="text-[12px] mt-1.5" style={{ color: C.textMuted }}>{label}</div>
+      {sub && <div className="text-[10.5px] mt-1" style={{ color: C.textMuted }}>{sub}</div>}
+    </motion.div>
+  );
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * STUDENT DASHBOARD
+ * ════════════════════════════════════════════════════════════════════════════ */
+const STUDENT_LESSONS = [
+  { id: 0, title: "Lesson 1 — Cyclic Voltammetry Basics", view: "tutorials" as const },
+  { id: 1, title: "Lesson 2 — Reversible vs. Catalytic Regimes", view: "tutorials" as const },
+  { id: 2, title: "Lesson 3 — Reading a CV Like a Pro", view: "tutorials" as const },
+];
+
+const STUDENT_BADGES = [
+  { id: "first-steps", name: "First Steps", desc: "Complete your first tutorial", icon: BookOpen, color: "#3B82F6" },
+  { id: "curious-mind", name: "Curious Mind", desc: "Complete all 3 tutorials", icon: Sparkles, color: "#8B5CF6" },
+  { id: "quiz-novice", name: "Quiz Novice", desc: "Take your first quiz", icon: Target, color: "#06B6D4" },
+  { id: "quiz-master", name: "Quiz Master", desc: "5 correct answers in a row", icon: Trophy, color: "#F59E0B" },
+  { id: "mechanism-expert", name: "Mechanism Expert", desc: "Identify all 8 mechanism types", icon: Layers, color: "#A855F7" },
+  { id: "parameter-wizard", name: "Parameter Wizard", desc: "Use the Parameter Explorer 10 times", icon: Zap, color: "#10B981" },
+  { id: "fowa-apprentice", name: "FOWA Apprentice", desc: "Complete the guided FOWA exercise", icon: Sparkles, color: "#06B6D4" },
+  { id: "scan-rate-scholar", name: "Scan Rate Scholar", desc: "Complete the scan rate overlay exercise", icon: Layers, color: "#3B82F6" },
+];
+
+function StudentDashboard() {
+  const setView = useElectrosimStore((s) => s.setView);
+  // Read student progress from localStorage (mirrors useStudentProgress shape).
+  const [progress, setProgress] = useState<{
+    tutorialsCompleted: number;
+    currentStreak: number;
+    badges: string[];
+    mechanismsIdentified: string[];
+  }>({ tutorialsCompleted: 0, currentStreak: 0, badges: [], mechanismsIdentified: [] });
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("electrosim-progress-v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- deferring the localStorage read to the client avoids SSR hydration mismatch
+        setProgress({
+          tutorialsCompleted: parsed.tutorialsCompleted ?? 0,
+          currentStreak: parsed.currentStreak ?? 0,
+          badges: Array.isArray(parsed.badges) ? parsed.badges : [],
+          mechanismsIdentified: Array.isArray(parsed.mechanismsIdentified) ? parsed.mechanismsIdentified : [],
+        });
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  const tutorialPct = Math.min(100, (progress.tutorialsCompleted / 3) * 100);
+  const nextLesson = STUDENT_LESSONS[progress.tutorialsCompleted] || null;
+  const recentBadge = progress.badges.length > 0
+    ? STUDENT_BADGES.find((b) => b.id === progress.badges[progress.badges.length - 1])
+    : null;
+
+  // SVG progress ring geometry
+  const RING_R = 52;
+  const RING_C = 2 * Math.PI * RING_R;
+
+  return (
+    <div className="min-h-screen p-4 sm:p-6 lg:p-8" style={{ background: C.bg, color: C.text }}>
+      <div className="max-w-[1400px] mx-auto">
+        <div className="mb-7">
+          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider mb-3" style={{ border: `1px solid ${C.border}`, background: C.surface, color: C.accent }}>
+            <BookOpen className="h-3.5 w-3.5" /> Learning
+          </div>
+          <h1 className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight" style={{ color: C.text, fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>Dashboard</h1>
+          <p className="mt-1 text-[14px]" style={{ color: C.textSec }}>Track your progress through ElectroSim.</p>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <MiniStat label="Tutorials Completed" value={`${progress.tutorialsCompleted}/3`} icon={BookOpen} color={C.accent2} />
+          <MiniStat label="Quiz Streak" value={String(progress.currentStreak)} sub="Correct answers in a row" icon={Flame} color={C.warning} />
+          <MiniStat label="Badges Earned" value={`${progress.badges.length}/${STUDENT_BADGES.length}`} icon={Trophy} color={C.purple} />
+          <MiniStat label="Mechanisms ID'd" value={`${progress.mechanismsIdentified.length}/8`} icon={Layers} color={C.accent3} />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          {/* Progress ring */}
+          <div className="rounded-2xl p-6 flex flex-col items-center text-center" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 8px 30px rgba(255,255,255,0.04)" }}>
+            <h2 className="text-[15px] font-semibold mb-4 self-start" style={{ color: C.text }}>Tutorial Progress</h2>
+            <div className="relative my-2" style={{ width: 140, height: 140 }}>
+              <svg width="140" height="140" viewBox="0 0 140 140">
+                <circle cx="70" cy="70" r={RING_R} fill="none" stroke={C.border} strokeWidth="8" />
+                <motion.circle
+                  cx="70" cy="70" r={RING_R} fill="none" stroke={C.accent} strokeWidth="8" strokeLinecap="round"
+                  transform="rotate(-90 70 70)"
+                  strokeDasharray={RING_C}
+                  initial={{ strokeDashoffset: RING_C }}
+                  animate={{ strokeDashoffset: RING_C - (tutorialPct / 100) * RING_C }}
+                  transition={{ duration: 1, ease: EASE }}
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="font-mono text-[24px] font-bold" style={{ color: C.text }}>{progress.tutorialsCompleted}/3</span>
+                <span className="text-[10.5px]" style={{ color: C.textMuted }}>tutorials</span>
+              </div>
+            </div>
+            <p className="text-[12px] mt-3" style={{ color: C.textSec }}>
+              {progress.tutorialsCompleted === 0
+                ? "Start with Lesson 1 to begin your journey."
+                : progress.tutorialsCompleted === 3
+                ? "All tutorials complete — try the Mechanism Quiz next!"
+                : `${3 - progress.tutorialsCompleted} lesson${3 - progress.tutorialsCompleted === 1 ? "" : "s"} to go.`}
+            </p>
+          </div>
+
+          {/* Next suggested lesson */}
+          <div className="rounded-2xl p-6" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 8px 30px rgba(255,255,255,0.04)" }}>
+            <div className="flex items-center gap-2 mb-4">
+              <Target className="h-4 w-4" style={{ color: C.accent }} />
+              <h2 className="text-[15px] font-semibold" style={{ color: C.text }}>Next Suggested Lesson</h2>
+            </div>
+            {nextLesson ? (
+              <>
+                <div className="rounded-xl p-4 mb-4" style={{ background: C.surfaceAlt, border: `1px solid ${C.border}` }}>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: C.accent }}>Up next</div>
+                  <div className="text-[14px] font-semibold" style={{ color: C.text }}>{nextLesson.title}</div>
+                </div>
+                <button
+                  onClick={() => setView(nextLesson.view)}
+                  className="spotlight-btn btn-click-glow w-full inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[13px] font-semibold"
+                  style={{ background: C.accent, color: "#fff" }}
+                >
+                  Continue learning <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </>
+            ) : (
+              <div className="text-center py-6">
+                <CheckCircle2 className="h-10 w-10 mx-auto mb-2" style={{ color: C.accent3 }} />
+                <p className="text-[13px] font-semibold" style={{ color: C.text }}>All tutorials complete!</p>
+                <p className="text-[11.5px] mt-1" style={{ color: C.textMuted }}>Try the Mechanism Quiz to test your knowledge.</p>
+                <button
+                  onClick={() => setView("quiz")}
+                  className="mt-4 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[12.5px] font-semibold"
+                  style={{ background: C.accent, color: "#fff" }}
+                >
+                  Take a quiz <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Recent badge earned */}
+          <div className="rounded-2xl p-6" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 8px 30px rgba(255,255,255,0.04)" }}>
+            <div className="flex items-center gap-2 mb-4">
+              <Trophy className="h-4 w-4" style={{ color: C.purple }} />
+              <h2 className="text-[15px] font-semibold" style={{ color: C.text }}>Recent Badge</h2>
+            </div>
+            {recentBadge ? (
+              <div className="rounded-xl p-4" style={{ background: C.surfaceAlt, border: `1px solid ${recentBadge.color}40` }}>
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg" style={{ background: `${recentBadge.color}15`, border: `1px solid ${recentBadge.color}30`, color: recentBadge.color }}>
+                    <recentBadge.icon className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-semibold truncate" style={{ color: C.text }}>{recentBadge.name}</div>
+                    <div className="text-[10.5px]" style={{ color: C.textMuted }}>Badge unlocked</div>
+                  </div>
+                </div>
+                <p className="text-[12px]" style={{ color: C.textSec }}>{recentBadge.desc}</p>
+              </div>
+            ) : (
+              <div className="text-center py-6">
+                <Trophy className="h-10 w-10 mx-auto mb-2" style={{ color: C.textMuted, opacity: 0.5 }} />
+                <p className="text-[13px] font-semibold" style={{ color: C.text }}>No badges yet</p>
+                <p className="text-[11.5px] mt-1" style={{ color: C.textMuted }}>Complete a tutorial to earn your first badge.</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * PROFESSOR DASHBOARD
+ * ════════════════════════════════════════════════════════════════════════════ */
+interface AssignmentRow {
+  id: string;
+  title: string;
+  published: boolean;
+  dueDate: string | null;
+  _count?: { submissions: number };
+}
+
+interface SubmissionSummary {
+  id: string;
+  assignmentTitle: string;
+  studentId: string;
+  detectedMechanism: string;
+  grade: number | null;
+  submittedAt: string;
+}
+
+function ProfessorDashboard() {
+  const setView = useElectrosimStore((s) => s.setView);
+  const [assignments, setAssignments] = useState<AssignmentRow[]>([]);
+  const [submissions, setSubmissions] = useState<SubmissionSummary[]>([]);
+  const [summary, setSummary] = useState<{ total: number; avgGrade: number; pending: number }>({ total: 0, avgGrade: 0, pending: 0 });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const prev = document.documentElement.style.backgroundColor; const prevBody = document.body.style.backgroundColor;
+    document.documentElement.style.backgroundColor = C.bg; document.body.style.backgroundColor = C.bg;
+    return () => { document.documentElement.style.backgroundColor = prev; document.body.style.backgroundColor = prevBody; };
+  }, []);
+
+  useEffect(() => {
+    Promise.all([
+      fetch("/api/assignments").then((r) => r.json()).catch(() => ({ assignments: [] })),
+      fetch("/api/grading").then((r) => r.json()).catch(() => ({ assignments: [], summary: { totalSubs: 0, avgGrade: 0, passRate: 0 } })),
+    ]).then(([aRes, gRes]) => {
+      const aList: AssignmentRow[] = Array.isArray(aRes?.assignments) ? aRes.assignments : [];
+      setAssignments(aList);
+
+      // Flatten submissions across assignments
+      const allSubs: SubmissionSummary[] = (gRes?.assignments || []).flatMap((a: { title: string; submissions: any[] }) =>
+        (a.submissions || []).map((s: any) => ({
+          id: s.id,
+          assignmentTitle: a.title,
+          studentId: s.studentId,
+          detectedMechanism: s.detectedMechanism,
+          grade: s.grade,
+          submittedAt: s.submittedAt,
+        }))
+      );
+      setSubmissions(allSubs);
+
+      const total = allSubs.length;
+      const pending = allSubs.filter((s) => s.grade == null).length;
+      const avgGrade = total > 0 ? allSubs.reduce((acc, s) => acc + (s.grade || 0), 0) / total : 0;
+      setSummary({ total, avgGrade, pending });
+      setLoading(false);
+    }).catch(() => setLoading(false));
+  }, []);
+
+  // Assignments due within the next 7 days
+  const now = new Date();
+  const weekAhead = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const dueSoon = assignments.filter((a) => {
+    if (!a.dueDate) return false;
+    const d = new Date(a.dueDate);
+    return d >= now && d <= weekAhead;
+  });
+
+  return (
+    <div className="min-h-screen p-4 sm:p-6 lg:p-8" style={{ background: C.bg, color: C.text }}>
+      <div className="max-w-[1400px] mx-auto">
+        <div className="mb-7">
+          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider mb-3" style={{ border: `1px solid ${C.border}`, background: C.surface, color: C.accent }}>
+            <ClipboardList className="h-3.5 w-3.5" /> Teaching
+          </div>
+          <h1 className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight" style={{ color: C.text, fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>Dashboard</h1>
+          <p className="mt-1 text-[14px]" style={{ color: C.textSec }}>Manage your classroom and review submissions.</p>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <MiniStat label="Pending Submissions" value={String(summary.pending)} sub="Awaiting your grade" icon={ClipboardList} color={C.warning} />
+          <MiniStat label="Assignments Due Soon" value={String(dueSoon.length)} sub="Next 7 days" icon={Clock} color={C.accent} />
+          <MiniStat label="Class Average Grade" value={`${summary.avgGrade.toFixed(1)}%`} icon={TrendingUp} color={summary.avgGrade >= 70 ? C.accent3 : C.warning} />
+          <MiniStat label="Total Students" value={String(new Set(submissions.map((s) => s.studentId)).size)} sub={`${summary.total} submissions`} icon={Users} color={C.purple} />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          {/* Recent submissions to grade */}
+          <div className="lg:col-span-2 rounded-2xl overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 8px 30px rgba(255,255,255,0.04)" }}>
+            <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${C.border}` }}>
+              <h2 className="text-[15px] font-semibold" style={{ color: C.text }}>Recent Submissions</h2>
+              <button onClick={() => setView("grading")} className="inline-flex items-center gap-1 text-[12px] font-medium" style={{ color: C.accent }}>Open grading <ArrowRight className="h-3 w-3" /></button>
+            </div>
+            <div className="p-4 space-y-2 max-h-96 overflow-y-auto custom-scroll">
+              {loading ? (
+                <div className="text-center py-8 text-[12px]" style={{ color: C.textMuted }}>Loading submissions…</div>
+              ) : submissions.length === 0 ? (
+                <div className="text-center py-8">
+                  <ClipboardList className="h-10 w-10 mx-auto mb-2" style={{ color: C.textMuted, opacity: 0.5 }} />
+                  <p className="text-[13px] font-semibold" style={{ color: C.text }}>No submissions yet</p>
+                  <p className="text-[11.5px] mt-1" style={{ color: C.textMuted }}>Create and publish an assignment to collect student work.</p>
+                </div>
+              ) : (
+                submissions.slice(0, 6).map((s, i) => (
+                  <motion.div
+                    key={s.id}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: i * 0.05 }}
+                    className="rounded-xl px-4 py-3 flex items-center gap-3"
+                    style={{ background: C.surfaceAlt, border: `1px solid ${C.border}` }}
+                  >
+                    <div className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: s.grade == null ? `${C.warning}15` : `${C.accent3}15`, border: `1px solid ${s.grade == null ? `${C.warning}30` : `${C.accent3}30`}` }}>
+                      {s.grade == null ? <Clock className="h-4 w-4" style={{ color: C.warning }} /> : <CheckCircle2 className="h-4 w-4" style={{ color: C.accent3 }} />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px] font-semibold truncate" style={{ color: C.text }}>{s.assignmentTitle}</div>
+                      <div className="text-[11px] mt-0.5" style={{ color: C.textMuted }}>Student: {s.studentId} · {s.detectedMechanism || "—"}</div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      {s.grade == null ? (
+                        <span className="text-[11px] font-semibold" style={{ color: C.warning }}>Pending</span>
+                      ) : (
+                        <span className="font-mono text-[13px] font-semibold" style={{ color: s.grade >= 50 ? C.accent3 : C.danger }}>{s.grade}%</span>
+                      )}
+                    </div>
+                  </motion.div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Quick action + assignments due */}
+          <div className="space-y-5">
+            <div className="rounded-2xl p-5" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 8px 30px rgba(255,255,255,0.04)" }}>
+              <h2 className="text-[15px] font-semibold mb-4" style={{ color: C.text }}>Quick Actions</h2>
+              <div className="space-y-2.5">
+                <QuickAction icon={ClipboardList} label="Create assignment" desc="New CV analysis problem" onClick={() => setView("assignments")} color={C.accent} />
+                <QuickAction icon={CheckCircle2} label="Grade submissions" desc="Review student work" onClick={() => setView("grading")} color={C.accent3} />
+                <QuickAction icon={FlaskConical} label="Open Studio" desc="Run a demo simulation" onClick={() => setView("studio")} color={C.purple} />
+              </div>
+            </div>
+
+            <div className="rounded-2xl p-5" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 8px 30px rgba(255,255,255,0.04)" }}>
+              <h2 className="text-[15px] font-semibold mb-3" style={{ color: C.text }}>Due Soon</h2>
+              {dueSoon.length === 0 ? (
+                <p className="text-[12px]" style={{ color: C.textMuted }}>No assignments due in the next 7 days.</p>
+              ) : (
+                <div className="space-y-2">
+                  {dueSoon.slice(0, 4).map((a) => (
+                    <div key={a.id} className="text-[12px] flex items-center justify-between gap-2 py-1.5" style={{ color: C.textSec }}>
+                      <span className="truncate">{a.title}</span>
+                      <span className="font-mono text-[10.5px] shrink-0" style={{ color: C.warning }}>
+                        {new Date(a.dueDate as string).toLocaleDateString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * RESEARCHER DASHBOARD (preserved from original, plus system status card)
+ * ════════════════════════════════════════════════════════════════════════════ */
+function ResearcherDashboard({ apiOnline, dbOnline }: { apiOnline: boolean; dbOnline: boolean }) {
   const setView = useElectrosimStore((s) => s.setView);
   const simResult = useElectrosimStore((s) => s.simResult);
   const [stats, setStats] = useState<Stats>(DEFAULT_STATS);
@@ -148,7 +525,6 @@ export function DashboardHome() {
     return () => { document.documentElement.style.backgroundColor = prev; document.body.style.backgroundColor = prevBody; };
   }, []);
 
-  const decodeTrigger = simResult?.lambda ?? 0;
   const liveStatCards = [
     { label: "Simulations Run", target: stats.simulations, suffix: "", delta: "+12%", icon: FlaskConical, accent: C.accent, chartColor: C.accent, chartData: simChartData.map((d) => d.simulations) },
     { label: "Active Catalysts", target: stats.catalysts, suffix: "", delta: "+2", icon: Zap, accent: C.accent3, chartColor: C.accent3, chartData: [2, 3, 3, 4, 4, 4, 4] },
@@ -173,16 +549,50 @@ export function DashboardHome() {
               <h2 className="text-[15px] font-semibold" style={{ color: C.text }}>Recent Simulations</h2>
               <button onClick={() => setView("studio")} className="inline-flex items-center gap-1 text-[12px] font-medium" style={{ color: C.accent }}>New simulation <ArrowRight className="h-3 w-3" /></button>
             </div>
-            <div className="p-4 space-y-2">{liveActivity.map((run, i) => <RecentSimRow key={run.id} run={run} index={i} />)}</div>
+            <div className="p-4 space-y-2 max-h-96 overflow-y-auto custom-scroll">{liveActivity.slice(0, 5).map((run, i) => <RecentSimRow key={run.id} run={run} index={i} />)}</div>
           </div>
 
           <div className="space-y-5">
+            {/* System status — moved here from the sidebar footer, researcher-only */}
             <div className="rounded-2xl p-5" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 8px 30px rgba(255,255,255,0.04)" }}>
-              <h2 className="text-[15px] font-semibold mb-4" style={{ color: C.text }}>Quick Actions</h2>
+              <h2 className="text-[15px] font-semibold mb-3" style={{ color: C.text }}>System Status</h2>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[12px]">
+                  <span className="flex items-center gap-2" style={{ color: C.textSec }}>
+                    <Server className="h-3.5 w-3.5" style={{ color: apiOnline ? C.accent3 : C.danger }} />
+                    Python API
+                  </span>
+                  <span className="flex items-center gap-1.5 font-mono" style={{ color: apiOnline ? C.accent3 : C.danger }}>
+                    <span className={cn("h-1.5 w-1.5 rounded-full", apiOnline ? "bg-emerald-500 animate-pulse" : "bg-red-500")} />
+                    {apiOnline ? "Online" : "Offline"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[12px]">
+                  <span className="flex items-center gap-2" style={{ color: C.textSec }}>
+                    <Database className="h-3.5 w-3.5" style={{ color: dbOnline ? C.accent3 : C.danger }} />
+                    Database
+                  </span>
+                  <span className="flex items-center gap-1.5 font-mono" style={{ color: dbOnline ? C.accent3 : C.danger }}>
+                    <span className={cn("h-1.5 w-1.5 rounded-full", dbOnline ? "bg-emerald-500" : "bg-red-500")} />
+                    {dbOnline ? "Connected" : "Disconnected"}
+                  </span>
+                </div>
+                {!apiOnline && (
+                  <div className="mt-3 flex items-start gap-2 rounded-lg px-2.5 py-2 text-[10.5px] leading-relaxed" style={{ background: `${C.warning}10`, border: `1px solid ${C.warning}30`, color: C.warning }}>
+                    <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
+                    <span>Some advanced features (FOWA, batch processing) require the Python backend.</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Quick links to Batch Processing and Workspace */}
+            <div className="rounded-2xl p-5" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 8px 30px rgba(255,255,255,0.04)" }}>
+              <h2 className="text-[15px] font-semibold mb-4" style={{ color: C.text }}>Quick Links</h2>
               <div className="space-y-2.5">
-                <QuickAction icon={FlaskConical} label="Run Simulation" desc="CV solver + FOWA" onClick={() => setView("studio")} color={C.accent} />
-                <QuickAction icon={Sparkles} label="AI Analysis" desc="Upload CSV to mechanism ID" onClick={() => setView("ai")} color={C.purple} />
-                <QuickAction icon={Trophy} label="Benchmark" desc="Compare catalysts" onClick={() => setView("benchmark")} color={C.warning} />
+                <QuickAction icon={Layers} label="Batch Processing" desc="Analyze multiple CVs" onClick={() => setView("batch")} color={C.accent} />
+                <QuickAction icon={Save} label="Workspace" desc="Save & reload sessions" onClick={() => setView("workspace")} color={C.purple} />
+                <QuickAction icon={FlaskConical} label="Open Studio" desc="Run a simulation" onClick={() => setView("studio")} color={C.accent3} />
               </div>
             </div>
 
@@ -210,4 +620,14 @@ export function DashboardHome() {
       </div>
     </div>
   );
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * MAIN — role-aware dispatch
+ * ════════════════════════════════════════════════════════════════════════════ */
+export function DashboardHome({ apiOnline, dbOnline }: { apiOnline: boolean; dbOnline: boolean }) {
+  const role = useElectrosimStore((s) => s.role) || "researcher";
+  if (role === "student") return <StudentDashboard />;
+  if (role === "professor") return <ProfessorDashboard />;
+  return <ResearcherDashboard apiOnline={apiOnline} dbOnline={dbOnline} />;
 }

@@ -246,6 +246,9 @@ export function RoleSelector() {
           <p className="text-base" style={{ color: "var(--text-secondary)" }}>
             Choose your role to get a tailored experience. You can switch anytime.
           </p>
+          <p className="mt-1.5 text-sm" style={{ color: "var(--text-secondary)", opacity: 0.85 }}>
+            Role sets your default view — every feature remains accessible from any role.
+          </p>
         </motion.div>
 
         {/* Role cards */}

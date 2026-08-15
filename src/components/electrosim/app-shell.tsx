@@ -28,7 +28,6 @@ import {
   Save,
   BookMarked,
   Target,
-  AlertTriangle,
 } from "lucide-react";
 import { useElectrosimStore, type AppView, type UserRole } from "@/lib/store";
 import { SimulationStudio } from "./simulation-studio";
@@ -84,47 +83,90 @@ interface NavItem {
   desc: string;
 }
 
-/** Shared navigation — available to all roles. */
-const SHARED_NAV: NavItem[] = [
+/** Top-level navigation — ungrouped, shown to ALL roles (max 2 items). */
+const TOP_NAV: NavItem[] = [
   { id: "studio", label: "Simulation Studio", icon: FlaskConical, desc: "Run CV simulations" },
-  { id: "ai", label: "Mechanism Analysis", icon: Sparkles, desc: "Mechanism ID & extraction" },
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, desc: "Overview & recent runs" },
-  { id: "benchmark", label: "Catalyst Benchmark", icon: Trophy, desc: "Compare catalysts" },
 ];
 
-/** Role-specific navigation. */
+/** Role-specific grouped navigation. */
 const ROLE_NAV: Record<UserRole, { section: string; items: NavItem[] }[]> = {
   student: [
     {
-      section: "Learning",
+      section: "Learn",
       items: [
         { id: "tutorials", label: "Tutorials", icon: BookOpen, desc: "Interactive lessons" },
+        { id: "glossary", label: "Glossary", icon: BookMarked, desc: "Reference terms" },
+      ],
+    },
+    {
+      section: "Practice",
+      items: [
         { id: "explorer", label: "Parameter Explorer", icon: Sliders, desc: "Playground" },
         { id: "scan-overlay", label: "Scan Rate Overlay", icon: Layers, desc: "Randles-Ševčík test" },
         { id: "guided-fowa", label: "Guided FOWA", icon: Target, desc: "Extract k_cat step-by-step" },
+        { id: "ai", label: "Mechanism Analysis", icon: Sparkles, desc: "Mechanism ID & extraction" },
+        { id: "catalyst", label: "Catalyst", icon: Trophy, desc: "Community benchmarks" },
+      ],
+    },
+    {
+      section: "Test",
+      items: [
         { id: "quiz", label: "Mechanism Quiz", icon: HelpCircle, desc: "Test your knowledge" },
-        { id: "glossary", label: "Glossary", icon: BookMarked, desc: "Reference terms" },
+      ],
+    },
+    {
+      section: "Progress",
+      items: [
         { id: "progress", label: "My Progress", icon: TrendingUp, desc: "Badges & stats" },
       ],
     },
   ],
   professor: [
     {
-      section: "Teaching",
+      section: "Teach",
       items: [
         { id: "assignments", label: "Assignments", icon: ClipboardList, desc: "Create & manage" },
-        { id: "grading", label: "Grading", icon: CheckSquare, desc: "Review submissions" },
         { id: "lecture", label: "Lecture Mode", icon: Monitor, desc: "Present with annotations" },
+      ],
+    },
+    {
+      section: "Assess",
+      items: [
+        { id: "grading", label: "Grading", icon: CheckSquare, desc: "Review submissions" },
+        { id: "ai", label: "Mechanism Analysis", icon: Sparkles, desc: "Mechanism ID & extraction" },
+      ],
+    },
+    {
+      section: "Compare",
+      items: [
+        { id: "catalyst", label: "Catalyst", icon: Trophy, desc: "Community benchmarks" },
       ],
     },
   ],
   researcher: [
     {
-      section: "Research Tools",
+      section: "Analyze",
       items: [
+        { id: "ai", label: "Mechanism Analysis", icon: Sparkles, desc: "Mechanism ID & extraction" },
         { id: "batch", label: "Batch Processing", icon: Layers, desc: "Analyze multiple CVs" },
+      ],
+    },
+    {
+      section: "Simulate",
+      items: [
         { id: "fowa", label: "Multi-Scan FOWA", icon: Activity, desc: "k_cat consistency check" },
-        { id: "comparison", label: "Catalyst Comparison", icon: GitCompare, desc: "Side-by-side report" },
+      ],
+    },
+    {
+      section: "Compare",
+      items: [
+        { id: "catalyst", label: "Catalyst", icon: GitCompare, desc: "Side-by-side report" },
+      ],
+    },
+    {
+      section: "Manage",
+      items: [
         { id: "workspace", label: "Workspace", icon: Save, desc: "Save & reload sessions" },
         { id: "export", label: "Publication Export", icon: Download, desc: "Figures & reports" },
       ],
@@ -196,19 +238,15 @@ export function AppShell() {
   const isResearcher = currentRole === "researcher";
   const degraded = !apiOnline || !dbOnline;
 
-  // Combine shared + role-specific nav
-  const allNavItems: { section: string; items: NavItem[] }[] = [
-    { section: "Core", items: SHARED_NAV },
-    ...roleNav,
-  ];
-
   // Render the active view
   const renderView = () => {
     switch (activeView) {
       case "studio": return <SimulationStudio />;
       case "ai": return <AiAnalysis />;
-      case "dashboard": return <DashboardHome />;
+      case "dashboard": return <DashboardHome apiOnline={apiOnline} dbOnline={dbOnline} />;
       case "benchmark": return <CatalystBenchmark />;
+      // Merged catalyst view: routes to the role-appropriate component
+      case "catalyst": return isResearcher ? <CatalystComparison /> : <CatalystBenchmark />;
       // Student views
       case "tutorials": return <Tutorials />;
       case "explorer": return <ParameterExplorer />;
@@ -286,7 +324,54 @@ export function AppShell() {
         </button>
 
         <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto custom-scroll">
-          {allNavItems.map((section) => (
+          {/* Top-level ungrouped items — shown to ALL roles */}
+          <div className="space-y-1">
+            {TOP_NAV.map((item) => {
+              const Icon = item.icon;
+              const active = activeView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setView(item.id)}
+                  className={cn(
+                    "w-full flex items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-all duration-150 border-l-2",
+                    active ? "" : "border-transparent hover:bg-[var(--bg-subtle)]"
+                  )}
+                  style={
+                    active
+                      ? {
+                          color: "var(--accent)",
+                          borderColor: "var(--accent)",
+                          background: "color-mix(in srgb, var(--accent) 8%, transparent)",
+                        }
+                      : { color: "var(--text-secondary)" }
+                  }
+                >
+                  <Icon
+                    className="h-[18px] w-[18px] mt-0.5 shrink-0"
+                    style={active ? { color: "var(--accent)" } : undefined}
+                  />
+                  <span className="min-w-0">
+                    <span
+                      className="block text-[13.5px] font-semibold leading-tight"
+                      style={active ? { color: "var(--accent)" } : { color: "var(--text-primary)" }}
+                    >
+                      {item.label}
+                    </span>
+                    <span className="block text-[11px] leading-tight mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                      {item.desc}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Divider between top-level and role-specific sections */}
+          <div className="border-t" style={{ borderColor: "var(--border)" }} />
+
+          {/* Role-specific grouped sections */}
+          {roleNav.map((section) => (
             <div key={section.section}>
               <div className="px-3 mb-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>
                 {section.section}
@@ -336,36 +421,20 @@ export function AppShell() {
           ))}
         </nav>
 
-        {/* Footer status — role-aware progressive disclosure */}
-        <div className="p-3 border-t" style={{ borderColor: "var(--border)" }}>
-          {isResearcher ? (
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-[10.5px]">
-                <span className={cn("h-1.5 w-1.5 rounded-full transition-colors", apiOnline ? "bg-emerald-500 animate-pulse" : "bg-red-500")} />
-                <span style={{ color: apiOnline ? "#10B981" : "#EF4444" }}>
-                  Python API: {apiOnline ? "Online" : "Offline"}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-[10.5px]">
-                <span className={cn("h-1.5 w-1.5 rounded-full transition-colors", dbOnline ? "bg-emerald-500" : "bg-red-500")} />
-                <span style={{ color: dbOnline ? "var(--text-secondary)" : "#EF4444" }}>
-                  Database: {dbOnline ? "Connected" : "Disconnected"}
-                </span>
-              </div>
-            </div>
-          ) : degraded ? (
-            <div
-              className="flex items-start gap-2 rounded-lg px-2.5 py-2 text-[10.5px] leading-relaxed"
-              style={{
-                background: "color-mix(in srgb, #F59E0B 8%, transparent)",
-                border: "1px solid color-mix(in srgb, #F59E0B 25%, transparent)",
-                color: "#F59E0B",
-              }}
-            >
-              <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
-              <span>Some advanced features are temporarily unavailable</span>
-            </div>
-          ) : null}
+        {/* Footer — minimal, just a subtle version number (no persistent status indicators) */}
+        <div className="px-4 py-2.5 border-t flex items-center justify-between" style={{ borderColor: "var(--border)" }}>
+          <span className="text-[10px] font-mono" style={{ color: "var(--text-secondary)", opacity: 0.6 }}>
+            ElectroSim v0.1
+          </span>
+          <button
+            onClick={() => setView("glossary")}
+            className="p-1.5 rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
+            style={{ color: "var(--text-secondary)" }}
+            title="Open glossary"
+            aria-label="Open glossary"
+          >
+            <HelpCircle className="h-3.5 w-3.5" />
+          </button>
         </div>
       </aside>
 
@@ -404,7 +473,42 @@ export function AppShell() {
                 </button>
               </div>
               <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto">
-                {allNavItems.map((section) => (
+                {/* Top-level ungrouped items */}
+                <div className="space-y-1">
+                  {TOP_NAV.map((item) => {
+                    const Icon = item.icon;
+                    const active = activeView === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => {
+                          setView(item.id);
+                          setMobileOpen(false);
+                        }}
+                        className={cn(
+                          "w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-all duration-150",
+                          active ? "" : "hover:bg-[var(--bg-subtle)]"
+                        )}
+                        style={
+                          active
+                            ? {
+                                color: "var(--accent)",
+                                background: "color-mix(in srgb, var(--accent) 8%, transparent)",
+                              }
+                            : { color: "var(--text-secondary)" }
+                        }
+                      >
+                        <Icon className="h-[18px] w-[18px]" style={active ? { color: "var(--accent)" } : undefined} />
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="border-t" style={{ borderColor: "var(--border)" }} />
+
+                {/* Role-specific grouped sections */}
+                {roleNav.map((section) => (
                   <div key={section.section}>
                     <div className="px-3 mb-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>
                       {section.section}
@@ -449,6 +553,24 @@ export function AppShell() {
 
       {/* ═══ Main ════════════════════════════════════════════════════════════ */}
       <div className="flex-1 flex flex-col min-w-0 relative z-10">
+        {/* Desktop top bar — thin, contains the glossary help button */}
+        <header
+          className="hidden md:flex h-12 items-center justify-end px-4 border-b backdrop-blur-xl"
+          style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--bg) 80%, transparent)" }}
+        >
+          <button
+            onClick={() => setView("glossary")}
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors hover:bg-[var(--bg-subtle)]"
+            style={{ color: "var(--text-secondary)" }}
+            title="Open glossary"
+            aria-label="Open glossary"
+          >
+            <HelpCircle className="h-4 w-4" />
+            <span className="hidden lg:inline">Glossary</span>
+          </button>
+        </header>
+
+        {/* Mobile header */}
         <header
           className="md:hidden h-14 flex items-center justify-between px-4 border-b backdrop-blur-xl"
           style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--bg) 80%, transparent)" }}
@@ -466,14 +588,26 @@ export function AppShell() {
               Electro<span style={{ color: "var(--accent)" }}>Sim</span>
             </span>
           </span>
-          {/* Mobile status: only show "LIVE" when truly online — never a false "OFFLINE" */}
-          {!degraded ? (
-            <div className="flex items-center gap-1.5 text-[10px] font-medium" style={{ color: "#10B981" }}>
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" /> LIVE
-            </div>
-          ) : (
-            <div className="w-10" />
-          )}
+          <div className="flex items-center gap-2">
+            {/* Glossary help button — available to ALL roles */}
+            <button
+              onClick={() => setView("glossary")}
+              className="p-2 rounded-lg hover:bg-[var(--bg-subtle)] transition-colors"
+              style={{ color: "var(--text-secondary)" }}
+              title="Open glossary"
+              aria-label="Open glossary"
+            >
+              <HelpCircle className="h-4 w-4" />
+            </button>
+            {/* Mobile status: only show "LIVE" when truly online — never a false "OFFLINE" */}
+            {!degraded ? (
+              <div className="flex items-center gap-1.5 text-[10px] font-medium" style={{ color: "#10B981" }}>
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" /> LIVE
+              </div>
+            ) : (
+              <div className="w-10" />
+            )}
+          </div>
         </header>
 
         <main className="flex-1 overflow-y-auto custom-scroll">

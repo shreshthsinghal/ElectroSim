@@ -1816,3 +1816,133 @@ Stage Summary:
   - Empty state for chart before first simulation
   - Role-aware system status (raw status only for Researcher)
   - Motion: animated chart draw-in, loading state, animated accordion, smooth transitions
+
+---
+Task ID: ia-restructure
+Agent: main
+Task: Restructure the information architecture (IA) of ElectroSim across 8 areas — landing page de-jargoning, role-aware nav regrouping, merged catalyst views, role-aware dashboard, simulation studio progressive disclosure, AI analysis collapsible details, session-gated splash, and housekeeping.
+
+Work Log:
+
+**A. Landing Page (`src/components/electrosim/landing-page.tsx`)**
+- AudienceSection: removed the interactive 3-tab Students/Professors/Researchers switcher (tab buttons, tab content cards, bullet points, AnimatePresence cross-fade). Replaced with a single static, non-interactive centered line of text: "Built for students learning the fundamentals, professors running a classroom, and researchers publishing results." No tabs, no cards, no bullets.
+- MetricReadout: added optional `title` prop, applied as a native `title` attribute on the root motion.div (with `cursor-help`). Wired up 4 tooltips from the hero metrics:
+  • ΔEₚ → "Peak separation — voltage difference between oxidation and reduction peaks"
+  • I_pc/I_pa → "Peak current ratio — 1.0 indicates a reversible reaction"
+  • Scan rate → "Speed of the voltage sweep during measurement"
+  • TOF → "Turnover frequency — catalytic events per second"
+- Changelog pill: changed text from "v2 — FOWA self-consistency validation is now live" to "New: More accurate kinetics extraction".
+- Solvers section de-jargoned:
+  • FIRM Solver desc → "Implicit solver optimized for catalytic systems. Handles high reaction rates without instability." (removed "non-uniform sinh grid" + "50 nodes")
+  • Automated Mechanism ID desc → "Automatically identifies your reaction mechanism from experimental data." (removed "Multi-feature scoring engine classifies 8 mechanism types")
+  • Removed the "Python Pipeline" card entirely.
+  • Changed grid from `md:grid-cols-3` to `md:grid-cols-2` (now 2 cards).
+  • Updated section subtitle from "Three numerical solvers and an AI engine…" to "A robust numerical solver and an automated mechanism ID engine…".
+- Cleaned up unused icon imports: GitBranch, BarChart3, GraduationCap, Presentation, Microscope (all were only used by the removed AudienceSection/Python Pipeline).
+
+**B. Role Selector (`src/components/electrosim/role-selector.tsx`)**
+- Added a new line directly below the "Choose your role to get a tailored experience. You can switch anytime." subtext: "Role sets your default view — every feature remains accessible from any role." (subtle, lower opacity).
+
+**C. App Shell / Sidebar (`src/components/electrosim/app-shell.tsx`)**
+- Removed the flat "Core" SHARED_NAV section.
+- New TOP_NAV (ungrouped, shown to ALL roles, max 2 items): Simulation Studio, Dashboard.
+- Restructured ROLE_NAV into role-appropriate grouped sections:
+  • Student: Learn (Tutorials, Glossary) · Practice (Parameter Explorer, Scan Rate Overlay, Guided FOWA, Mechanism Analysis, Catalyst) · Test (Mechanism Quiz) · Progress (My Progress)
+  • Professor: Teach (Assignments, Lecture Mode) · Assess (Grading, Mechanism Analysis) · Compare (Catalyst)
+  • Researcher: Analyze (Mechanism Analysis, Batch Processing) · Simulate (Multi-Scan FOWA) · Compare (Catalyst) · Manage (Workspace, Publication Export)
+- Mechanism Analysis (id "ai") is listed in Student's Practice, Professor's Assess, AND Researcher's Analyze groups (same component, role-appropriate placement).
+- Merged Catalyst Benchmark + Catalyst Comparison into a single nav item with id "catalyst". For Student/Professor: routes to CatalystBenchmark. For Researcher: routes to CatalystComparison. The routing decision is in renderView: `case "catalyst": return isResearcher ? <CatalystComparison /> : <CatalystBenchmark />`.
+- Removed "Catalyst Benchmark" (id "benchmark") and "Mechanism Analysis" (id "ai") from the shared top-level nav — they're now only in role-specific sections.
+- Glossary: kept in Student's "Learn" section AND added a HelpCircle icon button in the sidebar footer (desktop), the desktop top bar, and the mobile header — available to ALL roles.
+- Sidebar footer: removed ALL persistent API/DB status indicators for ALL roles. Footer now shows just a subtle "ElectroSim v0.1" version string + a small HelpCircle glossary button.
+- Added a new thin desktop top bar (h-12, hidden md:flex) with a HelpCircle "Glossary" button aligned right — this is the "top bar" for desktop.
+- Mobile header: added HelpCircle button next to the LIVE status indicator.
+- Kept the API/DB health polling (apiOnline, dbOnline state) — still used for the mobile LIVE indicator and passed as props to the ResearcherDashboard for the System Status card.
+- Cleaned up unused AlertTriangle import (was only used in the removed footer degraded message).
+
+**D. Dashboard (`src/components/electrosim/dashboard-home.tsx`)**
+- Complete rewrite to be role-aware. DashboardHome now accepts `{ apiOnline, dbOnline }` props and dispatches to StudentDashboard / ProfessorDashboard / ResearcherDashboard based on `useElectrosimStore((s) => s.role)`.
+- StudentDashboard:
+  • 4 mini-stat cards: Tutorials Completed (X/3), Quiz Streak (current), Badges Earned (X/8), Mechanisms ID'd (X/8)
+  • Reads progress from localStorage key `electrosim-progress-v1` (mirrors useStudentProgress shape) — tutorialsCompleted, currentStreak, badges, mechanismsIdentified
+  • SVG progress ring (tutorials completed / 3) with animated stroke-dashoffset
+  • "Next Suggested Lesson" card with the next lesson title and a "Continue learning →" CTA (routes to tutorials). When all 3 tutorials are done, shows a completion state with a "Take a quiz" CTA.
+  • "Recent Badge" card showing the most recently earned badge (name, icon, description) — or an empty state if no badges yet.
+- ProfessorDashboard:
+  • 4 mini-stat cards: Pending Submissions (grade == null), Assignments Due Soon (next 7 days), Class Average Grade, Total Students (unique studentIds)
+  • Fetches /api/assignments and /api/grading, flattens submissions across assignments
+  • "Recent Submissions" list (max 6) showing assignment title, student, detected mechanism, and grade/pending status — with a "Open grading →" link
+  • "Quick Actions" card: Create assignment, Grade submissions, Open Studio
+  • "Due Soon" card listing assignments due within 7 days
+- ResearcherDashboard (preserved from original + additions):
+  • Kept all 4 original StatCards (Simulations Run, Active Catalysts, Reports Generated, Publications) with the chart backgrounds
+  • Kept "Recent Simulations" list (now capped at 5 rows with max-h-96 scroll)
+  • Added new "System Status" card (moved from sidebar footer, researcher-only): shows Python API Online/Offline + Database Connected/Disconnected with green/red dots, plus an amber warning when API is offline
+  • Added "Quick Links" card: Batch Processing, Workspace, Open Studio
+  • Kept "Last Result" / empty state card
+- New reusable MiniStat component (compact stat tile without chart) for student/professor dashboards.
+- Added eslint-disable-next-line for the localStorage hydration setState-in-effect (same pattern as student/progress.tsx).
+
+**E. Simulation Studio (`src/components/electrosim/simulation-studio.tsx`)**
+- Accordion defaults fixed:
+  • Peak Analysis: `defaultOpen` (true) for ALL roles
+  • Validation: `defaultOpen={!simplified}` — expanded for Researcher, collapsed for Student/Professor
+  • Kinetic Parameters: unchanged (collapsed by default)
+  • Solver Performance: `defaultOpen={false}` for ALL roles (explicit)
+- Solver naming: renamed "Fast (alternate)" → "Fast (wider range)" in SOLVER_PLAIN.adam. Updated desc to "Alternative fast solver — handles a wider parameter range" to better distinguish from "Fast (recommended)".
+- Transfer Coefficient (α): replaced the disabled LiquidSlider with a static readout row that does NOT look like a slider:
+  • Lock icon + "Transfer Coefficient (α)" label on the left
+  • "0.50" value (muted color, tabular-nums) + "Coming in v0.2" badge on the right
+  • Helper text below: "Fixed at 0.50 — assumes reversible (Nernstian) electron transfer."
+  • Styled to match other readout values (same label/value layout as LiquidSlider's header row, minus the input element).
+
+**F. Mechanism Analysis (`src/components/electrosim/ai-analysis.tsx`)**
+- Wrapped the "Confidence Breakdown" section in a collapsible "Advanced details" toggle.
+- Role-aware default state: `const [advancedOpen, setAdvancedOpen] = useState(isResearcher)` — collapsed by default for Student/Professor, expanded by default for Researcher.
+- The toggle header shows a TrendingUp icon + "Advanced details" label + "Confidence breakdown" subtitle + a ChevronDown that rotates -90° when collapsed.
+- AnimatePresence height animation (250ms) for expand/collapse, matching the Simulation Studio accordion timing.
+- Cleaned up unused imports: removed Copy, Check icons and the unused `copied` state variable (pre-existing dead code).
+
+**G. Splash Animation (`src/components/electrosim/landing-page.tsx`)**
+- Added sessionStorage-based gating (per-session, not forever):
+  • `SPLASH_FLAG = "electrosim_splash_seen"` constant
+  • `shouldShowSplash()` helper: returns `false` if the flag exists in sessionStorage (skips splash), `true` otherwise. Wrapped in try/catch for private-mode safety.
+  • `markSplashSeen()` helper: sets the flag. Called at the top of Splash's useEffect (so a mid-animation navigation still records the visit).
+  • LandingPage's `showSplash` initial state uses lazy initializer: `useState<boolean>(() => shouldShowSplash())` — on subsequent mounts in the same session, the splash is skipped entirely (no flash, no animation).
+
+**H. Housekeeping**
+- Verified no nav items route to `coming-soon.tsx` — grep found zero imports of ComingSoon across the entire src tree.
+- Verified `logo.tsx` is not imported anywhere — grep found zero imports of `./logo` or `../logo`. The only "logo" references are: the inline LogoMark functions (in app-shell, landing-page, role-selector) and the `/logo.svg` favicon path in layout.tsx (a static public asset, not the React component).
+- Removed `src/components/electrosim/coming-soon.tsx` (50 lines, unused).
+- Removed `src/components/electrosim/logo.tsx` (106 lines, unused — replaced by inline LogoMark in prior studio-redesign task).
+- Cleaned up unused imports across all changed files (GitBranch, BarChart3, GraduationCap, Presentation, Microscope, AlertTriangle, Copy, Check).
+
+**Store (`src/lib/store.ts`)**
+- Added "catalyst" to the AppView union type.
+- Kept "benchmark" and "comparison" in AppView for backward compatibility (they're still valid view IDs, just not in the nav). The "catalyst" view routes to the role-appropriate component.
+
+**Lint + Type Check**
+- `npx eslint` on all 7 changed files: 0 errors, 0 warnings.
+- `bun run lint` (full project): 0 errors, 0 warnings.
+- `npx tsc --noEmit`: 0 errors in changed files (fixed one TS error: `C.textDim` → `C.textMuted` in dashboard-home.tsx MiniStat component, since the C palette object doesn't have a textDim key).
+- Dev server: restarted (the prior next-server was stuck at 82% CPU for 30+ min on the initial `/` compile — a pre-existing issue unrelated to these changes). After restart, homepage returns HTTP 200 in 12.6s (first compile) then 700ms (cached). API /api/health returns 200 OK.
+- Verified landing page content via curl + grep:
+  • "New: More accurate kinetics extraction" ✓ (changelog pill)
+  • "Built for students learning" ✓ (static audience text)
+  • "FIRM Solver" + "Automated Mechanism ID" ✓ (2 solver cards)
+  • "Python Pipeline" NOT present ✓ (removed)
+  • "non-uniform sinh" / "50 nodes" NOT present ✓ (de-jargoned)
+  • 4 `title=` tooltip attributes present on metric cards ✓
+
+Stage Summary:
+- Information architecture restructured across 7 component files + 1 store file:
+  • Landing page: de-jargoned, static audience text, tooltip-enhanced metrics, session-gated splash
+  • Role selector: clarifying subtext added
+  • App shell: flat Core section replaced with ungrouped top-level (Studio + Dashboard) + role-specific grouped sections (Learn/Practice/Test/Progress for Student; Teach/Assess/Compare for Professor; Analyze/Simulate/Compare/Manage for Researcher); catalyst views merged; sidebar footer stripped of status indicators; HelpCircle glossary buttons added to desktop top bar, mobile header, and sidebar footer
+  • Dashboard: fully role-aware with 3 distinct layouts (Student: progress ring + lessons + badges; Professor: submissions + grading + due dates; Researcher: preserved telemetry + new System Status card + Quick Links)
+  • Simulation Studio: accordion defaults fixed (Peak Analysis open for all; Validation open only for Researcher; Performance collapsed for all); solver renamed ("Fast (wider range)"); α slider converted to static readout with "Coming in v0.2" badge
+  • AI Analysis: Confidence Breakdown wrapped in role-aware "Advanced details" collapsible (collapsed for Student/Professor, expanded for Researcher)
+- 2 unused files removed (coming-soon.tsx, logo.tsx — 156 lines total).
+- All unused imports cleaned up across changed files.
+- 0 lint errors, 0 TypeScript errors, dev server responding HTTP 200.
+- The nav now has a clear hierarchy: 2 universal items at top, then role-tailored grouped sections — every feature remains accessible from every role, but the default view is role-appropriate.

@@ -10,13 +10,8 @@ import {
   ArrowRight,
   ChevronRight,
   Zap,
-  GitBranch,
   FileText,
-  BarChart3,
   FlaskConical,
-  GraduationCap,
-  Presentation,
-  Microscope,
 } from "lucide-react";
 import { useElectrosimStore } from "@/lib/store";
 
@@ -66,11 +61,36 @@ function LogoLockup({ size = 32, color = "currentColor" }: { size?: number; colo
 }
 
 // ── Splash Animation ────────────────────────────────────────────────────────
+// Gate to first visit per session (sessionStorage, not localStorage) so a refresh
+// during the same browser session skips the splash, but a new session shows it.
+const SPLASH_FLAG = "electrosim_splash_seen";
+
+function shouldShowSplash(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return !window.sessionStorage.getItem(SPLASH_FLAG);
+  } catch {
+    return true;
+  }
+}
+
+function markSplashSeen() {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(SPLASH_FLAG, "1");
+  } catch {
+    /* sessionStorage may be unavailable (private mode) — non-fatal */
+  }
+}
+
 function Splash({ onComplete }: { onComplete: () => void }) {
   const prefersReducedMotion = typeof window !== "undefined"
     && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
   useEffect(() => {
+    // Always mark as seen the moment the splash mounts, so a mid-animation
+    // navigation still records the visit.
+    markSplashSeen();
     if (prefersReducedMotion) {
       onComplete();
       return;
@@ -293,11 +313,12 @@ function CVChart({ _isInView }: { _isInView?: boolean }) {
 }
 
 // ── Metrics readout ─────────────────────────────────────────────────────────
-function MetricReadout({ label, value, unit, delay }: { label: string; value: string; unit: string; delay: number }) {
+function MetricReadout({ label, value, unit, delay, title }: { label: string; value: string; unit: string; delay: number; title?: string }) {
   return (
     <motion.div
-      className="flex flex-col gap-0.5 rounded-lg border p-3"
+      className="flex flex-col gap-0.5 rounded-lg border p-3 cursor-help"
       style={{ borderColor: "var(--border)", background: "var(--bg-subtle)" }}
+      title={title}
       initial={{ opacity: 0, y: 8 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
@@ -487,7 +508,7 @@ function Hero() {
             }}
           >
             <span className="h-1.5 w-1.5 rounded-full" style={{ background: "var(--accent)" }} />
-            v2 — FOWA self-consistency validation is now live
+            New: More accurate kinetics extraction
           </span>
         </motion.div>
 
@@ -572,10 +593,10 @@ function Hero() {
 
           {/* Metrics readout */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
-            <MetricReadout label="ΔEₚ" value="59" unit="mV" delay={1.4} />
-            <MetricReadout label="I_pc/I_pa" value="1.00" unit="" delay={1.5} />
-            <MetricReadout label="Scan rate" value="100" unit="mV/s" delay={1.6} />
-            <MetricReadout label="TOF" value="49.3" unit="s⁻¹" delay={1.7} />
+            <MetricReadout label="ΔEₚ" value="59" unit="mV" delay={1.4} title="Peak separation — voltage difference between oxidation and reduction peaks" />
+            <MetricReadout label="I_pc/I_pa" value="1.00" unit="" delay={1.5} title="Peak current ratio — 1.0 indicates a reversible reaction" />
+            <MetricReadout label="Scan rate" value="100" unit="mV/s" delay={1.6} title="Speed of the voltage sweep during measurement" />
+            <MetricReadout label="TOF" value="49.3" unit="s⁻¹" delay={1.7} title="Turnover frequency — catalytic events per second" />
           </div>
         </motion.div>
       </div>
@@ -584,89 +605,20 @@ function Hero() {
 }
 
 // ── Audience section ────────────────────────────────────────────────────────
+// Simplified to a single static, non-interactive line of text (no tabs, cards, or bullets).
 function AudienceSection() {
-  const [activeTab, setActiveTab] = useState<"students" | "professors" | "researchers">("students");
-
-  const tabs = [
-    {
-      id: "students" as const,
-      label: "Students",
-      icon: GraduationCap,
-      value: "Learn electrochemistry through interactive visual exploration.",
-      points: ["Interactive tutorials with live CV updates", "Parameter exploration playground", "Mechanism identification quizzes"],
-    },
-    {
-      id: "professors" as const,
-      label: "Professors",
-      icon: Presentation,
-      value: "Classroom-ready demos with reproducible assignments and figures.",
-      points: ["Create and auto-grade CV analysis assignments", "Lecture mode with live annotations", "Comparative catalyst benchmarking"],
-    },
-    {
-      id: "researchers" as const,
-      label: "Researchers",
-      icon: Microscope,
-      value: "Fast, accurate solvers and publication-ready figures for papers.",
-      points: ["Multi-scan FOWA with consistency checks", "Batch processing of multiple CVs", "Export figures in journal-specific formats"],
-    },
-  ];
-
-  const current = tabs.find((t) => t.id === activeTab)!;
-
   return (
     <section className="py-16 px-5">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-3xl text-center">
         <Reveal>
-          <h2 className="text-center text-3xl font-bold tracking-tight mb-2" style={{ color: "var(--text-primary)", fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
-            Built for everyone in electrochemistry.
-          </h2>
-          <p className="text-center text-sm mb-8" style={{ color: "var(--text-secondary)" }}>
-            Choose your role to get a tailored experience.
+          <p
+            className="text-base sm:text-lg leading-relaxed"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Built for students learning the fundamentals, professors running a classroom,
+            and researchers publishing results.
           </p>
         </Reveal>
-
-        {/* Tab buttons */}
-        <div className="flex justify-center gap-1 mb-8 rounded-lg p-1" style={{ background: "var(--bg-subtle)", border: "1px solid var(--border)" }}>
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className="flex-1 flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-all"
-              style={{
-                background: activeTab === tab.id ? "var(--accent)" : "transparent",
-                color: activeTab === tab.id ? "var(--accent-contrast)" : "var(--text-secondary)",
-              }}
-            >
-              <tab.icon className="h-4 w-4" />
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Tab content with cross-fade */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
-            className="rounded-xl p-8 text-center"
-            style={{ background: "var(--bg-subtle)", border: "1px solid var(--border)" }}
-          >
-            <current.icon className="h-10 w-10 mx-auto mb-4" style={{ color: "var(--accent)" }} />
-            <p className="text-lg font-medium mb-6" style={{ color: "var(--text-primary)" }}>
-              {current.value}
-            </p>
-            <div className="grid sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
-              {current.points.map((point, i) => (
-                <div key={i} className="text-sm text-left rounded-lg p-3" style={{ background: "var(--bg)", border: "1px solid var(--border)", color: "var(--text-secondary)" }}>
-                  {point}
-                </div>
-              ))}
-            </div>
-          </motion.div>
-        </AnimatePresence>
       </div>
     </section>
   );
@@ -677,34 +629,29 @@ function Solvers() {
   const cards = [
     {
       title: "FIRM Solver",
-      desc: "Fully implicit solver on a non-uniform sinh grid. Achieves high accuracy with 50 nodes — where other solvers need 200.",
+      desc: "Implicit solver optimized for catalytic systems. Handles high reaction rates without instability.",
       icon: Zap,
     },
     {
       title: "Automated Mechanism ID",
-      desc: "Multi-feature scoring engine classifies 8 mechanism types (E, EC, CE, ECE, EE, EC', ECEC) from your CV data with explainable reasoning.",
+      desc: "Automatically identifies your reaction mechanism from experimental data.",
       icon: FlaskConical,
-    },
-    {
-      title: "Python Pipeline",
-      desc: "Run simulations, extract parameters, and generate publication figures — all from your browser. No installation required.",
-      icon: GitBranch,
     },
   ];
 
   return (
     <section id="solvers" className="py-16 px-5" style={{ background: "var(--bg-subtle)" }}>
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-4xl">
         <Reveal>
           <h2 className="text-3xl font-bold tracking-tight mb-2" style={{ color: "var(--text-primary)", fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>
             The engine room.
           </h2>
           <p className="text-sm mb-10" style={{ color: "var(--text-secondary)" }}>
-            Three numerical solvers and an AI engine, all running in your browser.
+            A robust numerical solver and an automated mechanism ID engine, all running in your browser.
           </p>
         </Reveal>
 
-        <div className="grid md:grid-cols-3 gap-4">
+        <div className="grid md:grid-cols-2 gap-4">
           {cards.map((card, i) => (
             <Reveal key={card.title} delay={i * 0.1}>
               <div
@@ -909,7 +856,9 @@ function Footer() {
 
 // ── Main component ──────────────────────────────────────────────────────────
 export function LandingPage() {
-  const [showSplash, setShowSplash] = useState(true);
+  // Gate splash to first-ever visit per browser session (sessionStorage).
+  // Subsequent mounts in the same session skip the splash entirely.
+  const [showSplash, setShowSplash] = useState<boolean>(() => shouldShowSplash());
   const [theme, setTheme] = useState<"light" | "dark">("dark");
 
   // Initialize theme from OS preference

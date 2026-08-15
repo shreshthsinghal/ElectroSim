@@ -13,11 +13,11 @@ import {
   Target,
   TrendingUp,
   AlertCircle,
-  Copy,
-  Check,
+  ChevronDown,
 } from "lucide-react";
 import { extractParameters } from "@/lib/api";
 import type { ExtractResponse } from "@/lib/electrosim-types";
+import { useElectrosimStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 const EASE = [0.25, 1, 0.5, 1] as const;
@@ -128,6 +128,12 @@ function ParticleStream({ active }: { active: boolean }) {
  * MAIN AI ANALYSIS PAGE
  * ════════════════════════════════════════════════════════════════════════════ */
 export function AiAnalysis() {
+  const role = useElectrosimStore((s) => s.role) || "researcher";
+  // For Student/Professor: the Confidence Breakdown is hidden inside an
+  // "Advanced details" toggle that's collapsed by default. For Researcher:
+  // shown expanded by default (current behavior).
+  const isResearcher = role === "researcher";
+  const [advancedOpen, setAdvancedOpen] = useState(isResearcher);
   const [dragging, setDragging] = useState(false);
   const [file, setFile] = useState<{ name: string; size: string } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -135,7 +141,6 @@ export function AiAnalysis() {
   const [error, setError] = useState<string | null>(null);
   // Phase: "idle" (AI core breathing) → "ingesting" (particles + spin) → "skeleton" → "results"
   const [phase, setPhase] = useState<"idle" | "ingesting" | "skeleton" | "results">("idle");
-  const [copied, setCopied] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Force light bg
@@ -482,17 +487,47 @@ export function AiAnalysis() {
                       </div>
                     </div>
 
-                    {/* Confidence breakdown */}
-                    <div className="rounded-xl border border-[#2A2A2A] p-5">
-                      <h3 className="text-[13.5px] font-semibold text-[#E5E5E5] mb-3">Confidence Breakdown</h3>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        {Object.entries(result.confidence).map(([k, v]) => (
-                          <div key={k} className="text-center">
-                            <div className="font-mono text-[18px] font-bold text-gradient-ai tabular-nums">{v.toFixed(1)}%</div>
-                            <div className="text-[10px] text-[#525252] mt-0.5 capitalize">{k.replace(/([A-Z])/g, " $1").trim()}</div>
-                          </div>
-                        ))}
-                      </div>
+                    {/* Confidence breakdown — role-aware progressive disclosure.
+                        Student/Professor: hidden inside an "Advanced details" toggle (collapsed by default).
+                        Researcher: shown expanded by default. */}
+                    <div className="rounded-xl border border-[#2A2A2A] overflow-hidden">
+                      <button
+                        onClick={() => setAdvancedOpen((v) => !v)}
+                        className="w-full flex items-center gap-2 px-5 py-3 text-left transition-colors hover:bg-[#161616]"
+                        aria-expanded={advancedOpen}
+                      >
+                        <TrendingUp className="h-4 w-4 text-[#8B5CF6]" />
+                        <span className="text-[13.5px] font-semibold text-[#E5E5E5] flex-1">Advanced details</span>
+                        <span className="text-[10.5px] text-[#525252] mr-2">Confidence breakdown</span>
+                        <motion.div
+                          animate={{ rotate: advancedOpen ? 0 : -90 }}
+                          transition={{ duration: 0.25, ease: "easeInOut" }}
+                        >
+                          <ChevronDown className="h-4 w-4 text-[#525252]" />
+                        </motion.div>
+                      </button>
+                      <AnimatePresence initial={false}>
+                        {advancedOpen && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.25, ease: EASE }}
+                            className="overflow-hidden"
+                          >
+                            <div className="p-5 pt-0">
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                {Object.entries(result.confidence).map(([k, v]) => (
+                                  <div key={k} className="text-center">
+                                    <div className="font-mono text-[18px] font-bold text-gradient-ai tabular-nums">{v.toFixed(1)}%</div>
+                                    <div className="text-[10px] text-[#525252] mt-0.5 capitalize">{k.replace(/([A-Z])/g, " $1").trim()}</div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
                   </motion.div>
                 )}

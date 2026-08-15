@@ -15,6 +15,8 @@ export type AppView =
   | "dashboard"
   | "ai"
   | "benchmark"
+  | "comparison"
+  | "catalyst"
   // Student-specific
   | "tutorials"
   | "quiz"
@@ -31,8 +33,7 @@ export type AppView =
   | "batch"
   | "fowa"
   | "export"
-  | "workspace"
-  | "comparison";
+  | "workspace";
 
 interface AppState {
   /** Which top-level view is currently shown. */
