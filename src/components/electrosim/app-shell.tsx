@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
@@ -10,6 +10,8 @@ import {
   ArrowLeft,
   Menu,
   X,
+  Sun,
+  Moon,
   GraduationCap,
   Presentation,
   Microscope,
@@ -181,7 +183,7 @@ const ROLE_LABELS: Record<UserRole, { label: string; icon: typeof GraduationCap 
 };
 
 /**
- * Dark theme tokens — applied as CSS custom properties on the root wrapper.
+ * Theme tokens — applied as CSS custom properties on the root wrapper.
  * Children resolve `var(--accent)` etc. for a single unified accent system.
  */
 const DARK_THEME = {
@@ -196,6 +198,18 @@ const DARK_THEME = {
   color: "var(--text-primary)",
 } as React.CSSProperties;
 
+const LIGHT_THEME = {
+  "--bg": "#FFFFFF",
+  "--bg-subtle": "#FAFAFA",
+  "--text-primary": "#0A0A0A",
+  "--text-secondary": "#6B7280",
+  "--border": "#E5E7EB",
+  "--accent": "#2563EB",
+  "--accent-contrast": "#FFFFFF",
+  background: "var(--bg)",
+  color: "var(--text-primary)",
+} as React.CSSProperties;
+
 export function AppShell() {
   const view = useElectrosimStore((s) => s.view);
   const setView = useElectrosimStore((s) => s.setView);
@@ -204,6 +218,28 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [apiOnline, setApiOnline] = useState(true);
   const [dbOnline, setDbOnline] = useState(true);
+  const [theme, setTheme] = useState<"light" | "dark">("dark");
+
+  // Initialize theme from the shared global (set by landing page / role selector)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const stored = (window as any).__electrosimTheme;
+    const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+    const initial = stored || (prefersDark ? "dark" : "light");
+    queueMicrotask(() => {
+      setTheme(initial as "light" | "dark");
+    });
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === "light" ? "dark" : "light";
+      if (typeof window !== "undefined") (window as any).__electrosimTheme = next;
+      return next;
+    });
+  }, []);
+
+  const themeVars = theme === "light" ? LIGHT_THEME : DARK_THEME;
 
   useEffect(() => {
     if (view === "landing" || view === "role-select") {
@@ -270,7 +306,7 @@ export function AppShell() {
   };
 
   return (
-    <div className="dark-bg min-h-screen flex" style={DARK_THEME}>
+    <div className="min-h-screen flex" style={{ ...themeVars, transition: "background 0.3s, color 0.3s" }}>
       <div aria-hidden className="pointer-events-none fixed inset-0 dot-grid opacity-20 z-0" />
 
       {/* ═══ Desktop sidebar ════════════════════════════════════════════════ */}
@@ -553,9 +589,9 @@ export function AppShell() {
 
       {/* ═══ Main ════════════════════════════════════════════════════════════ */}
       <div className="flex-1 flex flex-col min-w-0 relative z-10">
-        {/* Desktop top bar — thin, contains the glossary help button */}
+        {/* Desktop top bar — contains glossary + theme toggle */}
         <header
-          className="hidden md:flex h-12 items-center justify-end px-4 border-b backdrop-blur-xl"
+          className="hidden md:flex h-12 items-center justify-end gap-2 px-4 border-b backdrop-blur-xl"
           style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--bg) 80%, transparent)" }}
         >
           <button
@@ -567,6 +603,25 @@ export function AppShell() {
           >
             <HelpCircle className="h-4 w-4" />
             <span className="hidden lg:inline">Glossary</span>
+          </button>
+          {/* Theme toggle */}
+          <button
+            onClick={toggleTheme}
+            className="relative h-9 w-9 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--bg-subtle)]"
+            aria-label="Toggle theme"
+            style={{ border: "1px solid var(--border)" }}
+          >
+            <AnimatePresence mode="wait">
+              {theme === "light" ? (
+                <motion.div key="sun" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.2 }}>
+                  <Sun className="h-4 w-4" style={{ color: "var(--text-primary)" }} />
+                </motion.div>
+              ) : (
+                <motion.div key="moon" initial={{ rotate: 90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -90, opacity: 0 }} transition={{ duration: 0.2 }}>
+                  <Moon className="h-4 w-4" style={{ color: "var(--text-primary)" }} />
+                </motion.div>
+              )}
+            </AnimatePresence>
           </button>
         </header>
 
@@ -598,6 +653,24 @@ export function AppShell() {
               aria-label="Open glossary"
             >
               <HelpCircle className="h-4 w-4" />
+            </button>
+            {/* Theme toggle */}
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-lg hover:bg-[var(--bg-subtle)] transition-colors"
+              aria-label="Toggle theme"
+            >
+              <AnimatePresence mode="wait">
+                {theme === "light" ? (
+                  <motion.div key="sun-m" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.2 }}>
+                    <Sun className="h-4 w-4" style={{ color: "var(--text-primary)" }} />
+                  </motion.div>
+                ) : (
+                  <motion.div key="moon-m" initial={{ rotate: 90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -90, opacity: 0 }} transition={{ duration: 0.2 }}>
+                    <Moon className="h-4 w-4" style={{ color: "var(--text-primary)" }} />
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </button>
             {/* Mobile status: only show "LIVE" when truly online — never a false "OFFLINE" */}
             {!degraded ? (
