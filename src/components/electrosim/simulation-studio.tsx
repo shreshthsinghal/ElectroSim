@@ -94,7 +94,7 @@ function TickerNumber({ value, suffix, color, disabled }: { value: number | stri
   return (
     <span
       key={String(value)}
-      className="scramble-text text-[14px] font-semibold tabular-nums ticker-bounce"
+      className="text-[14px] font-semibold tabular-nums ticker-bounce"
       style={{ color: disabled ? C.textMuted : color || C.text }}
     >
       {value}
@@ -151,14 +151,64 @@ function LiquidSlider({ label, unit, value, min, max, step, onChange, hint, colo
   onChange: (v: number) => void; hint?: string; color?: string; disabled?: boolean; disabledNote?: string;
 }) {
   const fillPct = ((value - min) / (max - min)) * 100;
+  const [editing, setEditing] = useState(false);
+  const [inputValue, setInputValue] = useState(String(value));
+
+  useEffect(() => { setInputValue(String(value)); }, [value]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInputValue(e.target.value);
+  };
+
+  const handleInputCommit = () => {
+    const num = Number(inputValue);
+    if (!isNaN(num)) {
+      const clamped = Math.max(min, Math.min(max, num));
+      onChange(clamped);
+      setInputValue(String(clamped));
+    } else {
+      setInputValue(String(value));
+    }
+    setEditing(false);
+  };
+
   return (
     <div className="py-2.5">
       <div className="flex items-center justify-between mb-2">
-        <label className="flex items-center gap-1.5 text-[12.5px] font-medium" style={{ color: C.textSec }}>
+        <label className="flex items-center gap-1.5 text-[12.5px] font-medium" style={{ color: C.textSec, fontFamily: "system-ui, sans-serif" }}>
           {disabled && <Lock className="h-3 w-3" style={{ color: C.textMuted }} />}
           {label}
         </label>
-        <TickerNumber value={value} suffix={unit} color={C.text} disabled={disabled} />
+        <div className="flex items-center gap-1.5">
+          {editing && !disabled ? (
+            <input
+              type="number"
+              value={inputValue}
+              onChange={handleInputChange}
+              onBlur={handleInputCommit}
+              onKeyDown={(e) => { if (e.key === "Enter") handleInputCommit(); if (e.key === "Escape") { setInputValue(String(value)); setEditing(false); } }}
+              className="w-20 px-2 py-0.5 text-[13px] text-right rounded border outline-none"
+              style={{
+                color: C.text,
+                background: C.bg,
+                borderColor: C.accent,
+                fontFamily: "system-ui, sans-serif",
+              }}
+              autoFocus
+              min={min}
+              max={max}
+              step={step}
+            />
+          ) : (
+            <button
+              onClick={() => !disabled && setEditing(true)}
+              className="text-[14px] font-semibold tabular-nums px-1 py-0.5 rounded hover:bg-[var(--bg-subtle)] transition-colors"
+              style={{ color: disabled ? C.textMuted : C.text, fontFamily: "system-ui, sans-serif", cursor: disabled ? "default" : "text" }}
+            >
+              {value}{unit && <span className="text-[11px] ml-0.5" style={{ color: C.textMuted }}>{unit}</span>}
+            </button>
+          )}
+        </div>
       </div>
       <div className="relative">
         <input
@@ -180,11 +230,11 @@ function LiquidSlider({ label, unit, value, min, max, step, onChange, hint, colo
         )}
       </div>
       {disabledNote ? (
-        <p className="mt-1.5 text-[10.5px] leading-relaxed flex items-start gap-1" style={{ color: C.textMuted }}>
+        <p className="mt-1.5 text-[10.5px] leading-relaxed flex items-start gap-1" style={{ color: C.textMuted, fontFamily: "system-ui, sans-serif" }}>
           <Info className="h-3 w-3 mt-0.5 shrink-0" />{disabledNote}
         </p>
       ) : hint ? (
-        <p className="mt-1.5 text-[10.5px]" style={{ color: C.textMuted }}>{hint}</p>
+        <p className="mt-1.5 text-[10.5px]" style={{ color: C.textMuted, fontFamily: "system-ui, sans-serif" }}>{hint}</p>
       ) : null}
     </div>
   );
@@ -252,13 +302,13 @@ function SolverCard({ id, label, desc, technicalLabel, technicalDesc, showTechni
           <div className="text-[13px] font-semibold truncate" style={{ color: C.text }}>{label}</div>
           {showTechnical && technicalLabel ? (
             <>
-              <div className="text-[10.5px] mt-0.5 scramble-text" style={{ color: C.accent }}>
+              <div className="text-[10.5px] mt-0.5" style={{ color: C.accent }}>
                 {technicalLabel}
               </div>
-              <div className="text-[10.5px] scramble-text" style={{ color: C.textDim }}>{technicalDesc}</div>
+              <div className="text-[10.5px]" style={{ color: C.textDim }}>{technicalDesc}</div>
             </>
           ) : (
-            <div className="text-[11px] scramble-text mt-0.5" style={{ color: C.textMuted }}>{desc}</div>
+            <div className="text-[11px] mt-0.5" style={{ color: C.textMuted }}>{desc}</div>
           )}
         </div>
         {selected && (
@@ -385,7 +435,7 @@ function RetinaGraph({ result, loading, reducedMotion }: { result: SimulationRes
             />
           ))}
         </div>
-        <span className="text-[12px] scramble-text" style={{ color: C.textMuted }}>solving diffusion equations…</span>
+        <span className="text-[12px]" style={{ color: C.textMuted }}>solving diffusion equations…</span>
       </div>
     );
   }
@@ -450,36 +500,36 @@ function RetinaGraph({ result, loading, reducedMotion }: { result: SimulationRes
         </defs>
 
         {/* Grid lines */}
-        <g stroke="rgba(255,255,255,0.04)" strokeWidth="0.5">
+        <g stroke="var(--border)" strokeWidth="0.5" opacity="0.6">
           {yTicks.map((tv, i) => <line key={`gy-${i}`} x1={PAD_L} y1={y(tv)} x2={W - PAD_R} y2={y(tv)} />)}
           {xTicks.map((tv, i) => <line key={`gx-${i}`} x1={x(tv)} y1={PAD_T} x2={x(tv)} y2={H - PAD_B} />)}
         </g>
 
         {/* Axes */}
-        <g stroke="rgba(255,255,255,0.2)" strokeWidth="1">
+        <g stroke="var(--text-secondary)" strokeWidth="1" opacity="0.5">
           <line x1={PAD_L} y1={PAD_T} x2={PAD_L} y2={H - PAD_B} />
           <line x1={PAD_L} y1={H - PAD_B} x2={W - PAD_R} y2={H - PAD_B} />
         </g>
-        <line x1={PAD_L} y1={zeroY} x2={W - PAD_R} y2={zeroY} stroke="rgba(255,255,255,0.12)" strokeWidth="0.5" strokeDasharray="4 4" />
+        <line x1={PAD_L} y1={zeroY} x2={W - PAD_R} y2={zeroY} stroke="var(--text-secondary)" strokeWidth="0.5" strokeDasharray="4 4" opacity="0.3" />
 
         {/* X-axis ticks + labels */}
         {xTicks.map((tv, i) => (
           <g key={`xt-${i}`}>
-            <line x1={x(tv)} y1={H - PAD_B} x2={x(tv)} y2={H - PAD_B + 4} stroke="rgba(255,255,255,0.3)" strokeWidth="1" />
-            <text x={x(tv)} y={H - PAD_B + 16} textAnchor="middle" fill={C.textMuted} fontSize="10" fontFamily="ui-monospace, monospace">{fmtNum(tv)}</text>
+            <line x1={x(tv)} y1={H - PAD_B} x2={x(tv)} y2={H - PAD_B + 5} stroke="var(--text-secondary)" strokeWidth="1" opacity="0.5" />
+            <text x={x(tv)} y={H - PAD_B + 18} textAnchor="middle" fill="var(--text-secondary)" fontSize="11" fontFamily="system-ui, sans-serif">{fmtNum(tv)}</text>
           </g>
         ))}
         {/* Y-axis ticks + labels */}
         {yTicks.map((tv, i) => (
           <g key={`yt-${i}`}>
-            <line x1={PAD_L - 4} y1={y(tv)} x2={PAD_L} y2={y(tv)} stroke="rgba(255,255,255,0.3)" strokeWidth="1" />
-            <text x={PAD_L - 8} y={y(tv) + 3} textAnchor="end" fill={C.textMuted} fontSize="10" fontFamily="ui-monospace, monospace">{fmtNum(tv)}</text>
+            <line x1={PAD_L - 5} y1={y(tv)} x2={PAD_L} y2={y(tv)} stroke="var(--text-secondary)" strokeWidth="1" opacity="0.5" />
+            <text x={PAD_L - 10} y={y(tv) + 4} textAnchor="end" fill="var(--text-secondary)" fontSize="11" fontFamily="system-ui, sans-serif">{fmtNum(tv)}</text>
           </g>
         ))}
 
         {/* Axis labels */}
-        <text x={W / 2} y={H - 8} textAnchor="middle" fill={C.textSec} fontSize="11" fontFamily="ui-monospace, monospace">Potential E (mV vs Ag/AgCl)</text>
-        <text x={16} y={H / 2} textAnchor="middle" fill={C.textSec} fontSize="11" fontFamily="ui-monospace, monospace" transform={`rotate(-90 16 ${H / 2})`}>Current I (uA)</text>
+        <text x={W / 2} y={H - 6} textAnchor="middle" fill="var(--text-primary)" fontSize="12" fontFamily="system-ui, sans-serif" fontWeight="500">Potential (mV vs Ag/AgCl)</text>
+        <text x={14} y={H / 2} textAnchor="middle" fill="var(--text-primary)" fontSize="12" fontFamily="system-ui, sans-serif" fontWeight="500" transform={`rotate(-90 14 ${H / 2})`}>Current (µA)</text>
 
         {/* Fill under curve */}
         {displayPath && <path d={`${displayPath} L ${x(maxP).toFixed(1)} ${zeroY} L ${x(minP).toFixed(1)} ${zeroY} Z`} fill="url(#curve-fill)" />}
@@ -507,9 +557,9 @@ function RetinaGraph({ result, loading, reducedMotion }: { result: SimulationRes
             <line x1={x(epcVal)} y1={y(ipcVal)} x2={x(epcVal)} y2={H - PAD_B} stroke={C.accentSolid} strokeWidth="1" strokeDasharray="3 3" opacity="0.5" />
             <circle cx={x(epcVal)} cy={y(ipcVal)} r="6" fill="none" stroke={C.accentSolid} strokeWidth="2" />
             <circle cx={x(epcVal)} cy={y(ipcVal)} r="3" fill={C.accentSolid} />
-            <rect x={x(epcVal) + 8} y={y(ipcVal) - 22} width="100" height="32" rx="4" fill="rgba(59, 130, 246, 0.12)" stroke={C.accentSolid} strokeWidth="0.5" />
-            <text x={x(epcVal) + 14} y={y(ipcVal) - 10} fill={C.accentSolid} fontSize="9" fontFamily="ui-monospace, monospace" fontWeight="600">E_pc: {epcVal} mV</text>
-            <text x={x(epcVal) + 14} y={y(ipcVal) + 2} fill={C.accentSolid} fontSize="9" fontFamily="ui-monospace, monospace" fontWeight="600">I_pc: {ipcVal} uA</text>
+            <rect x={x(epcVal) + 8} y={y(ipcVal) - 26} width="130" height="36" rx="4" fill="rgba(59, 130, 246, 0.12)" stroke={C.accentSolid} strokeWidth="0.5" />
+            <text x={x(epcVal) + 14} y={y(ipcVal) - 10} fill={C.accentSolid} fontSize="11" fontFamily="system-ui, sans-serif" fontWeight="600">E_pc: {epcVal} mV</text>
+            <text x={x(epcVal) + 14} y={y(ipcVal) + 4} fill={C.accentSolid} fontSize="11" fontFamily="system-ui, sans-serif" fontWeight="600">I_pc: {ipcVal} µA</text>
           </g>
         )}
         {epaVal != null && ipaVal != null && !isCat && (
@@ -517,17 +567,17 @@ function RetinaGraph({ result, loading, reducedMotion }: { result: SimulationRes
             <line x1={x(epaVal)} y1={y(ipaVal)} x2={x(epaVal)} y2={H - PAD_B} stroke={C.accentSoft} strokeWidth="1" strokeDasharray="3 3" opacity="0.5" />
             <circle cx={x(epaVal)} cy={y(ipaVal)} r="6" fill="none" stroke={C.accentSoft} strokeWidth="2" />
             <circle cx={x(epaVal)} cy={y(ipaVal)} r="3" fill={C.accentSoft} />
-            <rect x={x(epaVal) + 8} y={y(epaVal) - 22} width="100" height="32" rx="4" fill="rgba(96, 165, 250, 0.12)" stroke={C.accentSoft} strokeWidth="0.5" />
-            <text x={x(epaVal) + 14} y={y(ipaVal) - 10} fill={C.accentSoft} fontSize="9" fontFamily="ui-monospace, monospace" fontWeight="600">E_pa: {epaVal} mV</text>
-            <text x={x(epaVal) + 14} y={y(ipaVal) + 2} fill={C.accentSoft} fontSize="9" fontFamily="ui-monospace, monospace" fontWeight="600">I_pa: {ipaVal} uA</text>
+            <rect x={x(epaVal) + 8} y={y(ipaVal) - 26} width="130" height="36" rx="4" fill="rgba(96, 165, 250, 0.12)" stroke={C.accentSoft} strokeWidth="0.5" />
+            <text x={x(epaVal) + 14} y={y(ipaVal) - 10} fill={C.accentSoft} fontSize="11" fontFamily="system-ui, sans-serif" fontWeight="600">E_pa: {epaVal} mV</text>
+            <text x={x(epaVal) + 14} y={y(ipaVal) + 4} fill={C.accentSoft} fontSize="11" fontFamily="system-ui, sans-serif" fontWeight="600">I_pa: {ipaVal} µA</text>
           </g>
         )}
         {/* Catalytic plateau pin */}
         {isCat && ipcVal != null && (
           <g>
             <line x1={x(0)} y1={y(ipcVal)} x2={x(0)} y2={H - PAD_B} stroke={C.warning} strokeWidth="1" strokeDasharray="3 3" opacity="0.5" />
-            <rect x={x(0) + 8} y={y(ipcVal) - 18} width="120" height="16" rx="4" fill="rgba(245, 158, 11, 0.12)" stroke={C.warning} strokeWidth="0.5" />
-            <text x={x(0) + 14} y={y(ipcVal) - 6} fill={C.warning} fontSize="9" fontFamily="ui-monospace, monospace" fontWeight="600">Plateau: {ipcVal} uA</text>
+            <rect x={x(0) + 8} y={y(ipcVal) - 22} width="140" height="20" rx="4" fill="rgba(245, 158, 11, 0.12)" stroke={C.warning} strokeWidth="0.5" />
+            <text x={x(0) + 14} y={y(ipcVal) - 6} fill={C.warning} fontSize="11" fontFamily="system-ui, sans-serif" fontWeight="600">Plateau: {ipcVal} µA</text>
           </g>
         )}
 
@@ -544,19 +594,23 @@ function RetinaGraph({ result, loading, reducedMotion }: { result: SimulationRes
       {/* Floating tooltip */}
       {hover && (
         <div
-          className="crosshair-tooltip absolute px-3 py-2 pointer-events-none z-10"
+          className="crosshair-tooltip absolute pointer-events-none z-10"
           style={{
             left: `${(hover.x / W) * 100}%`,
             top: `${(hover.y / H) * 100}%`,
-            transform: "translate(-50%, calc(-100% - 12px))",
-            background: "rgba(20, 20, 22, 0.95)",
-            border: "1px solid rgba(59, 130, 246, 0.3)",
+            transform: "translate(-50%, calc(-100% - 14px))",
+            background: "var(--bg-subtle)",
+            border: "1px solid var(--accent)",
             borderRadius: 8,
-            backdropFilter: "blur(12px)",
+            padding: "8px 12px",
+            boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
+            minWidth: 120,
           }}
         >
-          <div className="text-[10px] scramble-text" style={{ color: C.textMuted }}>E = {hover.pot.toFixed(1)} mV</div>
-          <div className="text-[12px] font-semibold scramble-text" style={{ color: C.text }}>I = {hover.cur.toFixed(2)} uA</div>
+          <div className="text-[11px]" style={{ color: C.textMuted, fontFamily: "system-ui, sans-serif" }}>Potential</div>
+          <div className="text-[14px] font-semibold" style={{ color: C.text, fontFamily: "system-ui, sans-serif" }}>{hover.pot.toFixed(1)} mV</div>
+          <div className="text-[11px] mt-1" style={{ color: C.textMuted, fontFamily: "system-ui, sans-serif" }}>Current</div>
+          <div className="text-[14px] font-semibold" style={{ color: C.accent, fontFamily: "system-ui, sans-serif" }}>{hover.cur.toFixed(2)} µA</div>
         </div>
       )}
     </div>
@@ -612,14 +666,14 @@ function AccordionItem({ title, icon, children, defaultOpen = false, reducedMoti
  * ════════════════════════════════════════════════════════════════════════════ */
 function ScrambleValue({ value, active, suffix, color }: { value: number | null | undefined; active: boolean; suffix?: string; color?: string }) {
   const display = useScramble(value, active);
-  return <span className="scramble-text tabular-nums" style={{ color: color || C.text }}>{display}{suffix}</span>;
+  return <span className="tabular-nums" style={{ color: color || C.text }}>{display}{suffix}</span>;
 }
 
 function ParamRow({ label, value, color, muted }: { label: string; value: React.ReactNode; color?: string; muted?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-2">
       <dt className="text-[12px]" style={{ color: muted ? C.textMuted : C.textSec }}>{label}</dt>
-      <dd className="scramble-text text-[12.5px] font-semibold text-right" style={{ color: color || (muted ? C.textMuted : C.text) }}>{value}</dd>
+      <dd className="text-[12.5px] font-semibold text-right" style={{ color: color || (muted ? C.textMuted : C.text) }}>{value}</dd>
     </div>
   );
 }
@@ -628,7 +682,7 @@ function Stat({ label, value, color }: { label: string; value: React.ReactNode; 
   return (
     <div className="px-3 py-2.5">
       <div className="text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: C.textMuted }}>{label}</div>
-      <div className="scramble-text text-[13px] font-semibold tabular-nums mt-0.5" style={{ color }}>{value}</div>
+      <div className="text-[13px] font-semibold tabular-nums mt-0.5" style={{ color }}>{value}</div>
     </div>
   );
 }
@@ -751,7 +805,7 @@ function ValidationBlock({ validation, scrambling }: { validation: Validation; s
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-lg p-3" style={{ border: `1px solid ${C.border}`, background: C.surfaceAlt }}>
             <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: C.textMuted }}>Lambda Input</div>
-            <div className="mt-1 scramble-text text-[17px] font-semibold tabular-nums" style={{ color: C.text }}>
+            <div className="mt-1 text-[17px] font-semibold tabular-nums" style={{ color: C.text }}>
               <ScrambleValue value={validation.lambda_input} active={scrambling} />
             </div>
           </div>
@@ -760,7 +814,7 @@ function ValidationBlock({ validation, scrambling }: { validation: Validation; s
             style={{ borderColor: isGood ? `${C.success}30` : `${C.warning}30`, background: isGood ? `${C.success}08` : `${C.warning}08` }}
           >
             <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: isGood ? C.success : C.warning }}>Lambda Extracted (FOWA)</div>
-            <div className="mt-1 scramble-text text-[17px] font-semibold tabular-nums" style={{ color: isGood ? C.success : C.warning }}>
+            <div className="mt-1 text-[17px] font-semibold tabular-nums" style={{ color: isGood ? C.success : C.warning }}>
               <ScrambleValue value={validation.lambda_fowa} active={scrambling} />
             </div>
           </div>
@@ -783,13 +837,13 @@ function ValidationBlock({ validation, scrambling }: { validation: Validation; s
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-lg p-3" style={{ border: `1px solid ${C.border}`, background: C.surfaceAlt }}>
           <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: C.textMuted }}>Predicted I_pa</div>
-          <div className="mt-1 scramble-text text-[15px] font-semibold tabular-nums" style={{ color: C.text }}>
+          <div className="mt-1 text-[15px] font-semibold tabular-nums" style={{ color: C.text }}>
             <ScrambleValue value={validation.predicted_ipa} active={scrambling} suffix=" uA" />
           </div>
         </div>
         <div className={cn("rounded-lg border p-3", dev < 10 ? "glow-mint" : dev < 30 ? "glow-amber" : "")} style={{ borderColor: `${devColor}30`, background: `${devColor}08` }}>
           <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: devColor }}>Measured I_pa</div>
-          <div className="mt-1 scramble-text text-[15px] font-semibold tabular-nums" style={{ color: devColor }}>
+          <div className="mt-1 text-[15px] font-semibold tabular-nums" style={{ color: devColor }}>
             <ScrambleValue value={validation.measured_ipa} active={scrambling} suffix=" uA" />
           </div>
         </div>
@@ -891,7 +945,7 @@ export function SimulationStudio() {
             </div>
             <h1
               className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight"
-              style={{ color: C.text, fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}
+              style={{ color: C.text, fontFamily: "system-ui, sans-serif" }}
             >
               Simulation Studio
             </h1>
@@ -1018,7 +1072,7 @@ export function SimulationStudio() {
                 <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" style={{ color: C.danger }} />
                 <div>
                   <div className="text-[13px] font-semibold" style={{ color: C.danger }}>Simulation failed</div>
-                  <div className="text-[12px] mt-0.5 scramble-text" style={{ color: C.textSec }}>{simError}</div>
+                  <div className="text-[12px] mt-0.5" style={{ color: C.textSec }}>{simError}</div>
                 </div>
               </div>
             )}
@@ -1057,7 +1111,7 @@ export function SimulationStudio() {
                     <ParamRow label="Iterations" value={<ScrambleValue value={simResult.performance.iterations} active={scrambling} />} />
                     <div className="flex items-center justify-between gap-2 slide-in-right">
                       <dt className="text-[12px]" style={{ color: C.textSec }}>Compute time</dt>
-                      <dd className="scramble-text text-[12.5px] font-semibold tabular-nums" style={{ color: perfColor }}>
+                      <dd className="text-[12.5px] font-semibold tabular-nums" style={{ color: perfColor }}>
                         <ScrambleValue value={simResult.performance.computeTime} active={scrambling} suffix=" ms" color={perfColor} />
                       </dd>
                     </div>
