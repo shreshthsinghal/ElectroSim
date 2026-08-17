@@ -36,16 +36,16 @@ const EASE = [0.25, 1, 0.5, 1] as const;
 const C = {
   bg: "var(--bg)",
   surface: "var(--bg-subtle)",
-  surfaceAlt: "#161619",
+  surfaceAlt: "var(--bg-subtle)",
   border: "var(--border)",
-  borderAlt: "#333336",
+  borderAlt: "var(--border)",
   text: "var(--text-primary)",
   textSec: "var(--text-secondary)",
-  textMuted: "#71717A",
-  textDim: "#52525B",
+  textMuted: "var(--text-secondary)",
+  textDim: "var(--text-secondary)",
   accent: "var(--accent)",
-  accentSolid: "#3B82F6", // for SVG / canvas contexts that can't resolve CSS vars
-  accentSoft: "#60A5FA", // lighter accent for anodic peak annotations
+  accentSolid: "#3B82F6",
+  accentSoft: "#60A5FA",
   warning: "#F59E0B",
   danger: "#EF4444",
   success: "#10B981",
@@ -146,9 +146,9 @@ function useMagneticOffset(strength = 0.25, threshold = 70) {
 /* ════════════════════════════════════════════════════════════════════════════
  * LIQUID SLIDER
  * ════════════════════════════════════════════════════════════════════════════ */
-function LiquidSlider({ label, unit, value, min, max, step, onChange, hint, color = C.accent, disabled, disabledNote }: {
+function LiquidSlider({ label, unit, value, min, max, step, onChange, hint, color = C.accent, disabled, disabledNote, info }: {
   label: string; unit: string; value: number; min: number; max: number; step: number;
-  onChange: (v: number) => void; hint?: string; color?: string; disabled?: boolean; disabledNote?: string;
+  onChange: (v: number) => void; hint?: string; color?: string; disabled?: boolean; disabledNote?: string; info?: string;
 }) {
   const fillPct = ((value - min) / (max - min)) * 100;
   const [editing, setEditing] = useState(false);
@@ -178,6 +178,7 @@ function LiquidSlider({ label, unit, value, min, max, step, onChange, hint, colo
         <label className="flex items-center gap-1.5 text-[12.5px] font-medium" style={{ color: C.textSec, fontFamily: "system-ui, sans-serif" }}>
           {disabled && <Lock className="h-3 w-3" style={{ color: C.textMuted }} />}
           {label}
+          {info && <InfoButton text={info} />}
         </label>
         <div className="flex items-center gap-1.5">
           {editing && !disabled ? (
@@ -632,7 +633,7 @@ function AccordionItem({ title, icon, children, defaultOpen = false, reducedMoti
     <div className="rounded-xl overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.border}` }}>
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-[#161619]"
+        className="w-full flex items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-[var(--bg-subtle)]"
         aria-expanded={open}
       >
         <span style={{ color: "var(--accent)" }}>{icon}</span>
@@ -669,10 +670,49 @@ function ScrambleValue({ value, active, suffix, color }: { value: number | null 
   return <span className="tabular-nums" style={{ color: color || C.text }}>{display}{suffix}</span>;
 }
 
-function ParamRow({ label, value, color, muted }: { label: string; value: React.ReactNode; color?: string; muted?: boolean }) {
+/* ══ InfoButton — clickable info icon with tooltip ═══════════════════════════ */
+function InfoButton({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative inline-flex">
+      <button
+        onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
+        onBlur={() => setOpen(false)}
+        className="inline-flex items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-subtle)]"
+        style={{ width: 16, height: 16 }}
+        aria-label="More info"
+      >
+        <Info className="h-3 w-3" style={{ color: C.textMuted }} />
+      </button>
+      {open && (
+        <span
+          className="absolute top-full left-0 mt-1 z-20 rounded-lg px-3 py-2 text-[11px] leading-relaxed"
+          style={{
+            background: C.bg,
+            border: `1px solid ${C.border}`,
+            color: C.text,
+            fontFamily: "system-ui, sans-serif",
+            minWidth: 200,
+            maxWidth: 280,
+            boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+          }}
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          {text}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/* ══ Labeled row with optional info icon ══════════════════════════════════ */
+function ParamRow({ label, value, color, muted, info }: { label: string; value: React.ReactNode; color?: string; muted?: boolean; info?: string }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <dt className="text-[12px]" style={{ color: muted ? C.textMuted : C.textSec }}>{label}</dt>
+      <dt className="text-[12px] flex items-center gap-1" style={{ color: muted ? C.textMuted : C.textSec }}>
+        {label}
+        {info && <InfoButton text={info} />}
+      </dt>
       <dd className="text-[12.5px] font-semibold text-right" style={{ color: color || (muted ? C.textMuted : C.text) }}>{value}</dd>
     </div>
   );
@@ -765,21 +805,21 @@ function PeakAnalysisBlock({ result, scrambling }: { result: SimulationResponse;
           No return peak — fully catalytic plateau regime (lambda &gt; 0.5). The forward wave plateaus before the scan reverses, so E_pa/deltaEp are boundary artifacts.
         </p>
       </div>
-      <ParamRow label="Plateau current (I_pc)" value={<ScrambleValue value={p.ipc} active={scrambling} suffix=" uA" />} color={C.warning} />
-      <ParamRow label="E_pc" value="N/A — plateau" muted />
-      <ParamRow label="E_pa" value="N/A — plateau" muted />
-      <ParamRow label="dE_p" value="N/A" muted />
-      <ParamRow label="I_pa / I_pc" value="N/A" muted />
+      <ParamRow label="Plateau current (I_pc)" info="The steady-state catalytic current reached when the reaction rate is limited by the catalytic turnover, not by diffusion." value={<ScrambleValue value={p.ipc} active={scrambling} suffix=" µA" />} color={C.warning} />
+      <ParamRow label="E_pc" info="Cathodic peak potential — the voltage at which the reduction current is maximum." value="N/A — plateau" muted />
+      <ParamRow label="E_pa" info="Anodic peak potential — the voltage at which the oxidation current is maximum on the reverse scan." value="N/A — plateau" muted />
+      <ParamRow label="ΔE_p" info="Peak separation — voltage difference between anodic and cathodic peaks. 59 mV indicates a reversible 1-electron transfer." value="N/A" muted />
+      <ParamRow label="I_pa / I_pc" info="Peak current ratio — 1.0 indicates a reversible reaction with no chemical follow-up. Less than 1 suggests product consumption (EC mechanism)." value="N/A" muted />
     </div>
   );
   return (
     <div className="space-y-2.5">
-      <ParamRow label="E_pc" value={<ScrambleValue value={p.Epc as number} active={scrambling} suffix=" mV" />} color="var(--accent)" />
-      <ParamRow label="I_pc" value={<ScrambleValue value={p.ipc} active={scrambling} suffix=" uA" />} color="var(--accent)" />
-      <ParamRow label="E_pa" value={<ScrambleValue value={p.Epa as number} active={scrambling} suffix=" mV" />} color={C.accentSoft} />
-      <ParamRow label="I_pa" value={p.ipa != null ? <ScrambleValue value={p.ipa} active={scrambling} suffix=" uA" /> : "-"} color={C.accentSoft} />
-      <ParamRow label="dE_p" value={<ScrambleValue value={p.deltaEp as number} active={scrambling} suffix=" mV" />} />
-      <ParamRow label="I_pa / I_pc" value={String(p.ipRatio)} />
+      <ParamRow label="E_pc" info="Cathodic peak potential — the voltage at maximum reduction current." value={<ScrambleValue value={p.Epc as number} active={scrambling} suffix=" mV" />} color="var(--accent)" />
+      <ParamRow label="I_pc" info="Cathodic peak current — maximum current during the forward (reduction) scan." value={<ScrambleValue value={p.ipc} active={scrambling} suffix=" µA" />} color="var(--accent)" />
+      <ParamRow label="E_pa" info="Anodic peak potential — the voltage at maximum oxidation current on the reverse scan." value={<ScrambleValue value={p.Epa as number} active={scrambling} suffix=" mV" />} color={C.accentSoft} />
+      <ParamRow label="I_pa" info="Anodic peak current — maximum current during the reverse (oxidation) scan." value={p.ipa != null ? <ScrambleValue value={p.ipa} active={scrambling} suffix=" µA" /> : "-"} color={C.accentSoft} />
+      <ParamRow label="ΔE_p" info="Peak separation — voltage difference between anodic and cathodic peaks. For a reversible 1-electron process at 25°C, ΔE_p = 59 mV." value={<ScrambleValue value={p.deltaEp as number} active={scrambling} suffix=" mV" />} />
+      <ParamRow label="I_pa / I_pc" info="Peak current ratio — 1.0 indicates reversible (no product consumption). <1 suggests EC mechanism (product consumed by chemical reaction)." value={String(p.ipRatio)} />
       <div className="mt-1 pt-2 border-t" style={{ borderColor: C.border }}>
         <p className="text-[10px] leading-relaxed flex items-start gap-1" style={{ color: C.textMuted }}>
           <HelpCircle className="h-3 w-3 mt-0.5 shrink-0" />
@@ -819,7 +859,7 @@ function ValidationBlock({ validation, scrambling }: { validation: Validation; s
             </div>
           </div>
         </div>
-        <ParamRow label="psi_cat (plateau)" value={<ScrambleValue value={validation.psi_cat} active={scrambling} />} />
+        <ParamRow label="psi_cat (plateau)" info="Dimensionless plateau current — equals √λ for catalytic systems. Used to extract the catalytic rate constant via FOWA." value={<ScrambleValue value={validation.psi_cat} active={scrambling} />} />
         <div className="flex items-center justify-between gap-2">
           <dt className="text-[12px]" style={{ color: C.textSec }}>Deviation</dt>
           <dd className="flex items-center gap-2">
@@ -978,8 +1018,8 @@ export function SimulationStudio() {
                 <h3 className="text-[13.5px] font-semibold" style={{ color: C.text }}>Scan Parameters</h3>
               </div>
               <div className="p-4 sm:p-5">
-                <LiquidSlider label="Scan Rate" unit="mV/s" value={simRequest.scanRate} min={10} max={1000} step={10} onChange={(v) => setSimRequest({ scanRate: v })} hint="Potential sweep speed" color="var(--accent)" />
-                <LiquidSlider label="k_cat" unit="s⁻¹" value={simRequest.kcat} min={0} max={500} step={1} onChange={(v) => setSimRequest({ kcat: v })} hint="Catalytic rate constant" color="var(--accent)" />
+                <LiquidSlider label="Scan Rate" unit="mV/s" value={simRequest.scanRate} min={10} max={1000} step={10} onChange={(v) => setSimRequest({ scanRate: v })} hint="Potential sweep speed" color="var(--accent)" info="The speed at which the electrode potential changes during the experiment. Faster scan rates probe shorter timescales — use high rates for reversible systems and low rates for catalytic systems." />
+                <LiquidSlider label="k_cat" unit="s⁻¹" value={simRequest.kcat} min={0} max={500} step={1} onChange={(v) => setSimRequest({ kcat: v })} hint="Catalytic rate constant" color="var(--accent)" info="The rate constant of the chemical step that regenerates the starting material. Set to 0 for a pure reversible (no catalysis) experiment. Higher values produce sigmoidal catalytic waves." />
                 {/* Transfer Coefficient — static readout (NOT a slider). Locked at 0.50
                     because quasi-reversible kinetics aren't yet supported. */}
                 <div className="py-2.5">
@@ -1098,17 +1138,17 @@ export function SimulationStudio() {
                 </AccordionItem>
                 <AccordionItem title="Kinetic Parameters" icon={<Zap className="h-4 w-4" />} reducedMotion={reducedMotion}>
                   <dl className="space-y-2">
-                    <ParamRow label="k_cat" value={<ScrambleValue value={simResult.kineticParams.kcat} active={scrambling} suffix=" s⁻¹" />} />
-                    <ParamRow label="α" value={simResult.kineticParams.alpha.toFixed(2)} muted />
-                    <ParamRow label="k0 (not yet active)" value={String(simResult.kineticParams.k0)} muted />
-                    <ParamRow label="D" value={`${simResult.kineticParams.D.toExponential(2)} cm²/s`} />
+                    <ParamRow label="k_cat" info="Catalytic rate constant — the speed of the chemical step that regenerates the starting material. Higher values mean faster catalysis." value={<ScrambleValue value={simResult.kineticParams.kcat} active={scrambling} suffix=" s⁻¹" />} />
+                    <ParamRow label="α" info="Transfer coefficient — describes the symmetry of the energy barrier. 0.5 is symmetric. Currently fixed at 0.50 (quasi-reversible kinetics coming in v0.2)." value={simResult.kineticParams.alpha.toFixed(2)} muted />
+                    <ParamRow label="k₀" info="Standard rate constant — the intrinsic speed of electron transfer at the formal potential. Currently estimated from k_cat." value={String(simResult.kineticParams.k0)} muted />
+                    <ParamRow label="D" info="Diffusion coefficient — how fast molecules move through solution. Extracted from the Randles-Ševčík equation." value={`${simResult.kineticParams.D.toExponential(2)} cm²/s`} />
                   </dl>
                 </AccordionItem>
                 <AccordionItem title="Solver Performance" icon={<Clock className="h-4 w-4" />} defaultOpen={false} reducedMotion={reducedMotion}>
                   <dl className="space-y-2">
-                    <ParamRow label="Solver" value={String(simResult.performance.solver)} />
-                    <ParamRow label="Convergence" value={<ScrambleValue value={simResult.performance.convergence} active={scrambling} suffix="%" />} />
-                    <ParamRow label="Iterations" value={<ScrambleValue value={simResult.performance.iterations} active={scrambling} />} />
+                    <ParamRow label="Solver" info="The numerical method used to solve the diffusion-reaction equations." value={String(simResult.performance.solver)} />
+                    <ParamRow label="Convergence" info="How close the numerical solution is to the exact answer. Higher is better." value={<ScrambleValue value={simResult.performance.convergence} active={scrambling} suffix="%" />} />
+                    <ParamRow label="Iterations" info="Number of computational steps the solver took." value={<ScrambleValue value={simResult.performance.iterations} active={scrambling} />} />
                     <div className="flex items-center justify-between gap-2 slide-in-right">
                       <dt className="text-[12px]" style={{ color: C.textSec }}>Compute time</dt>
                       <dd className="text-[12.5px] font-semibold tabular-nums" style={{ color: perfColor }}>
