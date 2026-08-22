@@ -28,22 +28,28 @@ import { cn } from "@/lib/utils";
 
 const EASE = [0.25, 1, 0.5, 1] as const;
 
-// Dark palette
+// Theme tokens — resolve via CSS custom properties on the root wrapper so the
+// same value adapts to light/dark theme. Only ONE accent color exists.
 const C = {
-  bg: "#0A0A0A",
-  surface: "#161616",
-  surfaceAlt: "#1E1E1E",
-  border: "#2A2A2A",
-  text: "#E5E5E5",
-  textSec: "#A3A3A3",
-  textMuted: "#737373",
-  accent: "#06B6D4",
-  accent2: "#3B82F6",
-  accent3: "#10B981",
+  bg: "var(--bg)",
+  surface: "var(--bg-subtle)",
+  surfaceAlt: "var(--bg-subtle)",
+  border: "var(--border)",
+  text: "var(--text-primary)",
+  textSec: "var(--text-secondary)",
+  textMuted: "var(--text-secondary)",
+  accent: "var(--accent)",
+  accent2: "var(--accent)",
+  accent3: "var(--accent)",
   warning: "#F59E0B",
   danger: "#EF4444",
-  purple: "#8B5CF6",
+  success: "#10B981",
+  purple: "var(--accent)",
 };
+
+/** Alpha-tint a color (works with hex or CSS var()). */
+const tint = (color: string, pct: number) =>
+  `color-mix(in srgb, ${color} ${pct}%, transparent)`;
 
 type Stats = { simulations: number; catalysts: number; reports: number; papers: number };
 type ActivityItem = { id: string; name: string; status: string; time: string };
@@ -86,17 +92,17 @@ function StatCard({ label, target, suffix, delta, icon: Icon, accent, chartColor
   const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
   const areaPath = `${linePath} L ${W} ${H} L 0 ${H} Z`;
   return (
-    <motion.div initial={{ opacity: 0, y: 20, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.5, ease: EASE }} className="chart-ripple-hover rounded-2xl p-5 relative overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 8px 30px rgba(255,255,255,0.04)" }}>
+    <motion.div initial={{ opacity: 0, y: 20, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.5, ease: EASE }} className="chart-ripple-hover rounded-2xl p-5 relative overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }}>
       <svg className="stat-chart-bg absolute bottom-0 left-0 right-0 w-full opacity-25 pointer-events-none" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ height: "60px" }}>
         <defs><linearGradient id={`sg-${label.replace(/\s/g, "")}`} x1="0" y1="0" x2="0" y2="1"><stop stopColor={chartColor} stopOpacity="0.4" /><stop offset="1" stopColor={chartColor} stopOpacity="0" /></linearGradient></defs>
         <path d={areaPath} fill={`url(#sg-${label.replace(/\s/g, "")})`} /><path d={linePath} fill="none" stroke={chartColor} strokeWidth="1.5" />
       </svg>
       <div className="relative z-10">
         <div className="flex items-center justify-between mb-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: `${accent}15`, border: `1px solid ${accent}30`, color: accent }}><Icon className="h-[18px] w-[18px]" /></div>
-          <span className="text-[11px] font-semibold font-mono" style={{ color: C.accent3 }}>{delta}</span>
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: tint(accent, 12), border: `1px solid ${tint(accent, 22)}`, color: accent }}><Icon className="h-[18px] w-[18px]" /></div>
+          <span className="text-[11px] font-semibold" style={{ color: C.success }}>{delta}</span>
         </div>
-        <div className="font-mono text-[28px] font-bold tabular-nums leading-none" style={{ color: C.text }}>{val.toLocaleString()}{suffix && <span className="text-[16px] font-semibold ml-0.5">{suffix}</span>}</div>
+        <div className="text-[28px] font-bold tabular-nums leading-none" style={{ color: C.text }}>{val.toLocaleString()}{suffix && <span className="text-[16px] font-semibold ml-0.5">{suffix}</span>}</div>
         <div className="text-[12px] mt-1.5" style={{ color: C.textMuted }}>{label}</div>
       </div>
     </motion.div>
@@ -106,13 +112,13 @@ function StatCard({ label, target, suffix, delta, icon: Icon, accent, chartColor
 function RecentSimRow({ run, index }: { run: ActivityItem; index: number }) {
   const [expanded, setExpanded] = useState(false);
   return (
-    <motion.div initial={{ opacity: 0, x: -30, scale: 0.95 }} animate={{ opacity: 1, x: 0, scale: 1 }} transition={{ delay: index * 0.1, type: "spring", stiffness: 300, damping: 18 }} onMouseEnter={() => setExpanded(true)} onMouseLeave={() => setExpanded(false)} className={cn("sim-row rounded-xl px-5 flex items-center gap-4 cursor-default", expanded ? "py-6" : "py-4")} style={{ background: expanded ? C.surfaceAlt : C.surface, border: expanded ? `1px solid ${C.accent}30` : `1px solid ${C.border}`, boxShadow: expanded ? `0 8px 24px rgba(255,255,255,0.06)` : undefined }}>
-      <div className="h-8 w-8 rounded-lg flex items-center justify-center text-[11px] font-bold font-mono text-white shrink-0 glass-lens" style={{ background: `linear-gradient(135deg, ${C.accent}, ${C.accent2})` }}>#{index + 1}</div>
+    <motion.div initial={{ opacity: 0, x: -30, scale: 0.95 }} animate={{ opacity: 1, x: 0, scale: 1 }} transition={{ delay: index * 0.1, type: "spring", stiffness: 300, damping: 18 }} onMouseEnter={() => setExpanded(true)} onMouseLeave={() => setExpanded(false)} className={cn("sim-row rounded-xl px-5 flex items-center gap-4 cursor-default", expanded ? "py-6" : "py-4")} style={{ background: expanded ? C.surfaceAlt : C.surface, border: expanded ? `1px solid ${tint(C.accent, 25)}` : `1px solid ${C.border}`, boxShadow: expanded ? `0 8px 24px rgba(0,0,0,0.10)` : undefined }}>
+      <div className="h-8 w-8 rounded-lg flex items-center justify-center text-[11px] font-bold text-white shrink-0 glass-lens" style={{ background: `linear-gradient(135deg, ${C.accent}, ${C.accent2})` }}>#{index + 1}</div>
       <div className="min-w-0 flex-1">
         <div className="text-[14px] font-semibold" style={{ color: C.text }}>{run.name}</div>
-        <div className="text-[11px] font-mono mt-0.5" style={{ color: C.textMuted }}>{run.status}</div>
+        <div className="text-[11px] mt-0.5" style={{ color: C.textMuted }}>{run.status}</div>
       </div>
-      <div className="text-right shrink-0"><div className="font-mono text-[12px] flex items-center gap-1 justify-end" style={{ color: C.accent3 }}><CheckCircle2 className="h-3 w-3" /> {run.status}</div><div className="text-[10.5px] flex items-center gap-1 justify-end mt-0.5" style={{ color: C.textMuted }}><Clock className="h-2.5 w-2.5" /> {run.time}</div></div>
+      <div className="text-right shrink-0"><div className="text-[12px] flex items-center gap-1 justify-end" style={{ color: C.accent }}><CheckCircle2 className="h-3 w-3" /> {run.status}</div><div className="text-[10.5px] flex items-center gap-1 justify-end mt-0.5" style={{ color: C.textMuted }}><Clock className="h-2.5 w-2.5" /> {run.time}</div></div>
     </motion.div>
   );
 }
@@ -121,7 +127,7 @@ function QuickAction({ icon: Icon, label, desc, onClick, color }: { icon: typeof
   const onMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--spot-x", `${e.clientX - r.left}px`); e.currentTarget.style.setProperty("--spot-y", `${e.clientY - r.top}px`); };
   return (
     <button onMouseMove={onMouseMove} onClick={onClick} className="spotlight-btn btn-click-glow w-full flex items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors group" style={{ border: `1px solid ${C.border}`, background: C.surface, color }}>
-      <span className="flex h-9 w-9 items-center justify-center rounded-lg shrink-0" style={{ background: `${color}12`, border: `1px solid ${color}25` }}><Icon className="h-[18px] w-[18px]" /></span>
+      <span className="flex h-9 w-9 items-center justify-center rounded-lg shrink-0" style={{ background: tint(color, 10), border: `1px solid ${tint(color, 20)}` }}><Icon className="h-[18px] w-[18px]" /></span>
       <span className="min-w-0 flex-1"><span className="block text-[13.5px] font-semibold" style={{ color: C.text }}>{label}</span><span className="block text-[11px]" style={{ color: C.textMuted }}>{desc}</span></span>
       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" style={{ color: C.textMuted }} />
     </button>
@@ -136,12 +142,12 @@ function MiniStat({ label, value, sub, icon: Icon, color }: { label: string; val
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: EASE }}
       className="rounded-2xl p-5"
-      style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 8px 30px rgba(255,255,255,0.04)" }}
+      style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }}
     >
       <div className="flex items-center justify-between mb-3">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: `${color}15`, border: `1px solid ${color}30`, color }}><Icon className="h-[18px] w-[18px]" /></div>
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: tint(color, 12), border: `1px solid ${tint(color, 22)}`, color }}><Icon className="h-[18px] w-[18px]" /></div>
       </div>
-      <div className="font-mono text-[26px] font-bold tabular-nums leading-none" style={{ color: C.text }}>{value}</div>
+      <div className="text-[26px] font-bold tabular-nums leading-none" style={{ color: C.text }}>{value}</div>
       <div className="text-[12px] mt-1.5" style={{ color: C.textMuted }}>{label}</div>
       {sub && <div className="text-[10.5px] mt-1" style={{ color: C.textMuted }}>{sub}</div>}
     </motion.div>
@@ -158,25 +164,38 @@ const STUDENT_LESSONS = [
 ];
 
 const STUDENT_BADGES = [
-  { id: "first-steps", name: "First Steps", desc: "Complete your first tutorial", icon: BookOpen, color: "#3B82F6" },
-  { id: "curious-mind", name: "Curious Mind", desc: "Complete all 3 tutorials", icon: Sparkles, color: "#8B5CF6" },
-  { id: "quiz-novice", name: "Quiz Novice", desc: "Take your first quiz", icon: Target, color: "#06B6D4" },
-  { id: "quiz-master", name: "Quiz Master", desc: "5 correct answers in a row", icon: Trophy, color: "#F59E0B" },
-  { id: "mechanism-expert", name: "Mechanism Expert", desc: "Identify all 8 mechanism types", icon: Layers, color: "#A855F7" },
-  { id: "parameter-wizard", name: "Parameter Wizard", desc: "Use the Parameter Explorer 10 times", icon: Zap, color: "#10B981" },
-  { id: "fowa-apprentice", name: "FOWA Apprentice", desc: "Complete the guided FOWA exercise", icon: Sparkles, color: "#06B6D4" },
-  { id: "scan-rate-scholar", name: "Scan Rate Scholar", desc: "Complete the scan rate overlay exercise", icon: Layers, color: "#3B82F6" },
+  { id: "first-steps", name: "First Steps", desc: "Complete your first tutorial", icon: BookOpen },
+  { id: "curious-mind", name: "Curious Mind", desc: "Complete all 3 tutorials", icon: Sparkles },
+  { id: "quiz-novice", name: "Quiz Novice", desc: "Take your first quiz", icon: Target },
+  { id: "quiz-master", name: "Quiz Master", desc: "5 correct answers in a row", icon: Trophy },
+  { id: "mechanism-expert", name: "Mechanism Expert", desc: "Identify all 8 mechanism types", icon: Layers },
+  { id: "parameter-wizard", name: "Parameter Wizard", desc: "Use the Parameter Explorer 10 times", icon: Zap },
+  { id: "fowa-apprentice", name: "FOWA Apprentice", desc: "Complete the guided FOWA exercise", icon: Sparkles },
+  { id: "scan-rate-scholar", name: "Scan Rate Scholar", desc: "Complete the scan rate overlay exercise", icon: Layers },
 ];
+
+/** Populated example state — used by the "View: Populated" toggle to preview a
+ * fully-stocked student dashboard without touching real localStorage data. */
+const MOCK_PROGRESS = {
+  tutorialsCompleted: 2,
+  currentStreak: 3,
+  badges: ["first-steps", "curious-mind", "quiz-novice"],
+  mechanismsIdentified: ["E", "EC", "CE", "ECE"],
+};
 
 function StudentDashboard() {
   const setView = useElectrosimStore((s) => s.setView);
   // Read student progress from localStorage (mirrors useStudentProgress shape).
-  const [progress, setProgress] = useState<{
+  const [storedProgress, setStoredProgress] = useState<{
     tutorialsCompleted: number;
     currentStreak: number;
     badges: string[];
     mechanismsIdentified: string[];
   }>({ tutorialsCompleted: 0, currentStreak: 0, badges: [], mechanismsIdentified: [] });
+
+  // Preview toggle — switch between real localStorage data (Empty) and a
+  // fully-populated mock state so both designs are reviewable in one click.
+  const [useMock, setUseMock] = useState(false);
 
   useEffect(() => {
     try {
@@ -184,7 +203,7 @@ function StudentDashboard() {
       if (raw) {
         const parsed = JSON.parse(raw);
         // eslint-disable-next-line react-hooks/set-state-in-effect -- deferring the localStorage read to the client avoids SSR hydration mismatch
-        setProgress({
+        setStoredProgress({
           tutorialsCompleted: parsed.tutorialsCompleted ?? 0,
           currentStreak: parsed.currentStreak ?? 0,
           badges: Array.isArray(parsed.badges) ? parsed.badges : [],
@@ -193,6 +212,14 @@ function StudentDashboard() {
       }
     } catch { /* ignore */ }
   }, []);
+
+  const progress = useMock ? MOCK_PROGRESS : storedProgress;
+
+  // Animated count-up values for each stat card.
+  const tutorialsCount = useCountUp(progress.tutorialsCompleted);
+  const streakCount = useCountUp(progress.currentStreak);
+  const badgeCount = useCountUp(progress.badges.length);
+  const mechCount = useCountUp(progress.mechanismsIdentified.length);
 
   const tutorialPct = Math.min(100, (progress.tutorialsCompleted / 3) * 100);
   const nextLesson = STUDENT_LESSONS[progress.tutorialsCompleted] || null;
@@ -203,34 +230,50 @@ function StudentDashboard() {
   // SVG progress ring geometry
   const RING_R = 52;
   const RING_C = 2 * Math.PI * RING_R;
+  const accent = "var(--accent)";
 
   return (
     <div className="min-h-screen p-4 sm:p-6 lg:p-8" style={{ background: C.bg, color: C.text }}>
       <div className="max-w-[1400px] mx-auto">
         <div className="mb-7">
-          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider mb-3" style={{ border: `1px solid ${C.border}`, background: C.surface, color: C.accent }}>
+          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider mb-3" style={{ border: `1px solid ${C.border}`, background: C.surface, color: accent }}>
             <BookOpen className="h-3.5 w-3.5" /> Learning
           </div>
-          <h1 className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight" style={{ color: C.text, fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}>Dashboard</h1>
-          <p className="mt-1 text-[14px]" style={{ color: C.textSec }}>Track your progress through ElectroSim.</p>
+          <div className="flex items-start justify-between gap-4 flex-wrap">
+            <div>
+              <h1 className="text-[1.75rem] sm:text-[2rem] font-semibold tracking-tight" style={{ color: C.text, fontFamily: "system-ui, sans-serif" }}>Dashboard</h1>
+              <p className="mt-1 text-[14px]" style={{ color: C.textSec }}>Track your progress through ElectroSim.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setUseMock((v) => !v)}
+              className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[12px] font-semibold transition-colors"
+              style={{ border: `1px solid ${C.border}`, background: C.surface, color: accent }}
+              aria-pressed={useMock}
+              aria-label={`Toggle preview data. Currently showing ${useMock ? "populated" : "empty"} state.`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: useMock ? accent : C.textMuted }} />
+              View: {useMock ? "Populated" : "Empty"}
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <MiniStat label="Tutorials Completed" value={`${progress.tutorialsCompleted}/3`} icon={BookOpen} color={C.accent2} />
-          <MiniStat label="Quiz Streak" value={String(progress.currentStreak)} sub="Correct answers in a row" icon={Flame} color={C.warning} />
-          <MiniStat label="Badges Earned" value={`${progress.badges.length}/${STUDENT_BADGES.length}`} icon={Trophy} color={C.purple} />
-          <MiniStat label="Mechanisms ID'd" value={`${progress.mechanismsIdentified.length}/8`} icon={Layers} color={C.accent3} />
+          <MiniStat label="Tutorials Completed" value={`${tutorialsCount}/3`} icon={BookOpen} color={accent} />
+          <MiniStat label="Quiz Streak" value={String(streakCount)} sub="Correct answers in a row" icon={Flame} color={accent} />
+          <MiniStat label="Badges Earned" value={`${badgeCount}/${STUDENT_BADGES.length}`} icon={Trophy} color={accent} />
+          <MiniStat label="Mechanisms ID'd" value={`${mechCount}/8`} icon={Layers} color={accent} />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           {/* Progress ring */}
-          <div className="rounded-2xl p-6 flex flex-col items-center text-center" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 8px 30px rgba(255,255,255,0.04)" }}>
+          <div className="rounded-2xl p-6 flex flex-col items-center text-center" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }}>
             <h2 className="text-[15px] font-semibold mb-4 self-start" style={{ color: C.text }}>Tutorial Progress</h2>
             <div className="relative my-2" style={{ width: 140, height: 140 }}>
               <svg width="140" height="140" viewBox="0 0 140 140">
                 <circle cx="70" cy="70" r={RING_R} fill="none" stroke={C.border} strokeWidth="8" />
                 <motion.circle
-                  cx="70" cy="70" r={RING_R} fill="none" stroke={C.accent} strokeWidth="8" strokeLinecap="round"
+                  cx="70" cy="70" r={RING_R} fill="none" stroke={accent} strokeWidth="8" strokeLinecap="round"
                   transform="rotate(-90 70 70)"
                   strokeDasharray={RING_C}
                   initial={{ strokeDashoffset: RING_C }}
@@ -239,7 +282,7 @@ function StudentDashboard() {
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-mono text-[24px] font-bold" style={{ color: C.text }}>{progress.tutorialsCompleted}/3</span>
+                <span className="text-[24px] font-bold tabular-nums" style={{ color: C.text, fontFamily: "system-ui, sans-serif" }}>{progress.tutorialsCompleted}/3</span>
                 <span className="text-[10.5px]" style={{ color: C.textMuted }}>tutorials</span>
               </div>
             </div>
@@ -253,34 +296,34 @@ function StudentDashboard() {
           </div>
 
           {/* Next suggested lesson */}
-          <div className="rounded-2xl p-6" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 8px 30px rgba(255,255,255,0.04)" }}>
+          <div className="rounded-2xl p-6" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }}>
             <div className="flex items-center gap-2 mb-4">
-              <Target className="h-4 w-4" style={{ color: C.accent }} />
+              <Target className="h-4 w-4" style={{ color: accent }} />
               <h2 className="text-[15px] font-semibold" style={{ color: C.text }}>Next Suggested Lesson</h2>
             </div>
             {nextLesson ? (
               <>
                 <div className="rounded-xl p-4 mb-4" style={{ background: C.surfaceAlt, border: `1px solid ${C.border}` }}>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: C.accent }}>Up next</div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: accent }}>Up next</div>
                   <div className="text-[14px] font-semibold" style={{ color: C.text }}>{nextLesson.title}</div>
                 </div>
                 <button
                   onClick={() => setView(nextLesson.view)}
                   className="spotlight-btn btn-click-glow w-full inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[13px] font-semibold"
-                  style={{ background: C.accent, color: "#fff" }}
+                  style={{ background: accent, color: "var(--accent-contrast)" }}
                 >
                   Continue learning <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </>
             ) : (
               <div className="text-center py-6">
-                <CheckCircle2 className="h-10 w-10 mx-auto mb-2" style={{ color: C.accent3 }} />
+                <CheckCircle2 className="h-10 w-10 mx-auto mb-2" style={{ color: C.success }} />
                 <p className="text-[13px] font-semibold" style={{ color: C.text }}>All tutorials complete!</p>
                 <p className="text-[11.5px] mt-1" style={{ color: C.textMuted }}>Try the Mechanism Quiz to test your knowledge.</p>
                 <button
                   onClick={() => setView("quiz")}
                   className="mt-4 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[12.5px] font-semibold"
-                  style={{ background: C.accent, color: "#fff" }}
+                  style={{ background: accent, color: "var(--accent-contrast)" }}
                 >
                   Take a quiz <ArrowRight className="h-3.5 w-3.5" />
                 </button>
@@ -289,15 +332,21 @@ function StudentDashboard() {
           </div>
 
           {/* Recent badge earned */}
-          <div className="rounded-2xl p-6" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 8px 30px rgba(255,255,255,0.04)" }}>
+          <div className="rounded-2xl p-6" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }}>
             <div className="flex items-center gap-2 mb-4">
-              <Trophy className="h-4 w-4" style={{ color: C.purple }} />
+              <Trophy className="h-4 w-4" style={{ color: accent }} />
               <h2 className="text-[15px] font-semibold" style={{ color: C.text }}>Recent Badge</h2>
             </div>
             {recentBadge ? (
-              <div className="rounded-xl p-4" style={{ background: C.surfaceAlt, border: `1px solid ${recentBadge.color}40` }}>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.92, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ duration: 0.4, ease: EASE }}
+                className="rounded-xl p-4"
+                style={{ background: C.surfaceAlt, border: `1px solid ${tint(accent, 25)}` }}
+              >
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg" style={{ background: `${recentBadge.color}15`, border: `1px solid ${recentBadge.color}30`, color: recentBadge.color }}>
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg" style={{ background: tint(accent, 12), border: `1px solid ${tint(accent, 22)}`, color: accent }}>
                     <recentBadge.icon className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
@@ -306,7 +355,7 @@ function StudentDashboard() {
                   </div>
                 </div>
                 <p className="text-[12px]" style={{ color: C.textSec }}>{recentBadge.desc}</p>
-              </div>
+              </motion.div>
             ) : (
               <div className="text-center py-6">
                 <Trophy className="h-10 w-10 mx-auto mb-2" style={{ color: C.textMuted, opacity: 0.5 }} />
@@ -314,6 +363,51 @@ function StudentDashboard() {
                 <p className="text-[11.5px] mt-1" style={{ color: C.textMuted }}>Complete a tutorial to earn your first badge.</p>
               </div>
             )}
+          </div>
+        </div>
+
+        {/* Badge Collection — full grid of all 8 badges (earned + unearned) */}
+        <div className="mt-5 rounded-2xl p-6" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }}>
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Trophy className="h-4 w-4" style={{ color: accent }} />
+              <h2 className="text-[15px] font-semibold" style={{ color: C.text }}>Badge Collection</h2>
+            </div>
+            <span className="text-[11.5px]" style={{ color: C.textMuted }}>
+              {progress.badges.length} of {STUDENT_BADGES.length} unlocked
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {STUDENT_BADGES.map((badge, i) => {
+              const earned = progress.badges.includes(badge.id);
+              const Icon = badge.icon;
+              return (
+                <motion.div
+                  key={badge.id}
+                  initial={earned ? { opacity: 0, scale: 0.85, y: 6 } : false}
+                  animate={{ opacity: earned ? 1 : 0.45, scale: 1, y: 0 }}
+                  transition={{ duration: 0.35, ease: EASE, delay: earned ? i * 0.05 : 0 }}
+                  className="rounded-xl p-4 flex flex-col items-center text-center"
+                  style={{
+                    background: earned ? tint(accent, 8) : C.surfaceAlt,
+                    border: `1px solid ${earned ? tint(accent, 35) : C.border}`,
+                  }}
+                >
+                  <div
+                    className="flex h-10 w-10 items-center justify-center rounded-lg mb-2"
+                    style={{
+                      background: earned ? tint(accent, 14) : "transparent",
+                      border: `1px solid ${earned ? tint(accent, 30) : C.border}`,
+                      color: earned ? accent : C.textMuted,
+                    }}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div className="text-[12.5px] font-semibold" style={{ color: earned ? C.text : C.textMuted }}>{badge.name}</div>
+                  <div className="text-[10.5px] mt-0.5 leading-snug" style={{ color: C.textMuted }}>{badge.desc}</div>
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </div>

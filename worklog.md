@@ -1946,3 +1946,79 @@ Stage Summary:
 - All unused imports cleaned up across changed files.
 - 0 lint errors, 0 TypeScript errors, dev server responding HTTP 200.
 - The nav now has a clear hierarchy: 2 universal items at top, then role-tailored grouped sections — every feature remains accessible from every role, but the default view is role-appropriate.
+
+---
+Task ID: dashboard-fix
+Agent: main
+Task: Fix the Student Dashboard in `src/components/electrosim/dashboard-home.tsx` — replace hardcoded dark colors with CSS-variable references, unify the rainbow stat-card icons to a single accent color, drop per-badge color fields, add a mock-populated preview toggle, fill empty vertical space with a full Badge Collection grid, and apply a motion pass.
+
+Work Log:
+
+**1. Theme tokens via CSS custom properties (`C` constant)**
+- Replaced every hardcoded hex with a `var(--*)` reference so the dashboard adapts to the light/dark theme tokens defined on the AppShell root wrapper:
+  - `bg: "var(--bg)"`, `surface: "var(--bg-subtle)"`, `surfaceAlt: "var(--bg-subtle)"`, `border: "var(--border)"`
+  - `text: "var(--text-primary)"`, `textSec: "var(--text-secondary)"`, `textMuted: "var(--text-secondary)"`
+  - `accent: "var(--accent)"`, `accent2: "var(--accent)"`, `accent3: "var(--accent)"`, `purple: "var(--accent)"` — there is only ONE accent color now.
+  - Semantic colors kept hardcoded per spec: `warning: "#F59E0B"`, `danger: "#EF4444"`, `success: "#10B981"` (added `success` key, was missing).
+- Added a `tint(color, pct)` helper that emits `color-mix(in srgb, ${color} ${pct}%, transparent)`. This is required because the existing `${color}15` / `${color}30` template-literal pattern is invalid CSS when `color` resolves to `var(--accent)` — `var(--accent)15` is a parse error. `color-mix` works for both hex (`#F59E0B`) and CSS variables, and is already used elsewhere in the project (per the studio-redesign worklog).
+
+**2. Rainbow stat-card icons → single accent**
+- Student dashboard's 4 MiniStat cards (Tutorials Completed, Quiz Streak, Badges Earned, Mechanisms ID'd) all now pass `color={accent}` where `accent = "var(--accent)"`. Previously they used `C.accent2` (blue), `C.warning` (orange), `C.purple` (purple), `C.accent3` (green) — a four-color rainbow. Now all four cards share the same accent treatment; only the icon shape (`BookOpen`, `Flame`, `Trophy`, `Layers`) and label differentiate them.
+- MiniStat's icon badge background and border now resolve via `tint(color, 12)` and `tint(color, 22)` so the subtle accent tint still renders when the color is a CSS variable.
+
+**3. Badge `color` field removed**
+- `STUDENT_BADGES` array previously carried per-badge `color` fields (blue, purple, cyan, orange, etc.). Removed the `color` field from all 8 badge objects. All badge icon backgrounds/borders in the Recent Badge panel and the new Badge Collection grid now resolve to `var(--accent)` via the `tint()` helper.
+- Updated both call sites that referenced `recentBadge.color` (the panel border + the icon badge bg/border/color) to use `tint(accent, …)`.
+
+**4. MOCK_PROGRESS + View toggle**
+- Added a `MOCK_PROGRESS` constant above `StudentDashboard` mirroring the `useStudentProgress` shape, populated with: `tutorialsCompleted: 2`, `currentStreak: 3`, `badges: ["first-steps", "curious-mind", "quiz-novice"]`, `mechanismsIdentified: ["E", "EC", "CE", "ECE"]`.
+- Renamed the internal state from `progress`/`setProgress` to `storedProgress`/`setStoredProgress`. Added a `useMock` boolean state and a `progress = useMock ? MOCK_PROGRESS : storedProgress` derived value.
+- Added a toggle button at the top-right of the dashboard header: `View: Empty` ↔ `View: Populated`. A small dot indicator shows the current mode (accent when populated, muted when empty). Includes `aria-pressed` and `aria-label` for accessibility.
+
+**5. Populated-state design**
+- Progress ring: when `useMock` is on, the SVG progress ring animates to 2/3 fill (the motion.circle keeps its `initial`/`animate` `strokeDashoffset` transition, which now keys off `tutorialPct` derived from `progress.tutorialsCompleted`).
+- Quiz Streak: count-up value via `useCountUp(progress.currentStreak)` shows 3 with the existing flame icon (no separate color treatment — flame uses accent like all other icons).
+- Badge grid: full 8-badge grid in the new Badge Collection section. Earned badges are highlighted with an accent border + accent-tinted background + accent-colored icon. Unearned badges are dimmed (`opacity: 0.45`) with the muted text/border treatment.
+- Recent Badge panel: shows the most recently earned badge (`progress.badges[last]`) with icon + name + description. Wrapped in a `motion.div` with `initial={{ opacity: 0, scale: 0.92, y: 8 }}` → `animate={{ opacity: 1, scale: 1, y: 0 }}` for a pop-in transition when badges are present.
+
+**6. Empty vertical space — Badge Collection section**
+- Added a new full-width panel below the 3-column main grid (Progress / Next Lesson / Recent Badge). Titled "Badge Collection", it shows ALL 8 badges in a responsive grid (`grid-cols-2 sm:grid-cols-3 lg:grid-cols-4`). A subtitle on the right shows `{earned} of {total} unlocked`.
+- Each badge cell animates with Framer Motion: earned badges have a staggered pop-in (`initial={{ opacity: 0, scale: 0.85, y: 6 }}` with `delay: i * 0.05`), unearned badges use `initial={false}` so they appear instantly at 45% opacity.
+
+**7. "ElectroSim v0.1" version tag**
+- Searched `dashboard-home.tsx` for the string: NOT present. The version tag lives in `app-shell.tsx` (sidebar footer), which is out of scope for this task ("File: `src/components/electrosim/dashboard-home.tsx`"). Per task spec ("if present"), no action needed in this file.
+
+**8. `font-mono` removed**
+- Removed `font-mono` from all in-scope components: `StatCard` (delta + value divs), `MiniStat` (value div), `RecentSimRow` (3 occurrences: index number, status, status-row). `tabular-nums` was retained on numeric displays so digits still align.
+- Did NOT touch `font-mono` inside `ProfessorDashboard` or `ResearcherDashboard` function bodies (off-limits per task).
+
+**9. `var(--font-space-grotesk)` removed**
+- Replaced with `fontFamily: "system-ui, sans-serif"` on the Student Dashboard h1. The ProfessorDashboard and ResearcherDashboard h1's were left untouched (off-limits).
+
+**10. Motion pass**
+- Stat cards: added count-up via `useCountUp` for all four Student Dashboard stats (`tutorialsCount`, `streakCount`, `badgeCount`, `mechCount`). Each MiniStat now receives the animated numeric value as its `value` string, e.g. `value={`${tutorialsCount}/3`}`. The count-up replay when toggling to mock data is a nice side-effect.
+- Progress ring: keeps the existing `motion.circle` with `initial={{ strokeDashoffset: RING_C }}` → `animate={{ strokeDashoffset: RING_C - (tutorialPct / 100) * RING_C }}` (1s ease). Animates on mount and whenever `tutorialPct` changes (e.g. on mock toggle).
+- Badge pop-in: each earned badge in the Badge Collection grid uses `initial={{ opacity: 0, scale: 0.85, y: 6 }}` with staggered delay `i * 0.05`. The Recent Badge panel also gets a single pop-in via its `motion.div` wrapper.
+
+**Extra cleanup (shared components above StudentDashboard)**
+- `StatCard`: boxShadow `0 8px 30px rgba(255,255,255,0.04)` → `0 4px 12px rgba(0,0,0,0.08)`; icon badge background and border now use `tint(accent, 12)` and `tint(accent, 22)` (was `${accent}15`/`${accent}30` which is invalid CSS for var-based colors); delta color changed from `C.accent3` to `C.success` to preserve the green "positive change" semantic; removed `font-mono` from delta and value.
+- `MiniStat`: boxShadow updated to `0 4px 12px rgba(0,0,0,0.08)`; icon badge background/border migrated to `tint()`; removed `font-mono` from the value.
+- `RecentSimRow`: removed `font-mono` (3 occurrences); expanded-state border migrated from `${C.accent}30` → `tint(C.accent, 25)`; expanded-state boxShadow changed from `rgba(255,255,255,0.06)` → `rgba(0,0,0,0.10)` (works in both themes); status-row color changed from `C.accent3` → `C.accent` for unified accent.
+- `QuickAction`: icon badge bg/border migrated from `${color}12`/`${color}25` → `tint(color, 10)`/`tint(color, 20)`.
+- `ProfessorDashboard` and `ResearcherDashboard` function bodies: untouched. They inherit the new theme-aware C tokens automatically (no code change needed in their bodies). The boxShadow strings inside those two function bodies were intentionally NOT changed — they remain at `rgba(255,255,255,0.04)` per the "don't modify professor/researcher" rule. The visual side-effect is minimal since their parent C values now resolve to CSS variables that work in both themes.
+
+**Lint + Type Check**
+- `npx eslint src/components/electrosim/dashboard-home.tsx`: exit 0, no errors, no warnings.
+- `npx tsc --noEmit --skipLibCheck`: exit 0, no type errors in dashboard-home.tsx.
+- Dev server log: clean — homepage returns HTTP 200 in ~15ms cached, no compile errors.
+
+Stage Summary:
+- Student Dashboard is now fully theme-aware via CSS custom properties — the same `var(--accent)` / `var(--bg-subtle)` / `var(--text-primary)` tokens resolve correctly in both light and dark mode (defined on the AppShell root wrapper).
+- Rainbow stat-card icons collapsed to a single accent color; differentiation is purely iconographic (icon shape + label).
+- Per-badge `color` fields removed from `STUDENT_BADGES`; all 8 badges render with the unified accent treatment.
+- "View: Empty / Populated" toggle in the header switches between real localStorage data and a fully-populated mock state, making both designs reviewable in one click.
+- New full-width "Badge Collection" grid (8 badges) fills the dead space below the 3-column main panels, with earned badges accent-highlighted and unearned badges dimmed to 45% opacity.
+- Stat-card count-up animations, progress-ring stroke-dashoffset animation, badge stagger pop-in, and recent-badge pop-in all wired up via Framer Motion and the existing `useCountUp` hook.
+- `font-mono` and `var(--font-space-grotesk)` removed from all in-scope components (kept inside the off-limits Professor/Researcher function bodies).
+- BoxShadow on StatCard + MiniStat + Student Dashboard panels migrated to `0 4px 12px rgba(0,0,0,0.08)` (works in both themes). Shared components above StudentDashboard (StatCard, MiniStat, RecentSimRow, QuickAction) received the same `tint()` migration for icon-badge colors.
+- 0 ESLint errors, 0 TypeScript errors, dev server responding HTTP 200.
