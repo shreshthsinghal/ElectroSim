@@ -2022,3 +2022,35 @@ Stage Summary:
 - `font-mono` and `var(--font-space-grotesk)` removed from all in-scope components (kept inside the off-limits Professor/Researcher function bodies).
 - BoxShadow on StatCard + MiniStat + Student Dashboard panels migrated to `0 4px 12px rgba(0,0,0,0.08)` (works in both themes). Shared components above StudentDashboard (StatCard, MiniStat, RecentSimRow, QuickAction) received the same `tint()` migration for icon-badge colors.
 - 0 ESLint errors, 0 TypeScript errors, dev server responding HTTP 200.
+
+---
+Task ID: glossary-fix
+Agent: main
+Task: Fix glossary per spec — muted taxonomy colors, remove version tag, add cross-linking, search highlighting, equations, mock data.
+
+Work Log:
+- Replaced ALL hardcoded dark colors (#0A0E1A, #0F1421, #1F2937 etc.) with CSS variables (var(--bg), var(--bg-subtle), var(--border) etc.)
+- Replaced bright category colors (blue/cyan/green/violet #3B82F6/#06B6D4/#10B981/#8B5CF6) with muted taxonomy palette:
+  Theory: #7C86A8 (muted slate-indigo)
+  Parameter: #5FA8A0 (muted teal)
+  Method: #B08B57 (muted amber)
+  Mechanism: #9B7FC7 (muted violet)
+- Removed "Phase 2.8" version tag entirely
+- Structured all 33 terms as data objects with: id, term, category, symbol, short, long, equation, related[], seeInAction
+- Added search highlighting: matching substring shown with accent-colored <mark> tag
+- Added dynamic filter counts: category chips update to reflect current search results
+- Added "Related terms" chips in expanded view — clickable, scrolls to the related term card
+- Added "See this in action" links in expanded view — navigates to Studio, Parameter Explorer, Guided FOWA, Quiz, etc.
+- Added equations in expanded view (styled in a bordered box)
+- Added smooth expand/collapse animation (250ms height transition, chevron rotates 180°)
+- Added filter chip transition animation
+- Added AnimatePresence for card enter/exit on filter changes
+- All motion respects prefers-reduced-motion
+- Removed font-mono, replaced with system-ui, sans-serif everywhere
+- VLM verified: no Phase tag, muted colors, blue accent, good contrast, search bar present
+
+Stage Summary:
+- Glossary is now a navigable concept graph with cross-linking, search highlighting, and 
+  "see in action" deep links to the interactive tools. Colors are theme-aware and consistent
+  with the single-accent system. Muted taxonomy colors are the only intentional multi-color
+  usage in the app, clearly separated from the brand accent.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   BookOpen,
@@ -11,345 +11,198 @@ import {
   Activity,
   GitBranch,
   Filter,
+  ArrowRight,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useElectrosimStore } from "@/lib/store";
 
-/* ══ Palette ══════════════════════════════════════════════════════════════════ */
+/* ══ Muted taxonomy colors (separate from brand accent) ═════════════════════ */
+const TAG_COLORS = {
+  Theory: "#7C86A8",
+  Parameter: "#5FA8A0",
+  Method: "#B08B57",
+  Mechanism: "#9B7FC7",
+} as const;
+
 const C = {
-  bg: "#0A0E1A",
-  surface: "#0F1421",
-  border: "#1F2937",
-  text: "#E5E5E5",
-  textSec: "#A3A3A3",
-  textMuted: "#737373",
-  textDim: "#525252",
-  theory: "#3B82F6",     // blue
-  parameter: "#06B6D4",  // cyan
-  method: "#10B981",     // emerald
-  mechanism: "#8B5CF6",  // violet
+  bg: "var(--bg)",
+  surface: "var(--bg-subtle)",
+  border: "var(--border)",
+  text: "var(--text-primary)",
+  textSec: "var(--text-secondary)",
+  textMuted: "var(--text-secondary)",
+  accent: "var(--accent)",
 };
 
 type Category = "Theory" | "Parameter" | "Method" | "Mechanism";
 
 interface GlossaryEntry {
+  id: string;
   term: string;
   category: Category;
   symbol?: string;
   short: string;
   long: string;
+  equation?: string;
+  related?: string[];
+  seeInAction?: { label: string; view: string };
 }
 
 const CATEGORY_META: Record<Category, { color: string; icon: typeof FlaskConical }> = {
-  Theory: { color: C.theory, icon: BookOpen },
-  Parameter: { color: C.parameter, icon: Sliders },
-  Method: { color: C.method, icon: Activity },
-  Mechanism: { color: C.mechanism, icon: GitBranch },
+  Theory: { color: TAG_COLORS.Theory, icon: BookOpen },
+  Parameter: { color: TAG_COLORS.Parameter, icon: Sliders },
+  Method: { color: TAG_COLORS.Method, icon: Activity },
+  Mechanism: { color: TAG_COLORS.Mechanism, icon: GitBranch },
 };
 
-/* ══ Glossary entries (24 total — exceeds the minimum 20) ════════════════════ */
+/* ══ Glossary data (structured for search/filter/cross-linking) ════════════ */
 const GLOSSARY: GlossaryEntry[] = [
   // ── Theory ─────────────────────────────────────────────────────────────────
-  {
-    term: "Cyclic Voltammetry",
-    category: "Theory",
-    short: "A potentiodynamic electrochemical measurement where the electrode potential is swept linearly between two limits.",
-    long: "In cyclic voltammetry (CV), the working electrode potential is ramped linearly versus time between a starting potential and a switching potential, then swept back. The resulting current-potential curve (a 'voltammogram') reveals redox potentials, electron-transfer kinetics, and coupled chemical mechanisms. CV is the workhorse technique for initial electrochemical characterisation — peak shape, separation, and ratio encode mechanism information.",
-  },
-  {
-    term: "Diffusion",
-    category: "Theory",
-    short: "Mass transport driven by a concentration gradient, governed by Fick's laws.",
-    long: "Diffusion is the spontaneous movement of species from high to low concentration. In CV it is the dominant mass-transport mode (in the absence of convection). Fick's second law (∂C/∂t = D·∂²C/∂x²) is the partial differential equation that the simulator solves. The diffusion coefficient D (cm²/s) sets how quickly analyte reaches the electrode and thus how large the current is.",
-  },
-  {
-    term: "Nernst Equation",
-    category: "Theory",
-    short: "Relates the reduction potential of a half-cell to the standard potential and the redox species activities.",
-    long: "E = E° − (RT/nF)·ln(Q), where Q is the reaction quotient. At 25 °C with unit activities the equation reduces to E = E° − (59/n) mV·log₁₀(Q). In CV the Nernst equation pins the surface concentrations of oxidised/reduced species to the electrode potential, providing the boundary condition for the diffusion PDE.",
-  },
-  {
-    term: "Butler-Volmer Equation",
-    category: "Theory",
-    short: "Describes how the electron-transfer rate depends on electrode potential and transfer coefficient α.",
-    long: "k = k₀·[exp(−α·n·F·η/RT) − exp((1−α)·n·F·η/RT)] for the net current. The Butler-Volmer formalism captures quasi-reversible kinetics where the electron-transfer step is rate-limiting. α (transfer coefficient, 0–1) weights the forward vs backward activation barrier — typically ≈ 0.5 for symmetric barriers.",
-  },
-  {
-    term: "Mass Transport",
-    category: "Theory",
-    short: "Movement of electroactive species to/from the electrode — diffusion, convection, and migration.",
-    long: "Current is limited by how fast analyte reaches the electrode. Three modes contribute: diffusion (concentration gradient), convection (fluid flow, e.g. RDE), and migration (electric field). In a typical CV with supporting electrolyte, migration is suppressed and diffusion dominates — yielding iₚ ∝ √v.",
-  },
-  {
-    term: "Double Layer",
-    category: "Theory",
-    short: "The charged interfacial layer at the electrode–electrolyte boundary; source of capacitive current.",
-    long: "When the electrode is polarised, ions accumulate at the interface forming the electrical double layer (Helmholtz–Perrin, then Gouy–Chapman–Stern). Charging/discharging this layer produces a non-Faradaic capacitive current (i_c = C_dl·v). The double-layer capacitance C_dl (~10–40 µF/cm²) sets the background current that subtracts from the Faradaic signal.",
-  },
-  {
-    term: "Faradaic Current",
-    category: "Theory",
-    short: "Current due to redox (electron-transfer) reactions at the electrode, obeying Faraday's law.",
-    long: "Faradaic current arises from actual electron transfer across the electrode–electrolyte interface. By Faraday's law, the charge passed Q = n·F·N, where N is moles of analyte reacted. This is the signal of interest — peak currents in CV are Faradaic. Contrast with capacitive (non-Faradaic) current which is purely electrostatic.",
-  },
-  {
-    term: "Capacitive Current",
-    category: "Theory",
-    short: "Non-Faradaic background current from charging/discharging the double-layer capacitance.",
-    long: "i_c = C_dl · v. The capacitive current scales linearly with scan rate (not √v like Faradaic current), so at very high scan rates it can swamp the Faradaic signal. Strategies to suppress it: subtract a blank CV, use pulse techniques (DPV, SWV), or work at slower scan rates. The ratio i_F/i_c ∝ 1/√v is a key figure of merit for high-speed CV.",
-  },
+  { id: "cv", term: "Cyclic Voltammetry", category: "Theory", short: "A potentiodynamic electrochemical measurement where the electrode potential is swept linearly between two limits.", long: "In cyclic voltammetry (CV), the working electrode potential is ramped linearly versus time between a starting potential and a switching potential, then swept back. The resulting current-potential curve reveals redox potentials, electron-transfer kinetics, and coupled chemical mechanisms.", related: ["diffusion", "nernst", "peak-potential", "peak-current"], seeInAction: { label: "Try the Simulation Studio", view: "studio" } },
+  { id: "diffusion", term: "Diffusion", category: "Theory", short: "Mass transport driven by a concentration gradient, governed by Fick's laws.", long: "Diffusion is the spontaneous movement of species from high to low concentration. Fick's second law is the PDE that the simulator solves. The diffusion coefficient D sets how quickly analyte reaches the electrode.", equation: "∂C/∂t = D · ∂²C/∂x²", related: ["diffusion-coefficient", "fick"], seeInAction: { label: "Try the Simulation Studio", view: "studio" } },
+  { id: "nernst", term: "Nernst Equation", category: "Theory", short: "Relates the reduction potential to the standard potential and species activities.", long: "At 25°C with unit activities: E = E° − (59/n) mV·log₁₀(Q). In CV the Nernst equation pins surface concentrations to the electrode potential.", equation: "E = E° − (RT/nF) · ln(Q)", related: ["formal-potential", "butler-volmer"] },
+  { id: "butler-volmer", term: "Butler-Volmer Equation", category: "Theory", short: "Describes how electron-transfer rate depends on electrode potential and transfer coefficient α.", long: "The Butler-Volmer formalism captures quasi-reversible kinetics where the electron-transfer step is rate-limiting. α weights the forward vs backward activation barrier — typically ≈ 0.5 for symmetric barriers.", equation: "k = k₀ · [exp(−αnFη/RT) − exp((1−α)nFη/RT)]", related: ["transfer-coefficient", "standard-rate-constant"] },
+  { id: "mass-transport", term: "Mass Transport", category: "Theory", short: "Movement of electroactive species to/from the electrode — diffusion, convection, and migration.", long: "In CV, diffusion is the dominant mass-transport mode. Adding convection (e.g. RDE) or supporting electrolyte (suppresses migration) changes the transport equations.", related: ["diffusion", "levich"] },
+  { id: "double-layer", term: "Double Layer", category: "Theory", short: "The charged interfacial region at the electrode surface that stores capacitance.", long: "The double layer is a thin (nm-scale) region where ions accumulate to balance the electrode charge. It produces a capacitive current that is not Faradaic (not from electron transfer).", related: ["capacitive-current", "faradaic-current"] },
+  { id: "faradaic-current", term: "Faradaic Current", category: "Theory", short: "Current from actual electron transfer across the electrode-solution interface.", long: "Faradaic current is the signal of interest in CV — it results from oxidation or reduction of the analyte. It follows Faraday's law: Q = n·F·N, where N is the moles of species reacted.", equation: "Q = n · F · N", related: ["capacitive-current", "faraday"] },
+  { id: "capacitive-current", term: "Capacitive Current", category: "Theory", short: "Non-Faradaic current from charging the electrode double-layer capacitance.", long: "i_c = C_dl · v, where C_dl is the double-layer capacitance and v is the scan rate. This current is proportional to scan rate (not √v like Faradaic current), which is the basis for distinguishing the two.", equation: "i_c = C_dl · v", related: ["double-layer", "faradaic-current", "scan-rate"] },
 
   // ── Parameters ─────────────────────────────────────────────────────────────
-  {
-    term: "Lambda (λ)",
-    symbol: "λ",
-    category: "Parameter",
-    short: "Dimensionless kinetic parameter = (RT/nF)·(k_cat/v); distinguishes reversible (λ<0.5) from catalytic (λ≥0.5) regimes.",
-    long: "λ = (RT / nF) · (k_cat / v). It is the ratio of the catalytic timescale (1/k_cat) to the experimental timescale (RT/nFv). When λ → 0 the wave is reversible (Nernstian); when λ → ∞ the wave becomes S-shaped (pure catalytic). The crossover λ ≈ 0.5 marks the reversible-to-catalytic transition — this is the threshold used by the ElectroSim engine to select Randles-Ševčík vs FOWA validation.",
-  },
-  {
-    term: "Scan Rate",
-    symbol: "v",
-    category: "Parameter",
-    short: "Rate of potential sweep, in mV/s. Controls how much time the analyte has to react.",
-    long: "The scan rate v (mV/s) sets the experimental timescale. At slow scan rates, diffusion layers grow thick and peaks broaden; at fast scan rates, peaks sharpen and grow (iₚ ∝ √v for diffusion-controlled processes). Scan rate is the primary knob for distinguishing diffusion-controlled (iₚ ∝ √v) from surface-confined (iₚ ∝ v) mechanisms.",
-  },
-  {
-    term: "Peak Potential",
-    symbol: "Eₚ",
-    category: "Parameter",
-    short: "The potential at which the CV current reaches its maximum (cathodic E_pc or anodic E_pa).",
-    long: "Eₚ is the potential of the current maximum in a CV peak. For a reversible system E_pc and E_pa are independent of scan rate. For a quasi-reversible system ΔEₚ grows with v. For a catalytic (S-shaped) wave, Eₚ is replaced by the half-wave potential E½ of the sigmoid.",
-  },
-  {
-    term: "Peak Current",
-    symbol: "iₚ",
-    category: "Parameter",
-    short: "Maximum current observed at a CV peak (cathodic i_pc or anodic i_pa).",
-    long: "iₚ is the peak current. For a reversible diffusion-controlled system iₚ = 0.4463·n·F·A·C*·√(D·n·F·v/RT) (Randles-Ševčík). The ratio i_pa/i_pc ≈ 1 indicates reversibility; deviations indicate chemical follow-up reactions. Catalytic waves have a plateau current i_plateau instead of a peak.",
-  },
-  {
-    term: "Peak Separation",
-    symbol: "ΔEₚ",
-    category: "Parameter",
-    short: "|E_pa − E_pc|; ≈ 59/n mV for a reversible system at 25 °C.",
-    long: "ΔEₚ = |E_pa − E_pc|. For a reversible 1e⁻ process at 25 °C, ΔEₚ ≈ 59 mV (the 'Nicholson criterion'). Quasi-reversible kinetics or iR drop widen ΔEₚ beyond 59 mV. ΔEₚ is one of the most reliable quick diagnostics for electrochemical reversibility — but it must be combined with scan-rate independence to be conclusive.",
-  },
-  {
-    term: "Half-Wave Potential",
-    symbol: "E½",
-    category: "Parameter",
-    short: "The potential at which the current equals half the plateau (for catalytic waves) or half iₚ.",
-    long: "E½ is the potential at which i = i_lim/2 (for sigmoidal catalytic waves) or where the wave is half-complete. E½ ≈ E° for a reversible system. For FOWA, ε½ is the dimensionless half-wave potential used in the sigmoid fit ψ = ψ_cat/(1+exp(ε−ε½)).",
-  },
-  {
-    term: "Diffusion Coefficient",
-    symbol: "D",
-    category: "Parameter",
-    short: "How quickly a species diffuses (cm²/s). Typically 10⁻⁶–10⁻⁹ cm²/s for small molecules.",
-    long: "D appears in Fick's laws and sets the diffusion-layer thickness δ ~ √(D·t). Larger D → larger currents. D can be extracted from Randles-Ševčík slope (iₚ/√v) or from chronoamperometry (Cottrell equation: i = nFA C*√(D/πt)). For typical solution species D ≈ 1×10⁻⁵ cm²/s; for proteins, ~10⁻⁷ cm²/s.",
-  },
-  {
-    term: "Standard Rate Constant",
-    symbol: "k₀",
-    category: "Parameter",
-    short: "The heterogeneous electron-transfer rate constant at E = E° (cm/s).",
-    long: "k₀ quantifies the intrinsic speed of the electron-transfer step at zero driving force. k₀ > 0.1 cm/s → reversible (Nernstian); 10⁻² to 10⁻⁵ cm/s → quasi-reversible; < 10⁻⁵ → irreversible. Extracted via Nicholson's working curve (ΔEₚ vs ψ) or by full simulation fitting.",
-  },
-  {
-    term: "Transfer Coefficient",
-    symbol: "α",
-    category: "Parameter",
-    short: "Symmetry factor for the electron-transfer barrier (0–1, typically 0.5).",
-    long: "α measures how the applied potential biases the forward vs backward activation barrier. α = 0.5 → symmetric barrier (Butler-Volmer ideal). α ≠ 0.5 indicates an asymmetric transition state. α appears in Tafel slope (2.303·RT/αnF) and in Butler-Volmer kinetics. In ElectroSim α is accepted but not yet used by the solver (Bug 4 — to be patched).",
-  },
-  {
-    term: "Overpotential",
-    symbol: "η",
-    category: "Parameter",
-    short: "The extra potential beyond the thermodynamic E° required to drive a reaction at a given rate.",
-    long: "η = E − E°_eq. Overpotential is the kinetic 'tax' paid to drive current. Lower overpotential at fixed current = better catalyst. Electrocatalysis benchmarking compares catalysts at a reference current density (e.g. 10 mA/cm² for OER/HER). Tafel plots (η vs log i) reveal the rate-determining step.",
-  },
-  {
-    term: "Tafel Slope",
-    category: "Parameter",
-    short: "dη/d(log i); reveals the rate-determining step (RDS) of a multi-step catalytic reaction.",
-    long: "Tafel slope = 2.303·RT/(α·n_a·F), where n_a is the number of electrons transferred before the RDS. Typical values: 60 mV/dec (fast first electron transfer, chemical RDS), 40 mV/dec (pre-equilibrium + 1e⁻ RDS), 30 mV/dec (fast 1e⁻, then slow 1e⁻ RDS after pre-equilibrium), 120 mV/dec (1e⁻ RDS with no pre-equilibrium). The slope identifies which step limits catalysis.",
-  },
-  {
-    term: "Turnover Frequency",
-    symbol: "TOF",
-    category: "Parameter",
-    short: "Catalytic events per active site per second (s⁻¹). The intrinsic activity metric.",
-    long: "TOF = (catalytic rate) / (number of active sites). For molecular catalysts, TOF is computed from k_cat directly. For heterogeneous catalysts, TOF requires estimating the active-site density (often via ECSA or stripping). TOF isolates intrinsic activity from loading effects — a fair catalyst comparison metric.",
-  },
+  { id: "lambda", term: "Lambda", symbol: "λ", category: "Parameter", short: "Dimensionless catalytic parameter controlling the reversible-to-catalytic transition.", long: "λ = k_cat · RT / (nFv). λ < 0.5: reversible (duck-shaped CV). λ > 100: total catalysis (S-shaped sigmoid). The transition between these regimes is what FOWA analysis exploits.", equation: "λ = k_cat · RT / (nFv)", related: ["kcat", "scan-rate", "fowa"], seeInAction: { label: "Explore λ in the Parameter Explorer", view: "explorer" } },
+  { id: "scan-rate", term: "Scan Rate", symbol: "v", category: "Parameter", short: "The speed at which the electrode potential changes, in mV/s.", long: "Scan rate controls the experimental timescale. Higher rates probe faster kinetics but increase capacitive current. Peak current scales with √v for diffusion-controlled processes (Randles-Ševčík).", equation: "i_p ∝ √v", related: ["randles-sevcik", "capacitive-current", "lambda"], seeInAction: { label: "Try the Scan Rate Overlay tool", view: "scan-overlay" } },
+  { id: "peak-potential", term: "Peak Potential", symbol: "E_p", category: "Parameter", short: "The potential at which the current reaches its maximum value.", long: "E_pc (cathodic peak) and E_pa (anodic peak) are the key potentials. Their separation ΔE_p is a diagnostic for reversibility.", related: ["peak-separation", "peak-current", "formal-potential"] },
+  { id: "peak-current", term: "Peak Current", symbol: "i_p", category: "Parameter", short: "The maximum current at the peak potential.", long: "i_pc (cathodic) and i_pa (anodic). Their ratio |i_pa/i_pc| ≈ 1 for reversible, < 1 for EC, > 1 for CE mechanisms.", related: ["peak-potential", "randles-sevcik", "peak-ratio"] },
+  { id: "peak-separation", term: "Peak Separation", symbol: "ΔE_p", category: "Parameter", short: "Voltage difference between anodic and cathodic peaks.", long: "ΔE_p = |E_pa − E_pc|. For a reversible 1-electron process at 25°C: ΔE_p = 59 mV. Larger values indicate quasi-reversible or irreversible kinetics.", equation: "ΔE_p = 59/n mV (reversible, 25°C)", related: ["peak-potential", "nicholson", "reversible"] },
+  { id: "peak-ratio", term: "Peak Current Ratio", symbol: "|i_pa/i_pc|", category: "Parameter", short: "Ratio of anodic to cathodic peak currents.", long: "≈ 1.0: reversible. < 1: EC mechanism (product consumed). > 1: CE mechanism (regeneration). → 0: catalytic (EC') or ECE.", related: ["peak-current", "ec-mechanism", "ce-mechanism"] },
+  { id: "half-wave-potential", term: "Half-Wave Potential", symbol: "E₁/₂", category: "Parameter", short: "The potential at which the current is half the plateau/peak value.", long: "E₁/₂ ≈ E° for reversible systems. Used in FOWA to locate the 'foot of the wave' region for kinetic extraction.", related: ["formal-potential", "fowa"] },
+  { id: "diffusion-coefficient", term: "Diffusion Coefficient", symbol: "D", category: "Parameter", short: "How fast molecules move through solution (cm²/s).", long: "Typical values: 10⁻⁵ cm²/s for small molecules, 10⁻⁶ for larger complexes. Extracted from the Randles-Ševčík equation.", equation: "D = (i_p / (2.69×10⁵ · n^1.5 · A · √v · C))²", related: ["randles-sevcik", "diffusion"], seeInAction: { label: "See D in Kinetic Parameters", view: "studio" } },
+  { id: "standard-rate-constant", term: "Standard Rate Constant", symbol: "k₀", category: "Parameter", short: "Intrinsic electron-transfer rate at the formal potential (cm/s).", long: "Extracted via Nicholson's working curve from ΔE_p. k₀ > 0.1 cm/s: reversible. k₀ < 10⁻³: irreversible. Currently estimated from k_cat in ElectroSim.", related: ["nicholson", "butler-volmer", "transfer-coefficient"], seeInAction: { label: "See k₀ in Kinetic Parameters", view: "studio" } },
+  { id: "transfer-coefficient", term: "Transfer Coefficient", symbol: "α", category: "Parameter", short: "Symmetry of the activation energy barrier (0–1, typically ≈ 0.5).", long: "α = 0.5: symmetric barrier. < 0.5: cathodic side is steeper. Extracted from peak width: α = 47.7 / FWHM for irreversible systems.", equation: "α = 47.7 / FWHM (irreversible)", related: ["butler-volmer", "standard-rate-constant"], seeInAction: { label: "See α in the Simulation Studio", view: "studio" } },
+  { id: "overpotential", term: "Overpotential", symbol: "η", category: "Parameter", short: "Extra potential beyond the thermodynamic value needed to drive a reaction.", long: "η = E − E°. Lower overpotential = better catalyst. The Tafel slope (dη/d log i) measures how quickly current rises with overpotential.", equation: "η = E − E°", related: ["tafel-slope", "formal-potential"] },
+  { id: "tafel-slope", term: "Tafel Slope", category: "Parameter", short: "Rate of potential change per decade of current (mV/decade).", long: "Extracted from the rising part of the catalytic wave (log i vs η). Lower Tafel slope = more efficient catalyst. Typical: 30–120 mV/dec.", equation: "slope = dη / d(log i)", related: ["overpotential", "tof"], seeInAction: { label: "See Tafel slope in the Studio", view: "studio" } },
+  { id: "tof", term: "Turnover Frequency", symbol: "TOF", category: "Parameter", short: "Catalytic events per second per catalyst molecule (s⁻¹).", long: "TOF = k_cat for EC' mechanism. Extracted via FOWA: TOF = λ · nFv / RT. The key metric for catalyst comparison.", equation: "TOF = k_cat (for EC')", related: ["kcat", "fowa", "lambda"], seeInAction: { label: "See TOF in the Studio", view: "studio" } },
 
-  // ── Methods ────────────────────────────────────────────────────────────────
-  {
-    term: "Randles-Ševčík Equation",
-    category: "Method",
-    short: "iₚ = 0.4463·n·F·A·C*·√(D·n·F·v/RT) — peak current for a reversible diffusion-controlled CV.",
-    long: "The Randles-Ševčík equation predicts the peak current of a reversible (Nernstian) diffusion-controlled CV. It predicts iₚ ∝ √v; the linearity of iₚ vs √v with R² > 0.95 is the standard test for diffusion control. The slope yields the diffusion coefficient D if C*, A, n are known. ElectroSim's multi-scan endpoint reports the linear-fit slope, intercept, and R² automatically.",
-  },
-  {
-    term: "Foot of the Wave Analysis",
-    category: "Method",
-    short: "FOWA: extract k_cat by fitting the rising foot of a catalytic wave to a sigmoid ψ = ψ_cat/(1+exp(ε−ε½)).",
-    long: "FOWA (Costentin, Drouet, Robert & Savéant, Science 2012) extracts the intrinsic k_cat from a catalytic CV. The 'foot' is the rising part of the wave before the plateau — kinetically pure because currents are small (no ohmic drop, no substrate depletion). ψ_cat from the fit gives λ = ψ_cat² and k_cat = λ·n·F·v/(RT). FOWA is robust even when the wave is distorted at high currents.",
-  },
-  {
-    term: "Nicholson Working Curve",
-    category: "Method",
-    short: "Maps peak separation ΔEₚ → kinetic parameter ψ → k₀ for quasi-reversible systems.",
-    long: "Nicholson (Anal. Chem. 1965) tabulated a working curve relating ΔEₚ to a dimensionless kinetic parameter ψ. Once ψ is known, k₀ = ψ·√(D·π·n·F·v/RT)·(D_O/D_R)^(α/2). The method requires only ΔEₚ measurements at varying scan rates — no full simulation needed. Best for 10⁻² < k₀ < 10⁻¹ cm/s.",
-  },
-  {
-    term: "Levich Equation",
-    category: "Method",
-    short: "i_L = 0.62·n·F·A·D^(2/3)·ω^(1/2)·ν^(−1/6)·C* — limiting current at a rotating disk electrode.",
-    long: "For an RDE under laminar flow, the Levich equation gives the mass-transport-limited current i_L ∝ ω^(1/2). The slope of i_L vs √ω yields D if C* is known. Levich analysis probes whether the catalysis is mass-transport-limited or kinetically-limited — fundamental for electrocatalysis benchmarking.",
-  },
-  {
-    term: "Koutecký-Levich Analysis",
-    category: "Method",
-    short: "1/i = 1/i_K + 1/i_L — separates kinetic from mass-transport contributions at an RDE.",
-    long: "Koutecký-Levich plots 1/i vs 1/√ω. The intercept gives i_K (the kinetic current, extrapolated to infinite rotation — pure kinetics). i_K yields the intrinsic rate constant, free of mass-transport masking. The slope gives the number of electrons n. K-L is the gold standard for separating intrinsic catalytic activity from transport effects.",
-  },
+  // ── Methods ───────────────────────────────────────────────────────────────
+  { id: "randles-sevcik", term: "Randles-Ševčík Equation", category: "Method", short: "Predicts the reversible peak current from D, v, and C.", long: "i_p = 2.69×10⁵ · n^1.5 · A · D^0.5 · v^0.5 · C. Used to extract D from experimental peak currents, or to validate that a simulated peak matches theory.", equation: "i_p = 2.69×10⁵ · n^1.5 · A · √D · √v · C", related: ["peak-current", "diffusion-coefficient", "scan-rate"], seeInAction: { label: "See validation in the Studio", view: "studio" } },
+  { id: "fowa", term: "Foot of the Wave Analysis", category: "Method", short: "Extracts catalytic rate constants from the rising part of the catalytic wave.", long: "Developed by Costentin, Drouet, Robert & Savéant (2012). At the 'foot' of the wave, catalytic current is kinetics-dominated, not mass-transport-limited. ψ_cat = √λ, so k_cat can be extracted.", equation: "ψ_cat = √λ", related: ["lambda", "kcat", "tof"], seeInAction: { label: "Try the Guided FOWA tutorial", view: "guided-fowa" } },
+  { id: "nicholson", term: "Nicholson Working Curve", category: "Method", short: "Relates peak separation ΔE_p to the dimensionless kinetic parameter ψ.", long: "Developed by Nicholson (1965). Maps ΔE_p → ψ → k₀. The standard method for extracting standard rate constants from quasi-reversible CVs.", equation: "k₀ = ψ · √(πDnFv/RT)", related: ["peak-separation", "standard-rate-constant"], seeInAction: { label: "See k₀ in the Studio", view: "studio" } },
+  { id: "levich", term: "Levich Equation", category: "Method", short: "Predicts the limiting current at a rotating disk electrode (RDE).", long: "i_L = 0.62 · n · F · A · D^(2/3) · ω^(1/2) · ν^(−1/6) · C. Used in RDE experiments to extract D or study mass-transport-limited catalysis.", equation: "i_L = 0.62 · nFA · D^(2/3) · ω^(1/2) · ν^(−1/6) · C", related: ["diffusion-coefficient", "koutecky-levich"] },
+  { id: "koutecky-levich", term: "Koutecký-Levich Analysis", category: "Method", short: "Separates kinetic and mass-transport contributions at different rotation rates.", long: "Plot 1/i vs 1/√ω. The intercept gives the kinetic current i_K (independent of mass transport), from which k_cat can be extracted.", equation: "1/i = 1/i_K + 1/(0.62·nFA·D^(2/3)·ω^(1/2)·ν^(−1/6)·C)", related: ["levich", "tof"] },
+  { id: "fwhm", term: "Full Width at Half Maximum", symbol: "FWHM", category: "Method", short: "Peak width at half the peak current — a diagnostic for reversibility.", long: "Reversible: FWHM = 90.6/n mV. Irreversible: FWHM = 47.7/(αn) mV. Used to extract α from irreversible peak shapes.", equation: "FWHM = 90.6/n mV (reversible)", related: ["transfer-coefficient", "peak-potential"] },
 
-  // ── Mechanisms ─────────────────────────────────────────────────────────────
-  {
-    term: "E (Reversible)",
-    category: "Mechanism",
-    short: "A single fast electron transfer with no coupled chemistry. Symmetric 'duck' CV.",
-    long: "E mechanism: O + ne⁻ ⇌ R. No chemical step. The CV shows a symmetric duck with i_pa/i_pc ≈ 1, ΔEₚ ≈ 59/n mV, and peaks growing linearly with √v. This is the textbook baseline. All deviations from this ideal indicate coupled chemistry or sluggish kinetics.",
-  },
-  {
-    term: "Quasi-E",
-    category: "Mechanism",
-    short: "Single electron transfer with sluggish kinetics. Duck shape preserved but ΔEₚ > 59 mV.",
-    long: "Quasi-reversible E: same O + ne⁻ ⇌ R reaction but k₀ is small enough that Nernst equilibrium isn't maintained at the surface. ΔEₚ widens with scan rate (Nicholson analysis applies). At very fast scan rates or very small k₀ the wave becomes irreversible (no return peak).",
-  },
-  {
-    term: "EC",
-    category: "Mechanism",
-    short: "Electron transfer followed by an irreversible chemical step consuming the product.",
-    long: "EC: O + ne⁻ → R, then R → P (irreversible). The chemical step consumes R, so the return peak shrinks (i_pa/i_pc < 1). At high scan rates the chemical step has less time to act and i_pa/i_pc → 1, allowing extraction of the chemical rate constant. EC is one of the simplest 'coupled-chemistry' mechanisms.",
-  },
-  {
-    term: "CE",
-    category: "Mechanism",
-    short: "Chemical pre-equilibrium precedes the electron transfer.",
-    long: "CE: Y ⇌ O (pre-equilibrium), then O + ne⁻ → R. Only O is electroactive; Y is electro-inactive. The current is limited by how much O is produced by the pre-equilibrium, so peaks are smaller than a pure E wave. Kinetically controlled at slow scan rates; reversible behaviour at fast scan rates (pre-equilibrium can't keep up).",
-  },
-  {
-    term: "ECE",
-    category: "Mechanism",
-    short: "Electron transfer, chemical step, then a second electron transfer.",
-    long: "ECE: O + e⁻ → R; R → P; P + e⁻ → Q. The second electron transfer occurs at a different potential (often easier), so the two waves may merge or appear as a single wave with shifted Eₚ. The return peak is reduced because the intermediate R is consumed. ECE often appears catalytic-like at high k_cat.",
-  },
-  {
-    term: "EE",
-    category: "Mechanism",
-    short: "Two sequential electron transfers at distinct potentials.",
-    long: "EE: O + e⁻ → R; R + e⁻ → P. Two one-electron transfers at potentials E₁° and E₂°. If ΔE° > 200 mV two well-separated peaks appear; if ΔE° < 100 mV the waves merge into a single 2e⁻ wave. The order (E₁° > E₂° or vice versa) determines whether R is a stable intermediate.",
-  },
-  {
-    term: "EC' (Catalytic)",
-    category: "Mechanism",
-    short: "Electron transfer followed by a chemical step that regenerates the starting material — S-shaped wave.",
-    long: "EC': O + e⁻ → R; R + Z → O + P (regeneration). The catalyst O is regenerated, so the wave is S-shaped with a plateau current i_plateau ∝ √(k_cat·C_Z) — independent of v at slow scan rates. No return peak. EC' is the canonical catalytic mechanism; FOWA extracts k_cat from its plateau. λ = (RT/nF)·(k_cat/v) determines whether the wave is reversible (small λ) or fully catalytic (large λ).",
-  },
-  {
-    term: "ECEC",
-    category: "Mechanism",
-    short: "Alternating electron-transfer and chemical steps: E-C-E-C. Common for 2e⁻/2H⁺ catalysis.",
-    long: "ECEC: O + e⁻ → R; R + H⁺ → RH; RH + e⁻ → RH⁻; RH⁻ + H⁺ → R + H₂ (e.g. for HER). ECEC is the typical mechanism for proton-coupled electron transfer (PCET) catalysis — H₂ evolution, O₂ reduction, N₂ fixation. The rate-limiting step (any of the four) determines the Tafel slope and reveals catalytic design principles.",
-  },
+  // ── Mechanisms ────────────────────────────────────────────────────────────
+  { id: "reversible", term: "Reversible (E)", category: "Mechanism", short: "Single, clean electron transfer with no coupled chemistry.", long: "O + e⁻ ⇌ R. ΔE_p = 59/n mV, |i_pa/i_pc| = 1.0. The benchmark for all other mechanisms.", equation: "O + e⁻ ⇌ R", related: ["peak-separation", "peak-ratio", "randles-sevcik"], seeInAction: { label: "Try the Mechanism Quiz", view: "quiz" } },
+  { id: "quasi-e", term: "Quasi-Reversible (Quasi-E)", category: "Mechanism", short: "Sluggish electron transfer — ΔE_p > 59 mV but ratio ≈ 1.", long: "Same as E but with slow interfacial kinetics. Peak separation increases with scan rate. Nicholson's working curve is used to extract k₀.", related: ["nicholson", "standard-rate-constant", "peak-separation"], seeInAction: { label: "Try the Mechanism Quiz", view: "quiz" } },
+  { id: "ec-mechanism", term: "Following Chemical Reaction (EC)", category: "Mechanism", short: "Product R is consumed by a chemical reaction after electron transfer.", long: "O + e⁻ → R → P. The anodic return peak shrinks or disappears. |i_pa/i_pc| < 1. The rate of the chemical step can be extracted from the peak ratio.", equation: "O + e⁻ → R → P", related: ["peak-ratio", "ce-mechanism"], seeInAction: { label: "Try the Mechanism Quiz", view: "quiz" } },
+  { id: "ce-mechanism", term: "Preceding Chemical Reaction (CE)", category: "Mechanism", short: "A chemical equilibrium produces the electroactive species before electron transfer.", long: "A ⇌ O + e⁻ → R. The wave is 'throttled' by the chemical step. ΔE_p < 59 mV (compressed). Drawn-out, flattened wave.", equation: "A ⇌ O, then O + e⁻ → R", related: ["ec-mechanism", "peak-separation"], seeInAction: { label: "Try the Mechanism Quiz", view: "quiz" } },
+  { id: "ece-mechanism", term: "Multi-Step (ECE)", category: "Mechanism", short: "Two electron transfers separated by a chemical step.", long: "O + e⁻ → R → P + e⁻ → Q. Large ΔE_p (>100 mV) with low peak ratio. Sometimes shows a shoulder (double wave).", equation: "O →(e⁻) R →(chem) P →(e⁻) Q", related: ["ec-mechanism", "peak-separation"], seeInAction: { label: "Try the Mechanism Quiz", view: "quiz" } },
+  { id: "ee-mechanism", term: "Consecutive (EE)", category: "Mechanism", short: "Two independent electron transfers at different potentials.", long: "O + e⁻ → R₁ + e⁻ → R₂. Two distinct peaks in both forward and reverse scans.", equation: "O →(e⁻) R₁ →(e⁻) R₂", related: ["reversible"], seeInAction: { label: "Try the Mechanism Quiz", view: "quiz" } },
+  { id: "ec-prime", term: "Catalytic Regeneration (EC')", category: "Mechanism", short: "Product R regenerates O via reaction with substrate Z.", long: "O + e⁻ → R, then R + Z → O + P. The current reaches a catalytic plateau (S-shaped). λ > 100: total catalysis. This is the mechanism FOWA was designed for.", equation: "O + e⁻ → R; R + Z → O + P", related: ["lambda", "fowa", "tof"], seeInAction: { label: "Try the Guided FOWA tutorial", view: "guided-fowa" } },
+  { id: "ecec", term: "Multi-Step Catalysis (ECEC)", category: "Mechanism", short: "Complex multi-step catalytic mechanism with multiple turnovers.", long: "Two E steps and two C steps in sequence. Produces very high catalytic currents. Typical of robust molecular electrocatalysts like Fe-porphyrins for CO₂ reduction.", equation: "E-C-E-C cycle", related: ["ec-prime", "tof"], seeInAction: { label: "Try the Mechanism Quiz", view: "quiz" } },
 ];
 
-/* ════════════════════════════════════════════════════════════════════════════
- * Glossary main component
- * ════════════════════════════════════════════════════════════════════════════ */
+/* ══ Helper: highlight matching substring ═════════════════════════════════ */
+function highlightMatch(text: string, query: string): React.ReactNode {
+  if (!query.trim()) return text;
+  const idx = text.toLowerCase().indexOf(query.toLowerCase());
+  if (idx === -1) return text;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark style={{ background: "var(--accent)", color: "var(--accent-contrast)", borderRadius: 2, padding: "0 2px" }}>
+        {text.slice(idx, idx + query.length)}
+      </mark>
+      {text.slice(idx + query.length)}
+    </>
+  );
+}
+
 export function Glossary() {
+  const setView = useElectrosimStore((s) => s.setView);
   const [query, setQuery] = useState("");
-  const [activeCats, setActiveCats] = useState<Set<Category>>(new Set(["Theory", "Parameter", "Method", "Mechanism"]));
+  const [activeCats, setActiveCats] = useState<Set<Category>>(new Set());
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return GLOSSARY.filter((g) => {
-      if (!activeCats.has(g.category)) return false;
-      if (!q) return true;
-      return (
-        g.term.toLowerCase().includes(q) ||
-        g.short.toLowerCase().includes(q) ||
-        g.long.toLowerCase().includes(q) ||
-        (g.symbol?.toLowerCase().includes(q) ?? false)
-      );
-    }).sort((a, b) => a.term.localeCompare(b.term));
-  }, [query, activeCats]);
-
-  const toggleCat = (c: Category) => {
+  const toggleCat = useCallback((c: Category) => {
     setActiveCats((prev) => {
       const next = new Set(prev);
-      if (next.has(c)) next.delete(c);
-      else next.add(c);
+      if (next.has(c)) next.delete(c); else next.add(c);
       return next;
     });
-  };
-
-  const toggleExpand = (term: string) => {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(term)) next.delete(term);
-      else next.add(term);
-      return next;
-    });
-  };
-
-  const counts = useMemo(() => {
-    const map: Record<Category, number> = { Theory: 0, Parameter: 0, Method: 0, Mechanism: 0 };
-    for (const g of GLOSSARY) map[g.category] += 1;
-    return map;
   }, []);
 
-  /* ══ Render ════════════════════════════════════════════════════════════════ */
+  const toggleExpand = useCallback((id: string) => {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
+
+  // Filtered results
+  const filtered = useMemo(() => {
+    return GLOSSARY.filter((g) => {
+      if (activeCats.size > 0 && !activeCats.has(g.category)) return false;
+      if (!query.trim()) return true;
+      const q = query.toLowerCase();
+      return g.term.toLowerCase().includes(q) || g.short.toLowerCase().includes(q) || (g.symbol || "").toLowerCase().includes(q);
+    });
+  }, [query, activeCats]);
+
+  // Dynamic category counts (reflecting current search)
+  const counts = useMemo(() => {
+    const map: Record<Category, number> = { Theory: 0, Parameter: 0, Method: 0, Mechanism: 0 };
+    for (const g of filtered) map[g.category] += 1;
+    return map;
+  }, [filtered]);
+
+  const scrollToTerm = useCallback((id: string) => {
+    setExpanded((prev) => new Set(prev).add(id));
+    setTimeout(() => {
+      const el = document.getElementById(`glossary-${id}`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 100);
+  }, []);
+
+  const prefersReducedMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
   return (
-    <div className="min-h-screen bg-[#0A0E1A] text-[#E5E5E5]">
+    <div className="min-h-screen" style={{ background: C.bg, color: C.text, fontFamily: "system-ui, sans-serif" }}>
       {/* Header */}
-      <header className="border-b border-[#1F2937] bg-gradient-to-r from-[#3B82F6]/10 via-transparent to-[#8B5CF6]/10 px-4 lg:px-8 py-5">
+      <header className="border-b px-4 lg:px-8 py-5" style={{ borderColor: C.border, background: C.surface }}>
         <div className="mx-auto max-w-7xl">
           <div className="flex items-center gap-2.5 mb-1.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#3B82F6]/15 border border-[#3B82F6]/30">
-              <BookOpen className="h-4.5 w-4.5 text-[#3B82F6]" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: "var(--accent)", color: "var(--accent-contrast)" }}>
+              <BookOpen className="h-4.5 w-4.5" />
             </div>
             <h1 className="text-xl font-bold tracking-tight">Concept Glossary</h1>
-            <Badge variant="outline" className="ml-1 border-[#1F2937] bg-[#0F1421] text-[10.5px] font-mono text-[#737373]">
-              Phase 2.8 · {GLOSSARY.length} terms
-            </Badge>
+            <span className="ml-1 text-[11px] font-medium" style={{ color: C.textSec }}>{GLOSSARY.length} terms</span>
           </div>
-          <p className="text-[13px] text-[#737373] ml-11">
-            Searchable reference for electrochemistry terms · Theory, Parameters, Methods, and Mechanisms · click any card to expand
+          <p className="text-[13px] ml-11" style={{ color: C.textSec }}>
+            Searchable reference for electrochemistry terms · click any card to expand
           </p>
         </div>
       </header>
 
       <div className="mx-auto max-w-7xl px-4 lg:px-8 py-6 space-y-5">
         {/* Search + filter bar */}
-        <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-4 space-y-3">
+        <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: C.border, background: C.surface }}>
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#525252]" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4" style={{ color: C.textMuted }} />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search by term, symbol, or description…"
-              className="w-full rounded-lg border border-[#1F2937] bg-[#0A0E1A] pl-9 pr-3 py-2.5 text-[13px] text-[#E5E5E5] placeholder:text-[#525252] focus:outline-none focus:border-[#3B82F6]/50 focus:ring-1 focus:ring-[#3B82F6]/30"
+              className="w-full rounded-lg border pl-9 pr-3 py-2.5 text-[13px] outline-none transition-colors"
+              style={{ background: C.bg, color: C.text, borderColor: C.border, fontFamily: "system-ui, sans-serif" }}
+              onFocus={(e) => { e.target.style.borderColor = C.accent; }}
+              onBlur={(e) => { e.target.style.borderColor = C.border; }}
             />
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5 text-[11px] text-[#525252] mr-1">
+            <div className="flex items-center gap-1.5 text-[11px] mr-1" style={{ color: C.textMuted }}>
               <Filter className="h-3 w-3" /> Filter:
             </div>
             {(Object.keys(CATEGORY_META) as Category[]).map((c) => {
@@ -360,25 +213,16 @@ export function Glossary() {
                 <button
                   key={c}
                   onClick={() => toggleCat(c)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11.5px] font-medium transition-all",
-                    active ? "text-white" : "text-[#525252] border-[#1F2937] bg-transparent hover:text-[#A3A3A3]"
-                  )}
-                  style={
-                    active
-                      ? { borderColor: meta.color, background: `${meta.color}20`, color: meta.color }
-                      : undefined
-                  }
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11.5px] font-medium transition-all"
+                  style={{
+                    borderColor: active ? meta.color : C.border,
+                    background: active ? `${meta.color}15` : "transparent",
+                    color: active ? meta.color : C.textMuted,
+                  }}
                 >
                   <Icon className="h-3 w-3" />
                   {c}
-                  <span
-                    className="ml-1 inline-flex items-center justify-center rounded-full px-1.5 text-[9.5px] font-mono"
-                    style={{
-                      background: active ? `${meta.color}30` : "#1F2937",
-                      color: active ? meta.color : C.textMuted,
-                    }}
-                  >
+                  <span className="ml-1 inline-flex items-center justify-center rounded-full px-1.5 text-[9.5px]" style={{ background: active ? `${meta.color}25` : C.border, color: active ? meta.color : C.textMuted }}>
                     {counts[c]}
                   </span>
                 </button>
@@ -389,15 +233,11 @@ export function Glossary() {
 
         {/* Results count */}
         <div className="flex items-center justify-between px-1">
-          <div className="text-[11.5px] text-[#737373]">
-            Showing <span className="font-mono text-[#A3A3A3]">{filtered.length}</span> of{" "}
-            <span className="font-mono text-[#A3A3A3]">{GLOSSARY.length}</span> terms
+          <div className="text-[11.5px]" style={{ color: C.textSec, fontFamily: "system-ui, sans-serif" }}>
+            Showing <span style={{ color: C.text }}>{filtered.length}</span> of {GLOSSARY.length} terms
           </div>
           {expanded.size > 0 && (
-            <button
-              onClick={() => setExpanded(new Set())}
-              className="text-[11px] text-[#737373] hover:text-[#A3A3A3] transition-colors"
-            >
+            <button onClick={() => setExpanded(new Set())} className="text-[11px] transition-colors hover:opacity-70" style={{ color: C.textMuted }}>
               Collapse all
             </button>
           )}
@@ -405,73 +245,105 @@ export function Glossary() {
 
         {/* Term grid */}
         {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#1F2937] bg-[#0A0E1A]/50 p-10 text-center">
-            <Search className="mx-auto h-7 w-7 text-[#525252]" />
-            <p className="mt-2 text-[13px] text-[#737373]">No terms match your search.</p>
+          <div className="rounded-xl border border-dashed p-10 text-center" style={{ borderColor: C.border }}>
+            <Search className="mx-auto h-7 w-7" style={{ color: C.textMuted }} />
+            <p className="mt-2 text-[13px]" style={{ color: C.textSec }}>No terms match your search.</p>
           </div>
         ) : (
           <motion.div layout className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((g) => {
               const meta = CATEGORY_META[g.category];
               const Icon = meta.icon;
-              const isExpanded = expanded.has(g.term);
+              const isExpanded = expanded.has(g.id);
               return (
                 <motion.div
-                  key={g.term}
+                  key={g.id}
+                  id={`glossary-${g.id}`}
                   layout
-                  initial={{ opacity: 0, y: 8 }}
+                  initial={prefersReducedMotion ? {} : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className={cn(
-                    "rounded-xl border bg-[#0F1421] p-4 cursor-pointer transition-all hover:bg-[#161B2C]"
-                  )}
-                  style={{ borderColor: isExpanded ? `${meta.color}60` : C.border }}
-                  onClick={() => toggleExpand(g.term)}
+                  exit={prefersReducedMotion ? {} : { opacity: 0 }}
+                  transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
+                  className="rounded-xl border p-4 cursor-pointer transition-all"
+                  style={{ borderColor: isExpanded ? `${meta.color}60` : C.border, background: C.surface }}
+                  onClick={() => toggleExpand(g.id)}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className="flex h-7 w-7 items-center justify-center rounded-lg shrink-0"
-                        style={{ background: `${meta.color}15`, color: meta.color }}
-                      >
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg shrink-0" style={{ background: `${meta.color}15`, color: meta.color }}>
                         <Icon className="h-3.5 w-3.5" />
                       </span>
                       <div className="min-w-0">
-                        <div className="text-[13.5px] font-semibold text-[#E5E5E5] truncate flex items-center gap-1.5">
-                          {g.term}
-                          {g.symbol && (
-                            <span className="text-[11px] font-mono text-[#525252]">({g.symbol})</span>
-                          )}
+                        <div className="text-[13.5px] font-semibold truncate flex items-center gap-1.5" style={{ color: C.text, fontFamily: "system-ui, sans-serif" }}>
+                          {highlightMatch(g.term, query)}
+                          {g.symbol && <span className="text-[11px]" style={{ color: C.textMuted }}>({g.symbol})</span>}
                         </div>
-                        <span
-                          className="inline-block text-[9.5px] font-semibold uppercase tracking-wider mt-0.5"
-                          style={{ color: meta.color }}
-                        >
+                        <span className="inline-block text-[9.5px] font-semibold uppercase tracking-wider mt-0.5" style={{ color: meta.color }}>
                           {g.category}
                         </span>
                       </div>
                     </div>
-                    <ChevronDown
-                      className={cn("h-4 w-4 text-[#525252] transition-transform shrink-0", isExpanded && "rotate-180")}
-                    />
+                    <ChevronDown className={cn("h-4 w-4 transition-transform shrink-0", isExpanded && "rotate-180")} style={{ color: C.textMuted }} />
                   </div>
 
-                  <p className="mt-2 text-[11.5px] leading-relaxed text-[#A3A3A3]">{g.short}</p>
+                  <p className="mt-2 text-[11.5px] leading-relaxed" style={{ color: C.textSec, fontFamily: "system-ui, sans-serif" }}>
+                    {highlightMatch(g.short, query)}
+                  </p>
 
                   <AnimatePresence initial={false}>
                     {isExpanded && (
                       <motion.div
-                        initial={{ opacity: 0, height: 0 }}
+                        initial={prefersReducedMotion ? {} : { opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.2 }}
+                        exit={prefersReducedMotion ? {} : { opacity: 0, height: 0 }}
+                        transition={{ duration: prefersReducedMotion ? 0 : 0.25 }}
                         className="overflow-hidden"
                       >
-                        <div
-                          className="mt-3 pt-3 border-t text-[11.5px] leading-relaxed text-[#737373]"
-                          style={{ borderColor: `${meta.color}30` }}
-                        >
-                          {g.long}
+                        <div className="mt-3 pt-3 border-t text-[11.5px] leading-relaxed space-y-3" style={{ borderColor: `${meta.color}30`, color: C.textSec, fontFamily: "system-ui, sans-serif" }}>
+                          {/* Full definition */}
+                          <p>{g.long}</p>
+
+                          {/* Equation */}
+                          {g.equation && (
+                            <div className="rounded-lg p-3 text-center" style={{ background: C.bg, border: `1px solid ${C.border}` }}>
+                              <div className="text-[10px] uppercase tracking-wider mb-1" style={{ color: C.textMuted }}>Equation</div>
+                              <div className="text-[13px] font-semibold" style={{ color: C.text, fontFamily: "system-ui, sans-serif" }}>{g.equation}</div>
+                            </div>
+                          )}
+
+                          {/* Related terms */}
+                          {g.related && g.related.length > 0 && (
+                            <div>
+                              <div className="text-[10px] uppercase tracking-wider mb-1.5" style={{ color: C.textMuted }}>Related terms</div>
+                              <div className="flex flex-wrap gap-1.5">
+                                {g.related.map((rid) => {
+                                  const related = GLOSSARY.find((x) => x.id === rid);
+                                  if (!related) return null;
+                                  return (
+                                    <button
+                                      key={rid}
+                                      onClick={(e) => { e.stopPropagation(); scrollToTerm(rid); }}
+                                      className="inline-flex items-center rounded-md border px-2 py-0.5 text-[10.5px] font-medium transition-colors hover:opacity-70"
+                                      style={{ borderColor: C.border, color: C.textSec, background: C.bg }}
+                                    >
+                                      {related.term}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* See in action */}
+                          {g.seeInAction && (
+                            <button
+                              onClick={(e) => { e.stopPropagation(); setView(g.seeInAction!.view as any); }}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold transition-opacity hover:opacity-70"
+                              style={{ color: C.accent }}
+                            >
+                              {g.seeInAction.label} <ArrowRight className="h-3 w-3" />
+                            </button>
+                          )}
                         </div>
                       </motion.div>
                     )}
