@@ -1,0 +1,647 @@
+     1→     1→"use client";
+     2→     2→
+     3→     3→import { useCallback, useEffect, useRef, useState } from "react";
+     4→     4→import { motion, AnimatePresence } from "framer-motion";
+     5→     5→import {
+     6→     6→  ChevronLeft,
+     7→     7→  ChevronRight,
+     8→     8→  BookOpen,
+     9→     9→  Activity,
+    10→    10→  Gauge,
+    11→    11→  Info,
+    12→    12→  CheckCircle2,
+    13→    13→  AlertCircle,
+    14→    14→} from "lucide-react";
+    15→    15→import { CvChart, type CvAnnotation, CV_CHART_COLORS as C } from "./cv-chart";
+    16→    16→import type { SimulationRequest, SimulationResponse } from "@/lib/electrosim-types";
+    17→    17→import { cn } from "@/lib/utils";
+    18→    18→
+    19→    19→/* ════════════════════════════════════════════════════════════════════════════
+    20→    20→ * useSim — debounced / immediate simulation hook.
+    21→    21→ * Calls /api/simulate with cache: no-store; exposes loading + error.
+    22→    22→ * ════════════════════════════════════════════════════════════════════════════ */
+    23→    23→function useSim() {
+    24→    24→  const [data, setData] = useState<SimulationResponse | null>(null);
+    25→    25→  const [loading, setLoading] = useState(false);
+    26→    26→  const [error, setError] = useState<string | null>(null);
+    27→    27→  const reqIdRef = useRef(0);
+    28→    28→
+    29→    29→  const run = useCallback(async (req: SimulationRequest) => {
+    30→    30→    const id = ++reqIdRef.current;
+    31→    31→    setLoading(true);
+    32→    32→    setError(null);
+    33→    33→    try {
+    34→    34→      const resp = await fetch("/api/simulate", {
+    35→    35→        method: "POST",
+    36→    36→        headers: { "Content-Type": "application/json" },
+    37→    37→        body: JSON.stringify({
+    38→    38→          scanRate: req.scanRate,
+    39→    39→          kcat: req.kcat,
+    40→    40→          alpha: req.alpha ?? 0.5,
+    41→    41→          solver: req.solver,
+    42→    42→          nPoints: req.nPoints ?? 200,
+    43→    43→          nElectrons: req.nElectrons ?? 1,
+    44→    44→        }),
+    45→    45→        cache: "no-store",
+    46→    46→      });
+    47→    47→      if (!resp.ok) {
+    48→    48→        const t = await resp.text().catch(() => "");
+    49→    49→        throw new Error(`Simulation failed (${resp.status}): ${t.slice(0, 160)}`);
+    50→    50→      }
+    51→    51→      const json = (await resp.json()) as SimulationResponse;
+    52→    52→      // Only commit if this is the latest request
+    53→    53→      if (id === reqIdRef.current) setData(json);
+    54→    54→    } catch (e) {
+    55→    55→      if (id === reqIdRef.current) setError(e instanceof Error ? e.message : String(e));
+    56→    56→    } finally {
+    57→    57→      if (id === reqIdRef.current) setLoading(false);
+    58→    58→    }
+    59→    59→  }, []);
+    60→    60→
+    61→    61→  return { data, loading, error, run };
+    62→    62→}
+    63→    63→
+    64→    64→/* ════════════════════════════════════════════════════════════════════════════
+    65→    65→ * Slider — minimal range control styled to match the dark theme.
+    66→    66→ * ════════════════════════════════════════════════════════════════════════════ */
+    67→    67→function Slider({
+    68→    68→  label,
+    69→    69→  value,
+    70→    70→  min,
+    71→    71→  max,
+    72→    72→  step,
+    73→    73→  unit,
+    74→    74→  onChange,
+    75→    75→  disabled,
+    76→    76→  color = C.primary,
+    77→    77→  hint,
+    78→    78→}: {
+    79→    79→  label: string;
+    80→    80→  value: number;
+    81→    81→  min: number;
+    82→    82→  max: number;
+    83→    83→  step: number;
+    84→    84→  unit?: string;
+    85→    85→  onChange: (v: number) => void;
+    86→    86→  disabled?: boolean;
+    87→    87→  color?: string;
+    88→    88→  hint?: string;
+    89→    89→}) {
+    90→    90→  const fillPct = ((value - min) / (max - min)) * 100;
+    91→    91→  return (
+    92→    92→    <div className={cn("py-2", disabled && "opacity-50")}>
+    93→    93→      <div className="flex items-center justify-between mb-1.5">
+    94→    94→        <label className="text-[12.5px] font-medium text-[#A3A3A3]">{label}</label>
+    95→    95→        <span className="text-[13px] font-semibold tabular-nums text-[#E5E5E5]">
+    96→    96→          {value}
+    97→    97→          {unit && <span className="ml-0.5 text-[10.5px] text-[#737373]">{unit}</span>}
+    98→    98→        </span>
+    99→    99→      </div>
+   100→   100→      <input
+   101→   101→        type="range"
+   102→   102→        min={min}
+   103→   103→        max={max}
+   104→   104→        step={step}
+   105→   105→        value={value}
+   106→   106→        onChange={(e) => onChange(Number(e.target.value))}
+   107→   107→        disabled={disabled}
+   108→   108→        className="w-full h-1.5 cursor-pointer appearance-none rounded-full focus:outline-none"
+   109→   109→        style={{
+   110→   110→          background: `linear-gradient(90deg, ${color} ${fillPct}%, ${C.border} ${fillPct}%)`,
+   111→   111→          accentColor: color,
+   112→   112→        }}
+   113→   113→      />
+   114→   114→      <div className="mt-1 flex items-center justify-between text-[10px] text-[#525252]">
+   115→   115→        <span>{min}{unit}</span>
+   116→   116→        {hint && <span className="text-[#737373]">{hint}</span>}
+   117→   117→        <span>{max}{unit}</span>
+   118→   118→      </div>
+   119→   119→    </div>
+   120→   120→  );
+   121→   121→}
+   122→   122→
+   123→   123→/* ════════════════════════════════════════════════════════════════════════════
+   124→   124→ * Stat chip
+   125→   125→ * ════════════════════════════════════════════════════════════════════════════ */
+   126→   126→function Stat({ label, value, color }: { label: string; value: React.ReactNode; color?: string }) {
+   127→   127→  return (
+   128→   128→    <div className="rounded-lg border px-3 py-2" style={{ borderColor: C.border, background: "#0A0E1A" }}>
+   129→   129→      <div className="text-[9.5px] font-semibold uppercase tracking-wider text-[#525252]">{label}</div>
+   130→   130→      <div className="mt-0.5 text-[14px] font-semibold tabular-nums" style={{ color: color ?? C.text }}>
+   131→   131→        {value}
+   132→   132→      </div>
+   133→   133→    </div>
+   134→   134→  );
+   135→   135→}
+   136→   136→
+   137→   137→/* ════════════════════════════════════════════════════════════════════════════
+   138→   138→ * Lesson metadata
+   139→   139→ * ════════════════════════════════════════════════════════════════════════════ */
+   140→   140→const LESSONS = [
+   141→   141→  {
+   142→   142→    id: 1,
+   143→   143→    title: "What is Cyclic Voltammetry?",
+   144→   144→    icon: BookOpen,
+   145→   145→    color: C.primary,
+   146→   146→    description:
+   147→   147→      "Cyclic voltammetry (CV) sweeps the electrode potential linearly forward and back, recording the current response. The resulting 'duck-shaped' curve reveals the redox behaviour of the species in solution.",
+   148→   148→    theory: [
+   149→   149→      "The x-axis is the applied potential E (mV). The y-axis is the measured current i (µA).",
+   150→   150→      "On the forward (cathodic) scan, the potential is driven to increasingly negative values, reducing the analyte. This builds a diffusion layer and the current rises to a peak (i_pc) at E_pc.",
+   151→   151→      "At the switching potential the scan reverses. Now the reduced species near the electrode is re-oxidised, producing the anodic peak (i_pa) at E_pa.",
+   152→   152→      "For a fully reversible system, |i_pa / i_pc| ≈ 1 and ΔE_p ≈ 59/n mV at 25 °C.",
+   153→   153→    ],
+   154→   154→  },
+   155→   155→  {
+   156→   156→    id: 2,
+   157→   157→    title: "The Scan Rate Effect",
+   158→   158→    icon: Gauge,
+   159→   159→    color: C.secondary,
+   160→   160→    description:
+   161→   161→      "The peak current in a reversible CV grows with the square root of the scan rate — the Randles-Ševčík equation. Faster scans probe thinner diffusion layers and yield larger peaks.",
+   162→   162→    theory: [
+   163→   163→      "Randles-Ševčík (25 °C): i_p = 0.4463 · n · F · A · C* · √(D · n · F · v / R · T)",
+   164→   164→      "Equivalently, i_p ∝ √v. A plot of i_p vs √v is linear for reversible systems.",
+   165→   165→      "If i_p / √v drifts upward at high v, the mechanism is no longer reversible (kinetic or catalytic contribution).",
+   166→   166→      "Use the slider below to scan from 10 mV/s to 500 mV/s and watch i_p track the theoretical prediction.",
+   167→   167→    ],
+   168→   168→  },
+   169→   169→  {
+   170→   170→    id: 3,
+   171→   171→    title: "The Lambda Effect",
+   172→   172→    icon: Activity,
+   173→   173→    color: C.warning,
+   174→   174→    description:
+   175→   175→      "When a chemical step follows the electron transfer (EC' catalytic mechanism), the dimensionless parameter λ = k_cat · R · T / (n · F · v) governs the transition from a reversible 'duck' to a catalytic S-shape.",
+   176→   176→    theory: [
+   177→   177→      "λ = k_cat · R · T / (n · F · v). Small λ (slow catalysis or fast scan) → reversible duck.",
+   178→   178→      "Large λ (fast catalysis or slow scan) → the catalytic step replenishes the electroactive species, flattening the return peak and producing an S-shaped plateau.",
+   179→   179→      "At λ ≈ 0.5 the system crosses from the reversible regime (Randles-Ševčík) to the catalytic regime (FOWA).",
+   180→   180→      "Slide k_cat from 0 to 200 s⁻¹ and observe the morphological transition.",
+   181→   181→    ],
+   182→   182→  },
+   183→   183→] as const;
+   184→   184→
+   185→   185→/* ════════════════════════════════════════════════════════════════════════════
+   186→   186→ * Tutorials — main component
+   187→   187→ * ════════════════════════════════════════════════════════════════════════════ */
+   188→   188→export function Tutorials() {
+   189→   189→  const [lessonIdx, setLessonIdx] = useState(0);
+   190→   190→  const lesson = LESSONS[lessonIdx];
+   191→   191→
+   192→   192→  return (
+   193→   193→    <div className="min-h-screen px-4 py-6 lg:px-8 lg:py-8">
+   194→   194→      <div className="mx-auto max-w-5xl">
+   195→   195→        {/* Header */}
+   196→   196→        <div className="mb-5 flex items-start justify-between gap-4 flex-wrap">
+   197→   197→          <div>
+   198→   198→            <div className="mb-1 inline-flex items-center gap-1.5 rounded-full border border-[#1F2937] bg-[#0F1421] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#A3A3A3]">
+   199→   199→              <BookOpen className="h-3 w-3" style={{ color: C.primary }} />
+   200→   200→              Student Module
+   201→   201→            </div>
+   202→   202→            <h1 className="text-[22px] font-bold text-[#E5E5E5]">Interactive Tutorials</h1>
+   203→   203→            <p className="mt-1 text-[13px] text-[#737373]">
+   204→   204→              Three guided lessons with live CV simulations from the ElectroSim engine.
+   205→   205→            </p>
+   206→   206→          </div>
+   207→   207→
+   208→   208→          {/* Lesson pills */}
+   209→   209→          <div className="flex items-center gap-1.5">
+   210→   210→            {LESSONS.map((l, i) => {
+   211→   211→              const Icon = l.icon;
+   212→   212→              const active = i === lessonIdx;
+   213→   213→              return (
+   214→   214→                <button
+   215→   215→                  key={l.id}
+   216→   216→                  onClick={() => setLessonIdx(i)}
+   217→   217→                  className={cn(
+   218→   218→                    "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] font-medium transition-all",
+   219→   219→                    active ? "text-[#E5E5E5]" : "text-[#737373] hover:text-[#A3A3A3]"
+   220→   220→                  )}
+   221→   221→                  style={{
+   222→   222→                    borderColor: active ? l.color : C.border,
+   223→   223→                    background: active ? `${l.color}12` : "transparent",
+   224→   224→                  }}
+   225→   225→                >
+   226→   226→                  <span className={cn("flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold",
+   227→   227→                    active ? "text-[#0A0E1A]" : "")} style={{ background: active ? l.color : C.surface }}>
+   228→   228→                    {l.id}
+   229→   229→                  </span>
+   230→   230→                  <span className="hidden sm:inline">{l.title.split(":")[0]}</span>
+   231→   231→                  <Icon className="h-3.5 w-3.5 sm:hidden" />
+   232→   232→                </button>
+   233→   233→              );
+   234→   234→            })}
+   235→   235→          </div>
+   236→   236→        </div>
+   237→   237→
+   238→   238→        <AnimatePresence mode="wait">
+   239→   239→          <motion.div
+   240→   240→            key={lesson.id}
+   241→   241→            initial={{ opacity: 0, y: 12 }}
+   242→   242→            animate={{ opacity: 1, y: 0 }}
+   243→   243→            exit={{ opacity: 0, y: -8 }}
+   244→   244→            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+   245→   245→          >
+   246→   246→            {lessonIdx === 0 && <Lesson1 />}
+   247→   247→            {lessonIdx === 1 && <Lesson2 />}
+   248→   248→            {lessonIdx === 2 && <Lesson3 />}
+   249→   249→          </motion.div>
+   250→   250→        </AnimatePresence>
+   251→   251→
+   252→   252→        {/* Footer nav */}
+   253→   253→        <div className="mt-6 flex items-center justify-between border-t border-[#1F2937] pt-4">
+   254→   254→          <button
+   255→   255→            onClick={() => setLessonIdx((i) => Math.max(0, i - 1))}
+   256→   256→            disabled={lessonIdx === 0}
+   257→   257→            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1F2937] bg-[#0F1421] px-3 py-2 text-[12.5px] font-medium text-[#A3A3A3] transition-colors hover:border-[#06B6D4]/40 hover:text-[#E5E5E5] disabled:opacity-40 disabled:hover:border-[#1F2937] disabled:hover:text-[#A3A3A3]"
+   258→   258→          >
+   259→   259→            <ChevronLeft className="h-4 w-4" /> Previous
+   260→   260→          </button>
+   261→   261→          <div className="text-[11px] text-[#525252]">
+   262→   262→            Lesson {lessonIdx + 1} of {LESSONS.length}
+   263→   263→          </div>
+   264→   264→          <button
+   265→   265→            onClick={() => setLessonIdx((i) => Math.min(LESSONS.length - 1, i + 1))}
+   266→   266→            disabled={lessonIdx === LESSONS.length - 1}
+   267→   267→            className="inline-flex items-center gap-1.5 rounded-lg border border-[#06B6D4]/40 bg-[#06B6D4]/10 px-3 py-2 text-[12.5px] font-semibold text-[#06B6D4] transition-colors hover:bg-[#06B6D4]/20 disabled:opacity-40 disabled:hover:bg-[#06B6D4]/10"
+   268→   268→          >
+   269→   269→            Next <ChevronRight className="h-4 w-4" />
+   270→   270→          </button>
+   271→   271→        </div>
+   272→   272→      </div>
+   273→   273→    </div>
+   274→   274→  );
+   275→   275→}
+   276→   276→
+   277→   277→/* ──────────────────────────────────────────────────────────────────────────
+   278→   278→ * LESSON 1 — Anatomy of a CV
+   279→   279→ * ────────────────────────────────────────────────────────────────────────── */
+   280→   280→function Lesson1() {
+   281→   281→  const lesson = LESSONS[0];
+   282→   282→  const { data, loading, error, run } = useSim();
+   283→   283→
+   284→   284→  useEffect(() => {
+   285→   285→    run({ scanRate: 100, kcat: 0, alpha: 0.5, solver: "rk4", nPoints: 200, nElectrons: 1 });
+   286→   286→  }, [run]);
+   287→   287→
+   288→   288→  // Build annotations from peak data once data arrives
+   289→   289→  const annotations: CvAnnotation[] = [];
+   290→   290→  if (data) {
+   291→   291→    const pd = data.peakData;
+   292→   292→    if (typeof pd.Epc === "number" && Number.isFinite(pd.ipc)) {
+   293→   293→      annotations.push({
+   294→   294→        x: pd.Epc,
+   295→   295→        y: pd.ipc,
+   296→   296→        label: `Cathodic peak\nE_pc=${pd.Epc.toFixed(0)} mV`,
+   297→   297→        color: C.primary,
+   298→   298→        dir: "down",
+   299→   299→      });
+   300→   300→    }
+   301→   301→    if (typeof pd.Epa === "number" && pd.ipa != null && Number.isFinite(pd.ipa)) {
+   302→   302→      annotations.push({
+   303→   303→        x: pd.Epa,
+   304→   304→        y: pd.ipa,
+   305→   305→        label: `Anodic peak\nE_pa=${pd.Epa.toFixed(0)} mV`,
+   306→   306→        color: C.secondary,
+   307→   307→        dir: "up",
+   308→   308→      });
+   309→   309→    }
+   310→   310→    // Switching potential = most negative potential in the scan
+   311→   311→    if (data.curveData.length) {
+   312→   312→      const sw = data.curveData.reduce((a, b) => (b.potential < a.potential ? b : a));
+   313→   313→      annotations.push({
+   314→   314→        x: sw.potential,
+   315→   315→        y: sw.current,
+   316→   316→        label: "Switching\npotential",
+   317→   317→        color: C.warning,
+   318→   318→        dir: "right",
+   319→   319→      });
+   320→   320→    }
+   321→   321→  }
+   322→   322→
+   323→   323→  return (
+   324→   324→    <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
+   325→   325→      {/* Chart */}
+   326→   326→      <div>
+   327→   327→        <CvChart
+   328→   328→          data={data?.curveData ?? []}
+   329→   329→          annotations={annotations}
+   330→   330→          loading={loading && !data}
+   331→   331→          height={360}
+   332→   332→          caption="Reversible E mechanism · scanRate=100 mV/s · k_cat=0"
+   333→   333→        />
+   334→   334→        {error && (
+   335→   335→          <div className="mt-2 flex items-start gap-2 rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/10 px-3 py-2 text-[11.5px] text-[#EF4444]">
+   336→   336→            <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" /> {error}
+   337→   337→          </div>
+   338→   338→        )}
+   339→   339→      </div>
+   340→   340→
+   341→   341→      {/* Theory */}
+   342→   342→      <div className="rounded-xl border border-[#1F2937] bg-[#0F1421] p-5">
+   343→   343→        <div className="flex items-center gap-2 mb-2">
+   344→   344→          <lesson.icon className="h-4 w-4" style={{ color: lesson.color }} />
+   345→   345→          <h2 className="text-[15px] font-semibold text-[#E5E5E5]">{lesson.title}</h2>
+   346→   346→        </div>
+   347→   347→        <p className="text-[12.5px] leading-relaxed text-[#A3A3A3] mb-3">{lesson.description}</p>
+   348→   348→        <div className="space-y-2">
+   349→   349→          {lesson.theory.map((t, i) => (
+   350→   350→            <div key={i} className="flex items-start gap-2">
+   351→   351→              <span className="mt-1 inline-block h-1 w-1 shrink-0 rounded-full" style={{ background: lesson.color }} />
+   352→   352→              <p className="text-[12px] leading-relaxed text-[#737373]">{t}</p>
+   353→   353→            </div>
+   354→   354→          ))}
+   355→   355→        </div>
+   356→   356→
+   357→   357→        {data && (
+   358→   358→          <div className="mt-4 grid grid-cols-3 gap-2">
+   359→   359→            <Stat label="i_pc (µA)" value={typeof data.peakData.ipc === "number" ? data.peakData.ipc.toFixed(2) : "—"} color={C.primary} />
+   360→   360→            <Stat label="i_pa (µA)" value={typeof data.peakData.ipa === "number" ? data.peakData.ipa.toFixed(2) : "—"} color={C.secondary} />
+   361→   361→            <Stat label="ΔE_p (mV)" value={typeof data.peakData.deltaEp === "number" ? data.peakData.deltaEp.toFixed(1) : "—"} color={C.warning} />
+   362→   362→          </div>
+   363→   363→        )}
+   364→   364→
+   365→   365→        <div className="mt-4 rounded-lg border border-[#06B6D4]/20 bg-[#06B6D4]/5 p-3">
+   366→   366→          <div className="flex items-start gap-2">
+   367→   367→            <Info className="h-3.5 w-3.5 mt-0.5 shrink-0 text-[#06B6D4]" />
+   368→   368→            <p className="text-[11px] leading-relaxed text-[#A3A3A3]">
+   369→   369→              For a 1-electron reversible system at 25 °C, the theoretical ΔE_p is 59 mV.
+   370→   370→              Compare it to the measured value above to assess reversibility.
+   371→   371→            </p>
+   372→   372→          </div>
+   373→   373→        </div>
+   374→   374→      </div>
+   375→   375→    </div>
+   376→   376→  );
+   377→   377→}
+   378→   378→
+   379→   379→/* ──────────────────────────────────────────────────────────────────────────
+   380→   380→ * LESSON 2 — Scan Rate Effect (Randles-Ševčík)
+   381→   381→ * ────────────────────────────────────────────────────────────────────────── */
+   382→   382→function Lesson2() {
+   383→   383→  const lesson = LESSONS[1];
+   384→   384→  const { data, loading, error, run } = useSim();
+   385→   385→  const [scanRate, setScanRate] = useState(100);
+   386→   386→
+   387→   387→  // Debounced fetch
+   388→   388→  useEffect(() => {
+   389→   389→    const t = setTimeout(() => {
+   390→   390→      run({ scanRate, kcat: 0, alpha: 0.5, solver: "rk4", nPoints: 200, nElectrons: 1 });
+   391→   391→    }, 250);
+   392→   392→    return () => clearTimeout(t);
+   393→   393→  }, [scanRate, run]);
+   394→   394→
+   395→   395→  // Randles-Ševčík theoretical i_p (1 e-, 25°C):
+   396→   396→  //   i_p = 0.4463 * n * F * A * C* * sqrt(D * n * F * v / (R * T))
+   397→   397→  // With A=1e-4 cm², C*=1 mol/cm³, D=1e-9 cm²/s, n=1, T=298.15, v in V/s.
+   398→   398→  const R = 8.314, F = 96485, T = 298.15, A = 1e-4, D = 1e-9, Cstar = 1.0;
+   399→   399→  const vSI = scanRate / 1000; // mV/s → V/s
+   400→   400→  const ipTheo =
+   401→   401→    0.4463 * 1 * F * A * Cstar * Math.sqrt((D * 1 * F * vSI) / (R * T)) * 1e6; // A → µA
+   402→   402→
+   403→   403→  // √v for side-by-side display
+   404→   404→  const sqrtV = Math.sqrt(scanRate);
+   405→   405→  const ipMeasured = typeof data?.peakData.ipc === "number" ? Math.abs(data.peakData.ipc) : null;
+   406→   406→  const ratio = ipMeasured != null ? ipMeasured / sqrtV : null;
+   407→   407→  const theoRatio = ipTheo / sqrtV;
+   408→   408→
+   409→   409→  return (
+   410→   410→    <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
+   411→   411→      <div>
+   412→   412→        <CvChart
+   413→   413→          data={data?.curveData ?? []}
+   414→   414→          loading={loading && !data}
+   415→   415→          height={360}
+   416→   416→          caption={`scanRate = ${scanRate} mV/s · k_cat = 0`}
+   417→   417→        />
+   418→   418→        {error && (
+   419→   419→          <div className="mt-2 flex items-start gap-2 rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/10 px-3 py-2 text-[11.5px] text-[#EF4444]">
+   420→   420→            <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" /> {error}
+   421→   421→          </div>
+   422→   422→        )}
+   423→   423→
+   424→   424→        <div className="mt-3 rounded-xl border border-[#1F2937] bg-[#0F1421] p-4">
+   425→   425→          <Slider
+   426→   426→            label="Scan rate"
+   427→   427→            value={scanRate}
+   428→   428→            min={10}
+   429→   429→            max={500}
+   430→   430→            step={5}
+   431→   431→            unit=" mV/s"
+   432→   432→            onChange={setScanRate}
+   433→   433→            color={lesson.color}
+   434→   434→            hint="i_p ∝ √v"
+   435→   435→          />
+   436→   436→          <div className="mt-2 grid grid-cols-2 gap-2">
+   437→   437→            <Stat
+   438→   438→              label="Measured |i_pc|"
+   439→   439→              value={ipMeasured != null ? `${ipMeasured.toFixed(2)} µA` : "—"}
+   440→   440→              color={C.primary}
+   441→   441→            />
+   442→   442→            <Stat
+   443→   443→              label="Randles-Ševčík i_p"
+   444→   444→              value={`${ipTheo.toFixed(2)} µA`}
+   445→   445→              color={C.ref}
+   446→   446→            />
+   447→   447→            <Stat
+   448→   448→              label="i_p / √v (measured)"
+   449→   449→              value={ratio != null ? ratio.toFixed(3) : "—"}
+   450→   450→              color={C.textSec}
+   451→   451→            />
+   452→   452→            <Stat
+   453→   453→              label="i_p / √v (theory)"
+   454→   454→              value={theoRatio.toFixed(3)}
+   455→   455→              color={C.textSec}
+   456→   456→            />
+   457→   457→          </div>
+   458→   458→          {ipMeasured != null && (
+   459→   459→            <div className="mt-3 flex items-start gap-2 rounded-lg border border-[#10B981]/20 bg-[#10B981]/5 p-2.5">
+   460→   460→              <CheckCircle2 className="h-3.5 w-3.5 mt-0.5 shrink-0 text-[#10B981]" />
+   461→   461→              <p className="text-[11px] leading-relaxed text-[#A3A3A3]">
+   462→   462→                {Math.abs(ipMeasured - ipTheo) / ipTheo < 0.1
+   463→   463→                  ? "Excellent agreement (<10% deviation): the system is reversible at this scan rate."
+   464→   464→                  : "Deviation > 10%: a kinetic or catalytic contribution is starting to appear. The Randles-Ševčík assumption breaks down."}
+   465→   465→              </p>
+   466→   466→            </div>
+   467→   467→          )}
+   468→   468→        </div>
+   469→   469→      </div>
+   470→   470→
+   471→   471→      <div className="rounded-xl border border-[#1F2937] bg-[#0F1421] p-5">
+   472→   472→        <div className="flex items-center gap-2 mb-2">
+   473→   473→          <lesson.icon className="h-4 w-4" style={{ color: lesson.color }} />
+   474→   474→          <h2 className="text-[15px] font-semibold text-[#E5E5E5]">{lesson.title}</h2>
+   475→   475→        </div>
+   476→   476→        <p className="text-[12.5px] leading-relaxed text-[#A3A3A3] mb-3">{lesson.description}</p>
+   477→   477→        <div className="space-y-2">
+   478→   478→          {lesson.theory.map((t, i) => (
+   479→   479→            <div key={i} className="flex items-start gap-2">
+   480→   480→              <span className="mt-1 inline-block h-1 w-1 shrink-0 rounded-full" style={{ background: lesson.color }} />
+   481→   481→              <p className="text-[12px] leading-relaxed text-[#737373]">{t}</p>
+   482→   482→            </div>
+   483→   483→          ))}
+   484→   484→        </div>
+   485→   485→
+   486→   486→        <div className="mt-4 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-3">
+   487→   487→          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#525252] mb-1">
+   488→   488→            Try this
+   489→   489→          </div>
+   490→   490→          <ul className="space-y-1.5 text-[11.5px] text-[#A3A3A3]">
+   491→   491→            <li className="flex items-start gap-1.5"><span className="text-[#06B6D4]">→</span> Set scan rate to 10 mV/s. Note i_pc.</li>
+   492→   492→            <li className="flex items-start gap-1.5"><span className="text-[#06B6D4]">→</span> Increase to 250 mV/s. i_pc should ~√(25) = 5× larger.</li>
+   493→   493→            <li className="flex items-start gap-1.5"><span className="text-[#06B6D4]">→</span> Verify i_p / √v stays constant — that's reversibility.</li>
+   494→   494→          </ul>
+   495→   495→        </div>
+   496→   496→      </div>
+   497→   497→    </div>
+   498→   498→  );
+   499→   499→}
+   500→   500→
+   501→   501→/* ──────────────────────────────────────────────────────────────────────────
+   502→   502→ * LESSON 3 — Lambda Effect (reversible → catalytic transition)
+   503→   503→ * ────────────────────────────────────────────────────────────────────────── */
+   504→   504→function Lesson3() {
+   505→   505→  const lesson = LESSONS[2];
+   506→   506→  const { data, loading, error, run } = useSim();
+   507→   507→  const [kcat, setKcat] = useState(0);
+   508→   508→
+   509→   509→  useEffect(() => {
+   510→   510→    const t = setTimeout(() => {
+   511→   511→      run({ scanRate: 100, kcat, alpha: 0.5, solver: "rk4", nPoints: 200, nElectrons: 1 });
+   512→   512→    }, 250);
+   513→   513→    return () => clearTimeout(t);
+   514→   514→  }, [kcat, run]);
+   515→   515→
+   516→   516→  const lambda = data?.lambda ?? null;
+   517→   517→  const regime = data?.regime ?? null;
+   518→   518→  const isCat = regime === "catalytic";
+   519→   519→
+   520→   520→  // Suggested kcat to cross the λ=0.5 threshold at scanRate=100 mV/s:
+   521→   521→  //   λ = kcat * R * T / (n * F * v) = kcat * 8.314*298.15 / (1 * 96485 * 0.1)
+   522→   522→  //   = kcat * 2477.6 / 9648.5 = kcat * 0.2567
+   523→   523→  //   → kcat ≈ 1.95 s⁻¹ gives λ = 0.5
+   524→   524→  const lambdaPredicted = (kcat * 8.314 * 298.15) / (1 * 96485 * 0.1);
+   525→   525→
+   526→   526→  return (
+   527→   527→    <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
+   528→   528→      <div>
+   529→   529→        <CvChart
+   530→   530→          data={data?.curveData ?? []}
+   531→   531→          refData={data?.curveData.map((d) => ({ potential: d.potential, current: d.currentRef })) ?? []}
+   532→   532→          loading={loading && !data}
+   533→   533→          height={360}
+   534→   534→          caption={`k_cat = ${kcat} s⁻¹ · scanRate = 100 mV/s`}
+   535→   535→        />
+   536→   536→        {error && (
+   537→   537→          <div className="mt-2 flex items-start gap-2 rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/10 px-3 py-2 text-[11.5px] text-[#EF4444]">
+   538→   538→            <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" /> {error}
+   539→   539→          </div>
+   540→   540→        )}
+   541→   541→
+   542→   542→        <div className="mt-3 rounded-xl border border-[#1F2937] bg-[#0F1421] p-4">
+   543→   543→          <Slider
+   544→   544→            label="k_cat (catalytic rate constant)"
+   545→   545→            value={kcat}
+   546→   546→            min={0}
+   547→   547→            max={200}
+   548→   548→            step={1}
+   549→   549→            unit=" s⁻¹"
+   550→   550→            onChange={setKcat}
+   551→   551→            color={lesson.color}
+   552→   552→            hint="λ crosses 0.5 around k_cat ≈ 2 s⁻¹"
+   553→   553→          />
+   554→   554→          <div className="mt-2 grid grid-cols-2 gap-2">
+   555→   555→            <Stat
+   556→   556→              label="λ (dimensionless)"
+   557→   557→              value={lambda != null ? lambda.toFixed(3) : "—"}
+   558→   558→              color={isCat ? C.warning : C.primary}
+   559→   559→            />
+   560→   560→            <Stat
+   561→   561→              label="λ (predicted)"
+   562→   562→              value={lambdaPredicted.toFixed(3)}
+   563→   563→              color={C.textSec}
+   564→   564→            />
+   565→   565→            <Stat
+   566→   566→              label="Regime"
+   567→   567→              value={regime ?? "—"}
+   568→   568→              color={isCat ? C.warning : C.ref}
+   569→   569→            />
+   570→   570→            <Stat
+   571→   571→              label="i_pc (µA)"
+   572→   572→              value={typeof data?.peakData.ipc === "number" ? data.peakData.ipc.toFixed(2) : "—"}
+   573→   573→              color={C.textSec}
+   574→   574→            />
+   575→   575→          </div>
+   576→   576→
+   577→   577→          {/* Regime indicator bar */}
+   578→   578→          <div className="mt-3">
+   579→   579→            <div className="relative h-2 rounded-full overflow-hidden" style={{ background: C.surface }}>
+   580→   580→              <div
+   581→   581→                className="absolute inset-y-0 left-0 transition-all duration-300"
+   582→   582→                style={{
+   583→   583→                  width: `${Math.min(100, (lambdaPredicted / 5) * 100)}%`,
+   584→   584→                  background: `linear-gradient(90deg, ${C.ref} 0%, ${C.primary} 40%, ${C.warning} 100%)`,
+   585→   585→                }}
+   586→   586→              />
+   587→   587→              {/* Threshold marker at λ=0.5 */}
+   588→   588→              <div
+   589→   589→                className="absolute inset-y-0 w-px bg-white/40"
+   590→   590→                style={{ left: `${(0.5 / 5) * 100}%` }}
+   591→   591→                title="λ = 0.5 (reversible → catalytic)"
+   592→   592→              />
+   593→   593→            </div>
+   594→   594→            <div className="mt-1 flex justify-between text-[9.5px] text-[#525252]">
+   595→   595→              <span>λ = 0 (reversible)</span>
+   596→   596→              <span>λ = 0.5 (threshold)</span>
+   597→   597→              <span>λ = 5+ (fully catalytic)</span>
+   598→   598→            </div>
+   599→   599→          </div>
+   600→   600→        </div>
+   601→   601→      </div>
+   602→   602→
+   603→   603→      <div className="rounded-xl border border-[#1F2937] bg-[#0F1421] p-5">
+   604→   604→        <div className="flex items-center gap-2 mb-2">
+   605→   605→          <lesson.icon className="h-4 w-4" style={{ color: lesson.color }} />
+   606→   606→          <h2 className="text-[15px] font-semibold text-[#E5E5E5]">{lesson.title}</h2>
+   607→   607→        </div>
+   608→   608→        <p className="text-[12.5px] leading-relaxed text-[#A3A3A3] mb-3">{lesson.description}</p>
+   609→   609→        <div className="space-y-2">
+   610→   610→          {lesson.theory.map((t, i) => (
+   611→   611→            <div key={i} className="flex items-start gap-2">
+   612→   612→              <span className="mt-1 inline-block h-1 w-1 shrink-0 rounded-full" style={{ background: lesson.color }} />
+   613→   613→              <p className="text-[12px] leading-relaxed text-[#737373]">{t}</p>
+   614→   614→            </div>
+   615→   615→          ))}
+   616→   616→        </div>
+   617→   617→
+   618→   618→        <div className="mt-4 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-3">
+   619→   619→          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#525252] mb-1.5">
+   620→   620→            Observe the morphology
+   621→   621→          </div>
+   622→   622→          <div className="space-y-2">
+   623→   623→            <div className="flex items-start gap-2">
+   624→   624→              <span className="mt-0.5 inline-block h-3 w-3 rounded-sm" style={{ background: C.ref }} />
+   625→   625→              <p className="text-[11px] text-[#A3A3A3]">
+   626→   626→                <span className="font-semibold text-[#10B981]">k_cat = 0:</span> Classic duck shape. Equal cathodic & anodic peaks.
+   627→   627→              </p>
+   628→   628→            </div>
+   629→   629→            <div className="flex items-start gap-2">
+   630→   630→              <span className="mt-0.5 inline-block h-3 w-3 rounded-sm" style={{ background: C.primary }} />
+   631→   631→              <p className="text-[11px] text-[#A3A3A3]">
+   632→   632→                <span className="font-semibold text-[#06B6D4]">k_cat ≈ 2–20:</span> Return peak shrinks. The catalytic step consumes the reduced species before it can be re-oxidised.
+   633→   633→              </p>
+   634→   634→            </div>
+   635→   635→            <div className="flex items-start gap-2">
+   636→   636→              <span className="mt-0.5 inline-block h-3 w-3 rounded-sm" style={{ background: C.warning }} />
+   637→   637→              <p className="text-[11px] text-[#A3A3A3]">
+   638→   638→                <span className="font-semibold text-[#F59E0B]">k_cat ≥ 50:</span> Full S-shape. The forward wave plateaus at the catalytic current; no return peak at all.
+   639→   639→              </p>
+   640→   640→            </div>
+   641→   641→          </div>
+   642→   642→        </div>
+   643→   643→      </div>
+   644→   644→    </div>
+   645→   645→  );
+   646→   646→}
+   647→   647→

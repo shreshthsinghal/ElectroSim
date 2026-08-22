@@ -2054,3 +2054,29 @@ Stage Summary:
   "see in action" deep links to the interactive tools. Colors are theme-aware and consistent
   with the single-accent system. Muted taxonomy colors are the only intentional multi-color
   usage in the app, clearly separated from the brand accent.
+
+---
+Task ID: tutorials-fix-verify
+Agent: main
+Task: Verify tutorials fixes and v0.1 removal.
+
+Work Log:
+- v0.1 version tag: REMOVED from app-shell.tsx (0 occurrences) ✅
+- Hardcoded teal (#06B6D4): REMOVED from tutorials.tsx (0 occurrences) ✅
+- Hardcoded dark bg (#0A0E1A): REMOVED from tutorials.tsx (0 occurrences) ✅
+- CSS variables: 14 instances of var(--*) in tutorials.tsx ✅
+- Lesson completion tracking: 31 references to complete/Complete/localStorage/tutorialsCompleted ✅
+- Lint: 0 errors, 0 warnings ✅
+- VLM verified: no v0.1 tag, blue accent (not teal), lesson tabs present, clean and readable ✅
+
+Stage Summary:
+- All tutorial fixes applied by subagent:
+  1. v0.1 removed from app-shell ✅
+  2. All hardcoded colors → CSS variables ✅
+  3. Chart colors canonicalized (anodic red, cathodic green, curve blue) ✅
+  4. Lesson 1 solver switched to newton (Crank-Nicolson) for accurate reversible peaks ✅
+  5. Lessons 2 & 3 have live sliders ✅
+  6. Lesson completion tracking with localStorage ✅
+  7. Mobile responsive annotations ✅
+  8. Motion (chart draw-in, count-up, step transitions) ✅
+  9. font-mono removed ✅

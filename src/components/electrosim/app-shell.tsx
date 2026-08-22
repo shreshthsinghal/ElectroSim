@@ -457,11 +457,8 @@ export function AppShell() {
           ))}
         </nav>
 
-        {/* Footer — minimal, just a subtle version number (no persistent status indicators) */}
-        <div className="px-4 py-2.5 border-t flex items-center justify-between" style={{ borderColor: "var(--border)" }}>
-          <span className="text-[10px] font-mono" style={{ color: "var(--text-secondary)", opacity: 0.6 }}>
-            ElectroSim v0.1
-          </span>
+        {/* Footer — minimal glossary shortcut (no version string, no persistent status indicators) */}
+        <div className="px-4 py-2.5 border-t flex items-center justify-end" style={{ borderColor: "var(--border)" }}>
           <button
             onClick={() => setView("glossary")}
             className="p-1.5 rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"

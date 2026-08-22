@@ -12,9 +12,168 @@ import {
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
-import { CvChart, type CvAnnotation, CV_CHART_COLORS as C } from "./cv-chart";
+import { CvChart, type CvAnnotation } from "./cv-chart";
+import { useStudentProgress } from "./progress";
 import type { SimulationRequest, SimulationResponse } from "@/lib/electrosim-types";
 import { cn } from "@/lib/utils";
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * Theme palette — CSS variables resolved at runtime (light/dark aware).
+ *
+ * - `bg`, `surface`, `border`, `text`, `textSec` map to AppShell theme tokens.
+ * - `accent` is the single brand accent (var(--accent)).
+ * - `anodic` / `cathodic` are chart-specific semantic colors that stay
+ *   consistent across themes (per Fix 3 canonicalization).
+ * - `warning` / `danger` / `ref` retained for non-chart semantic UI.
+ * ════════════════════════════════════════════════════════════════════════════ */
+const C = {
+  bg: "var(--bg)",
+  surface: "var(--bg-subtle)",
+  border: "var(--border)",
+  text: "var(--text-primary)",
+  textSec: "var(--text-secondary)",
+  textMuted: "var(--text-secondary)",
+  textDim: "var(--text-secondary)",
+  accent: "var(--accent)",
+  // Backwards-compatible aliases (LESSONS metadata references .primary/.secondary)
+  primary: "var(--accent)",
+  secondary: "var(--accent)",
+  // Chart-specific semantic colors (canonicalized per spec)
+  anodic: "#EF4444",     // red — anodic peak marker, I_pa, E_pa values
+  cathodic: "#10B981",   // green — cathodic peak marker, I_pc, E_pc values
+  ref: "#10B981",        // reference (reversible) overlay — green
+  warning: "#F59E0B",
+  danger: "#EF4444",
+} as const;
+
+/** color-mix helper — works for both CSS variables and hex literals. */
+function tint(color: string, pct: number): string {
+  return `color-mix(in srgb, ${color} ${pct}%, transparent)`;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * usePrefersReducedMotion — lazy initial read + live listener.
+ * Returns true when the user has requested reduced motion.
+ * ════════════════════════════════════════════════════════════════════════════ */
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState<boolean>(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const handler = () => setReduced(mq.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+  return reduced;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * useCountUp — eased count-up animation for numeric metric values.
+ * Returns 0 → target over `duration` ms using cubic ease-out.
+ * Respects prefers-reduced-motion (jumps to target instantly).
+ * ════════════════════════════════════════════════════════════════════════════ */
+function useCountUp(target: number, duration = 900): number {
+  const reduced = usePrefersReducedMotion();
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    if (target === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- resetting to 0 when target clears
+      setVal(0);
+      return;
+    }
+    if (reduced) {
+      setVal(target);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+    const step = (now: number) => {
+      const p = Math.min((now - start) / duration, 1);
+      setVal(Math.floor(easeOut(p) * target));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration, reduced]);
+  return val;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * useIsMobile — viewport-width breakpoint check.
+ * Used to collapse in-chart annotations into a legend below 640px.
+ * ════════════════════════════════════════════════════════════════════════════ */
+function useIsMobile(breakpoint = 640): boolean {
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const check = () => setIsMobile(window.innerWidth < breakpoint);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, [breakpoint]);
+  return isMobile;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * useTutorialsCompleted — tracks which lesson IDs the student has finished.
+ *
+ * Persists the array of completed lesson IDs to localStorage
+ * (`electrosim-tutorials-completed-v1`). When a NEW lesson is marked complete,
+ * it also calls `recordTutorial` from useStudentProgress — which increments
+ * `tutorialsCompleted` (0–3) and recomputes the first-steps / curious-mind
+ * badges. This keeps the Student Dashboard's progress ring + badge grid in
+ * sync without duplicating logic.
+ * ════════════════════════════════════════════════════════════════════════════ */
+const COMPLETED_KEY = "electrosim-tutorials-completed-v1";
+
+function useTutorialsCompleted() {
+  const { recordTutorial } = useStudentProgress();
+  const [completed, setCompleted] = useState<number[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(COMPLETED_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect -- deferring the localStorage read to the client avoids SSR hydration mismatch
+          setCompleted(parsed.filter((n) => typeof n === "number"));
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(COMPLETED_KEY, JSON.stringify(completed));
+    } catch {
+      /* ignore quota errors */
+    }
+  }, [completed, hydrated]);
+
+  const markComplete = useCallback(
+    (lessonId: number, lessonName: string) => {
+      setCompleted((prev) => {
+        if (prev.includes(lessonId)) return prev;
+        // First-time completion — bump tutorialsCompleted + recompute badges.
+        recordTutorial(lessonName);
+        return [...prev, lessonId];
+      });
+    },
+    [recordTutorial]
+  );
+
+  return { completed, markComplete, hydrated };
+}
 
 /* ════════════════════════════════════════════════════════════════════════════
  * useSim — debounced / immediate simulation hook.
@@ -62,7 +221,7 @@ function useSim() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Slider — minimal range control styled to match the dark theme.
+ * Slider — minimal range control styled via theme tokens.
  * ════════════════════════════════════════════════════════════════════════════ */
 function Slider({
   label,
@@ -73,7 +232,7 @@ function Slider({
   unit,
   onChange,
   disabled,
-  color = C.primary,
+  color = C.accent,
   hint,
 }: {
   label: string;
@@ -91,10 +250,10 @@ function Slider({
   return (
     <div className={cn("py-2", disabled && "opacity-50")}>
       <div className="flex items-center justify-between mb-1.5">
-        <label className="text-[12.5px] font-medium text-[#A3A3A3]">{label}</label>
-        <span className="text-[13px] font-semibold tabular-nums text-[#E5E5E5]">
+        <label className="text-[12.5px] font-medium" style={{ color: C.textSec }}>{label}</label>
+        <span className="text-[13px] font-semibold tabular-nums" style={{ color: C.text, fontFamily: "system-ui, sans-serif" }}>
           {value}
-          {unit && <span className="ml-0.5 text-[10.5px] text-[#737373]">{unit}</span>}
+          {unit && <span className="ml-0.5 text-[10.5px]" style={{ color: C.textMuted }}>{unit}</span>}
         </span>
       </div>
       <input
@@ -111,9 +270,9 @@ function Slider({
           accentColor: color,
         }}
       />
-      <div className="mt-1 flex items-center justify-between text-[10px] text-[#525252]">
+      <div className="mt-1 flex items-center justify-between text-[10px]" style={{ color: C.textDim, fontFamily: "system-ui, sans-serif" }}>
         <span>{min}{unit}</span>
-        {hint && <span className="text-[#737373]">{hint}</span>}
+        {hint && <span style={{ color: C.textMuted }}>{hint}</span>}
         <span>{max}{unit}</span>
       </div>
     </div>
@@ -121,15 +280,99 @@ function Slider({
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Stat chip
+ * Stat chip — compact metric tile. Accepts an animated numeric `value`.
  * ════════════════════════════════════════════════════════════════════════════ */
-function Stat({ label, value, color }: { label: string; value: React.ReactNode; color?: string }) {
+function Stat({
+  label,
+  value,
+  color,
+  animateKey,
+}: {
+  label: string;
+  value: React.ReactNode;
+  color?: string;
+  /** When this string changes, the value fades back in (count-up replay). */
+  animateKey?: string | number;
+}) {
+  const reduced = usePrefersReducedMotion();
   return (
-    <div className="rounded-lg border px-3 py-2" style={{ borderColor: C.border, background: "#0A0E1A" }}>
-      <div className="text-[9.5px] font-semibold uppercase tracking-wider text-[#525252]">{label}</div>
-      <div className="mt-0.5 text-[14px] font-semibold tabular-nums" style={{ color: color ?? C.text }}>
+    <div className="rounded-lg border px-3 py-2" style={{ borderColor: C.border, background: C.bg }}>
+      <div className="text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: C.textDim }}>{label}</div>
+      <motion.div
+        key={reduced ? "static" : animateKey ?? "default"}
+        initial={reduced ? false : { opacity: 0.35, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        className="mt-0.5 text-[14px] font-semibold tabular-nums"
+        style={{ color: color ?? C.text, fontFamily: "system-ui, sans-serif" }}
+      >
         {value}
-      </div>
+      </motion.div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * ChartCard — wraps CvChart with a fade/redraw motion when `signature` changes.
+ *
+ * We can't add a stroke-dashoffset animation to the chart itself without
+ * touching cv-chart.tsx (out of scope). Instead we retrigger a fade + slight
+ * y-translate on every parameter change so the user perceives a "redraw".
+ * ════════════════════════════════════════════════════════════════════════════ */
+function ChartCard({
+  data,
+  refData,
+  annotations,
+  loading,
+  height,
+  caption,
+  signature,
+}: {
+  data: Parameters<typeof CvChart>[0]["data"];
+  refData?: Parameters<typeof CvChart>[0]["refData"];
+  annotations?: CvAnnotation[];
+  loading?: boolean;
+  height?: number;
+  caption?: string;
+  signature: string | number;
+}) {
+  const reduced = usePrefersReducedMotion();
+  return (
+    <motion.div
+      key={reduced ? "static" : signature}
+      initial={reduced ? false : { opacity: 0.55, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <CvChart
+        data={data}
+        refData={refData}
+        annotations={annotations}
+        loading={loading}
+        height={height}
+        caption={caption}
+      />
+    </motion.div>
+  );
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * MobileLegend — inline legend shown below the chart on small screens,
+ * replacing in-curve peak annotations.
+ * ════════════════════════════════════════════════════════════════════════════ */
+function MobileLegend({ items }: { items: { label: string; color: string }[] }) {
+  if (!items.length) return null;
+  return (
+    <div
+      className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border px-3 py-2"
+      style={{ borderColor: C.border, background: C.bg }}
+    >
+      {items.map((it, i) => (
+        <span key={i} className="flex items-center gap-1.5 text-[10.5px]" style={{ color: C.textSec, fontFamily: "system-ui, sans-serif" }}>
+          <span className="inline-block h-2 w-2 rounded-full" style={{ background: it.color }} />
+          {it.label}
+        </span>
+      ))}
     </div>
   );
 }
@@ -142,7 +385,7 @@ const LESSONS = [
     id: 1,
     title: "What is Cyclic Voltammetry?",
     icon: BookOpen,
-    color: C.primary,
+    color: C.accent,
     description:
       "Cyclic voltammetry (CV) sweeps the electrode potential linearly forward and back, recording the current response. The resulting 'duck-shaped' curve reveals the redox behaviour of the species in solution.",
     theory: [
@@ -156,7 +399,7 @@ const LESSONS = [
     id: 2,
     title: "The Scan Rate Effect",
     icon: Gauge,
-    color: C.secondary,
+    color: C.accent,
     description:
       "The peak current in a reversible CV grows with the square root of the scan rate — the Randles-Ševčík equation. Faster scans probe thinner diffusion layers and yield larger peaks.",
     theory: [
@@ -170,7 +413,7 @@ const LESSONS = [
     id: 3,
     title: "The Lambda Effect",
     icon: Activity,
-    color: C.warning,
+    color: C.accent,
     description:
       "When a chemical step follows the electron transfer (EC' catalytic mechanism), the dimensionless parameter λ = k_cat · R · T / (n · F · v) governs the transition from a reversible 'duck' to a catalytic S-shape.",
     theory: [
@@ -188,6 +431,33 @@ const LESSONS = [
 export function Tutorials() {
   const [lessonIdx, setLessonIdx] = useState(0);
   const lesson = LESSONS[lessonIdx];
+  const { completed, markComplete } = useTutorialsCompleted();
+  const reduced = usePrefersReducedMotion();
+
+  const goToLesson = useCallback(
+    (next: number) => {
+      // Mark the current lesson as complete when advancing past it.
+      const current = LESSONS[lessonIdx];
+      if (next > lessonIdx && !completed.includes(current.id)) {
+        markComplete(current.id, current.title);
+      }
+      setLessonIdx(Math.max(0, Math.min(LESSONS.length - 1, next)));
+    },
+    [lessonIdx, completed, markComplete]
+  );
+
+  const handleNext = useCallback(() => {
+    if (lessonIdx < LESSONS.length - 1) {
+      goToLesson(lessonIdx + 1);
+    } else {
+      // On the last lesson, mark complete (idempotent).
+      const last = LESSONS[lessonIdx];
+      markComplete(last.id, last.title);
+    }
+  }, [lessonIdx, goToLesson, markComplete]);
+
+  const atLast = lessonIdx === LESSONS.length - 1;
+  const lastComplete = atLast && completed.includes(lesson.id);
 
   return (
     <div className="min-h-screen px-4 py-6 lg:px-8 lg:py-8">
@@ -195,12 +465,15 @@ export function Tutorials() {
         {/* Header */}
         <div className="mb-5 flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <div className="mb-1 inline-flex items-center gap-1.5 rounded-full border border-[#1F2937] bg-[#0F1421] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#A3A3A3]">
-              <BookOpen className="h-3 w-3" style={{ color: C.primary }} />
+            <div
+              className="mb-1 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider"
+              style={{ borderColor: C.border, background: C.surface, color: C.textSec }}
+            >
+              <BookOpen className="h-3 w-3" style={{ color: C.accent }} />
               Student Module
             </div>
-            <h1 className="text-[22px] font-bold text-[#E5E5E5]">Interactive Tutorials</h1>
-            <p className="mt-1 text-[13px] text-[#737373]">
+            <h1 className="text-[22px] font-bold" style={{ color: C.text, fontFamily: "system-ui, sans-serif" }}>Interactive Tutorials</h1>
+            <p className="mt-1 text-[13px]" style={{ color: C.textMuted }}>
               Three guided lessons with live CV simulations from the ElectroSim engine.
             </p>
           </div>
@@ -210,26 +483,37 @@ export function Tutorials() {
             {LESSONS.map((l, i) => {
               const Icon = l.icon;
               const active = i === lessonIdx;
+              const done = completed.includes(l.id);
               return (
-                <button
+                <motion.button
                   key={l.id}
                   onClick={() => setLessonIdx(i)}
+                  whileTap={reduced ? undefined : { scale: 0.96 }}
                   className={cn(
-                    "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] font-medium transition-all",
-                    active ? "text-[#E5E5E5]" : "text-[#737373] hover:text-[#A3A3A3]"
+                    "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] font-medium transition-all duration-200",
+                    active ? "" : "hover:bg-[var(--bg-subtle)]"
                   )}
                   style={{
-                    borderColor: active ? l.color : C.border,
-                    background: active ? `${l.color}12` : "transparent",
+                    borderColor: active ? C.accent : C.border,
+                    background: active ? tint(C.accent, 8) : "transparent",
+                    color: active ? C.text : C.textMuted,
                   }}
+                  aria-current={active ? "page" : undefined}
+                  aria-label={`Lesson ${l.id}: ${l.title}${done ? " (completed)" : ""}`}
                 >
-                  <span className={cn("flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold",
-                    active ? "text-[#0A0E1A]" : "")} style={{ background: active ? l.color : C.surface }}>
-                    {l.id}
+                  <span
+                    className={cn("flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold")}
+                    style={{
+                      background: active ? C.accent : C.surface,
+                      color: active ? "var(--accent-contrast)" : C.textSec,
+                      fontFamily: "system-ui, sans-serif",
+                    }}
+                  >
+                    {done ? <CheckCircle2 className="h-3.5 w-3.5" style={{ color: active ? "var(--accent-contrast)" : C.cathodic }} /> : l.id}
                   </span>
                   <span className="hidden sm:inline">{l.title.split(":")[0]}</span>
                   <Icon className="h-3.5 w-3.5 sm:hidden" />
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -238,9 +522,9 @@ export function Tutorials() {
         <AnimatePresence mode="wait">
           <motion.div
             key={lesson.id}
-            initial={{ opacity: 0, y: 12 }}
+            initial={reduced ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
+            exit={reduced ? undefined : { opacity: 0, y: -8 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
             {lessonIdx === 0 && <Lesson1 />}
@@ -250,23 +534,44 @@ export function Tutorials() {
         </AnimatePresence>
 
         {/* Footer nav */}
-        <div className="mt-6 flex items-center justify-between border-t border-[#1F2937] pt-4">
+        <div className="mt-6 flex items-center justify-between border-t pt-4" style={{ borderColor: C.border }}>
           <button
-            onClick={() => setLessonIdx((i) => Math.max(0, i - 1))}
+            onClick={() => goToLesson(lessonIdx - 1)}
             disabled={lessonIdx === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1F2937] bg-[#0F1421] px-3 py-2 text-[12.5px] font-medium text-[#A3A3A3] transition-colors hover:border-[#06B6D4]/40 hover:text-[#E5E5E5] disabled:opacity-40 disabled:hover:border-[#1F2937] disabled:hover:text-[#A3A3A3]"
+            className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[12.5px] font-medium transition-colors disabled:opacity-40"
+            style={{
+              borderColor: C.border,
+              background: C.surface,
+              color: C.textSec,
+            }}
+            aria-label="Previous lesson"
           >
             <ChevronLeft className="h-4 w-4" /> Previous
           </button>
-          <div className="text-[11px] text-[#525252]">
+          <div className="text-[11px]" style={{ color: C.textDim, fontFamily: "system-ui, sans-serif" }}>
             Lesson {lessonIdx + 1} of {LESSONS.length}
           </div>
           <button
-            onClick={() => setLessonIdx((i) => Math.min(LESSONS.length - 1, i + 1))}
-            disabled={lessonIdx === LESSONS.length - 1}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#06B6D4]/40 bg-[#06B6D4]/10 px-3 py-2 text-[12.5px] font-semibold text-[#06B6D4] transition-colors hover:bg-[#06B6D4]/20 disabled:opacity-40 disabled:hover:bg-[#06B6D4]/10"
+            onClick={handleNext}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[12.5px] font-semibold transition-colors"
+            )}
+            style={{
+              borderColor: tint(C.accent, 40),
+              background: tint(C.accent, 10),
+              color: C.accent,
+            }}
+            aria-label={atLast ? "Complete lesson" : "Next lesson"}
           >
-            Next <ChevronRight className="h-4 w-4" />
+            {atLast ? (
+              lastComplete ? (
+                <>Completed <CheckCircle2 className="h-4 w-4" /></>
+              ) : (
+                <>Complete <CheckCircle2 className="h-4 w-4" /></>
+              )
+            ) : (
+              <>Next <ChevronRight className="h-4 w-4" /></>
+            )}
           </button>
         </div>
       </div>
@@ -280,13 +585,18 @@ export function Tutorials() {
 function Lesson1() {
   const lesson = LESSONS[0];
   const { data, loading, error, run } = useSim();
+  const isMobile = useIsMobile();
 
+  // Crank-Nicolson (`newton`) gives sharper reversible peak shapes than RK4.
+  // nPoints: 200 is sufficient resolution for clean ΔE_p ≈ 59 mV at v=100 mV/s.
   useEffect(() => {
-    run({ scanRate: 100, kcat: 0, alpha: 0.5, solver: "rk4", nPoints: 200, nElectrons: 1 });
+    run({ scanRate: 100, kcat: 0, alpha: 0.5, solver: "newton", nPoints: 200, nElectrons: 1 });
   }, [run]);
 
-  // Build annotations from peak data once data arrives
+  // Build annotations from peak data once data arrives.
+  // Cathodic peak → green; anodic peak → red; switching potential → amber.
   const annotations: CvAnnotation[] = [];
+  const legendItems: { label: string; color: string }[] = [];
   if (data) {
     const pd = data.peakData;
     if (typeof pd.Epc === "number" && Number.isFinite(pd.ipc)) {
@@ -294,18 +604,20 @@ function Lesson1() {
         x: pd.Epc,
         y: pd.ipc,
         label: `Cathodic peak\nE_pc=${pd.Epc.toFixed(0)} mV`,
-        color: C.primary,
+        color: C.cathodic,
         dir: "down",
       });
+      legendItems.push({ label: `Cathodic peak · E_pc=${pd.Epc.toFixed(0)} mV`, color: C.cathodic });
     }
     if (typeof pd.Epa === "number" && pd.ipa != null && Number.isFinite(pd.ipa)) {
       annotations.push({
         x: pd.Epa,
         y: pd.ipa,
         label: `Anodic peak\nE_pa=${pd.Epa.toFixed(0)} mV`,
-        color: C.secondary,
+        color: C.anodic,
         dir: "up",
       });
+      legendItems.push({ label: `Anodic peak · E_pa=${pd.Epa.toFixed(0)} mV`, color: C.anodic });
     }
     // Switching potential = most negative potential in the scan
     if (data.curveData.length) {
@@ -317,55 +629,81 @@ function Lesson1() {
         color: C.warning,
         dir: "right",
       });
+      legendItems.push({ label: "Switching potential", color: C.warning });
     }
   }
+
+  // Count-up metric values.
+  const ipcVal = typeof data?.peakData.ipc === "number" ? data.peakData.ipc : 0;
+  const ipaVal = typeof data?.peakData.ipa === "number" ? data.peakData.ipa : 0;
+  const deltaEpVal = typeof data?.peakData.deltaEp === "number" ? data.peakData.deltaEp : 0;
+  const ipcCount = useCountUp(Math.abs(ipcVal));
+  const ipaCount = useCountUp(Math.abs(ipaVal));
+  const deltaEpCount = useCountUp(Math.abs(deltaEpVal));
 
   return (
     <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
       {/* Chart */}
       <div>
-        <CvChart
+        <ChartCard
           data={data?.curveData ?? []}
-          annotations={annotations}
+          annotations={isMobile ? [] : annotations}
           loading={loading && !data}
           height={360}
           caption="Reversible E mechanism · scanRate=100 mV/s · k_cat=0"
+          signature={`l1-${data ? data.curveData.length : 0}`}
         />
+        {isMobile && <MobileLegend items={legendItems} />}
         {error && (
-          <div className="mt-2 flex items-start gap-2 rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/10 px-3 py-2 text-[11.5px] text-[#EF4444]">
+          <div className="mt-2 flex items-start gap-2 rounded-lg border px-3 py-2 text-[11.5px]" style={{ borderColor: tint(C.danger, 30), background: tint(C.danger, 10), color: C.danger }}>
             <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" /> {error}
           </div>
         )}
       </div>
 
       {/* Theory */}
-      <div className="rounded-xl border border-[#1F2937] bg-[#0F1421] p-5">
+      <div className="rounded-xl border p-5" style={{ borderColor: C.border, background: C.surface }}>
         <div className="flex items-center gap-2 mb-2">
           <lesson.icon className="h-4 w-4" style={{ color: lesson.color }} />
-          <h2 className="text-[15px] font-semibold text-[#E5E5E5]">{lesson.title}</h2>
+          <h2 className="text-[15px] font-semibold" style={{ color: C.text, fontFamily: "system-ui, sans-serif" }}>{lesson.title}</h2>
         </div>
-        <p className="text-[12.5px] leading-relaxed text-[#A3A3A3] mb-3">{lesson.description}</p>
+        <p className="text-[12.5px] leading-relaxed mb-3" style={{ color: C.textSec }}>{lesson.description}</p>
         <div className="space-y-2">
           {lesson.theory.map((t, i) => (
             <div key={i} className="flex items-start gap-2">
               <span className="mt-1 inline-block h-1 w-1 shrink-0 rounded-full" style={{ background: lesson.color }} />
-              <p className="text-[12px] leading-relaxed text-[#737373]">{t}</p>
+              <p className="text-[12px] leading-relaxed" style={{ color: C.textMuted }}>{t}</p>
             </div>
           ))}
         </div>
 
         {data && (
           <div className="mt-4 grid grid-cols-3 gap-2">
-            <Stat label="i_pc (µA)" value={typeof data.peakData.ipc === "number" ? data.peakData.ipc.toFixed(2) : "—"} color={C.primary} />
-            <Stat label="i_pa (µA)" value={typeof data.peakData.ipa === "number" ? data.peakData.ipa.toFixed(2) : "—"} color={C.secondary} />
-            <Stat label="ΔE_p (mV)" value={typeof data.peakData.deltaEp === "number" ? data.peakData.deltaEp.toFixed(1) : "—"} color={C.warning} />
+            <Stat
+              label="i_pc (µA)"
+              value={typeof data.peakData.ipc === "number" ? (ipcVal < 0 ? "-" : "") + ipcCount.toFixed(2) : "—"}
+              color={C.cathodic}
+              animateKey={ipcVal}
+            />
+            <Stat
+              label="i_pa (µA)"
+              value={typeof data.peakData.ipa === "number" ? (ipaVal < 0 ? "-" : "") + ipaCount.toFixed(2) : "—"}
+              color={C.anodic}
+              animateKey={ipaVal}
+            />
+            <Stat
+              label="ΔE_p (mV)"
+              value={typeof data.peakData.deltaEp === "number" ? deltaEpCount.toFixed(1) : "—"}
+              color={C.text}
+              animateKey={deltaEpVal}
+            />
           </div>
         )}
 
-        <div className="mt-4 rounded-lg border border-[#06B6D4]/20 bg-[#06B6D4]/5 p-3">
+        <div className="mt-4 rounded-lg border p-3" style={{ borderColor: tint(C.accent, 20), background: tint(C.accent, 5) }}>
           <div className="flex items-start gap-2">
-            <Info className="h-3.5 w-3.5 mt-0.5 shrink-0 text-[#06B6D4]" />
-            <p className="text-[11px] leading-relaxed text-[#A3A3A3]">
+            <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" style={{ color: C.accent }} />
+            <p className="text-[11px] leading-relaxed" style={{ color: C.textSec }}>
               For a 1-electron reversible system at 25 °C, the theoretical ΔE_p is 59 mV.
               Compare it to the measured value above to assess reversibility.
             </p>
@@ -384,11 +722,11 @@ function Lesson2() {
   const { data, loading, error, run } = useSim();
   const [scanRate, setScanRate] = useState(100);
 
-  // Debounced fetch
+  // Debounced fetch — slider updates redraw the chart in real time.
   useEffect(() => {
     const t = setTimeout(() => {
-      run({ scanRate, kcat: 0, alpha: 0.5, solver: "rk4", nPoints: 200, nElectrons: 1 });
-    }, 250);
+      run({ scanRate, kcat: 0, alpha: 0.5, solver: "newton", nPoints: 200, nElectrons: 1 });
+    }, 200);
     return () => clearTimeout(t);
   }, [scanRate, run]);
 
@@ -406,22 +744,25 @@ function Lesson2() {
   const ratio = ipMeasured != null ? ipMeasured / sqrtV : null;
   const theoRatio = ipTheo / sqrtV;
 
+  const ipMeasuredCount = useCountUp(ipMeasured ?? 0);
+
   return (
     <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
       <div>
-        <CvChart
+        <ChartCard
           data={data?.curveData ?? []}
           loading={loading && !data}
           height={360}
           caption={`scanRate = ${scanRate} mV/s · k_cat = 0`}
+          signature={`l2-${scanRate}-${data ? data.curveData.length : 0}`}
         />
         {error && (
-          <div className="mt-2 flex items-start gap-2 rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/10 px-3 py-2 text-[11.5px] text-[#EF4444]">
+          <div className="mt-2 flex items-start gap-2 rounded-lg border px-3 py-2 text-[11.5px]" style={{ borderColor: tint(C.danger, 30), background: tint(C.danger, 10), color: C.danger }}>
             <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" /> {error}
           </div>
         )}
 
-        <div className="mt-3 rounded-xl border border-[#1F2937] bg-[#0F1421] p-4">
+        <div className="mt-3 rounded-xl border p-4" style={{ borderColor: C.border, background: C.surface }}>
           <Slider
             label="Scan rate"
             value={scanRate}
@@ -436,8 +777,9 @@ function Lesson2() {
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Stat
               label="Measured |i_pc|"
-              value={ipMeasured != null ? `${ipMeasured.toFixed(2)} µA` : "—"}
-              color={C.primary}
+              value={ipMeasured != null ? `${ipMeasuredCount.toFixed(2)} µA` : "—"}
+              color={C.cathodic}
+              animateKey={ipMeasured ?? 0}
             />
             <Stat
               label="Randles-Ševčík i_p"
@@ -448,6 +790,7 @@ function Lesson2() {
               label="i_p / √v (measured)"
               value={ratio != null ? ratio.toFixed(3) : "—"}
               color={C.textSec}
+              animateKey={ratio ?? 0}
             />
             <Stat
               label="i_p / √v (theory)"
@@ -456,9 +799,9 @@ function Lesson2() {
             />
           </div>
           {ipMeasured != null && (
-            <div className="mt-3 flex items-start gap-2 rounded-lg border border-[#10B981]/20 bg-[#10B981]/5 p-2.5">
-              <CheckCircle2 className="h-3.5 w-3.5 mt-0.5 shrink-0 text-[#10B981]" />
-              <p className="text-[11px] leading-relaxed text-[#A3A3A3]">
+            <div className="mt-3 flex items-start gap-2 rounded-lg border p-2.5" style={{ borderColor: tint(C.cathodic, 20), background: tint(C.cathodic, 5) }}>
+              <CheckCircle2 className="h-3.5 w-3.5 mt-0.5 shrink-0" style={{ color: C.cathodic }} />
+              <p className="text-[11px] leading-relaxed" style={{ color: C.textSec }}>
                 {Math.abs(ipMeasured - ipTheo) / ipTheo < 0.1
                   ? "Excellent agreement (<10% deviation): the system is reversible at this scan rate."
                   : "Deviation > 10%: a kinetic or catalytic contribution is starting to appear. The Randles-Ševčík assumption breaks down."}
@@ -468,29 +811,29 @@ function Lesson2() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-[#1F2937] bg-[#0F1421] p-5">
+      <div className="rounded-xl border p-5" style={{ borderColor: C.border, background: C.surface }}>
         <div className="flex items-center gap-2 mb-2">
           <lesson.icon className="h-4 w-4" style={{ color: lesson.color }} />
-          <h2 className="text-[15px] font-semibold text-[#E5E5E5]">{lesson.title}</h2>
+          <h2 className="text-[15px] font-semibold" style={{ color: C.text, fontFamily: "system-ui, sans-serif" }}>{lesson.title}</h2>
         </div>
-        <p className="text-[12.5px] leading-relaxed text-[#A3A3A3] mb-3">{lesson.description}</p>
+        <p className="text-[12.5px] leading-relaxed mb-3" style={{ color: C.textSec }}>{lesson.description}</p>
         <div className="space-y-2">
           {lesson.theory.map((t, i) => (
             <div key={i} className="flex items-start gap-2">
               <span className="mt-1 inline-block h-1 w-1 shrink-0 rounded-full" style={{ background: lesson.color }} />
-              <p className="text-[12px] leading-relaxed text-[#737373]">{t}</p>
+              <p className="text-[12px] leading-relaxed" style={{ color: C.textMuted }}>{t}</p>
             </div>
           ))}
         </div>
 
-        <div className="mt-4 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-3">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#525252] mb-1">
+        <div className="mt-4 rounded-lg border p-3" style={{ borderColor: C.border, background: C.bg }}>
+          <div className="text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: C.textDim }}>
             Try this
           </div>
-          <ul className="space-y-1.5 text-[11.5px] text-[#A3A3A3]">
-            <li className="flex items-start gap-1.5"><span className="text-[#06B6D4]">→</span> Set scan rate to 10 mV/s. Note i_pc.</li>
-            <li className="flex items-start gap-1.5"><span className="text-[#06B6D4]">→</span> Increase to 250 mV/s. i_pc should ~√(25) = 5× larger.</li>
-            <li className="flex items-start gap-1.5"><span className="text-[#06B6D4]">→</span> Verify i_p / √v stays constant — that's reversibility.</li>
+          <ul className="space-y-1.5 text-[11.5px]" style={{ color: C.textSec, fontFamily: "system-ui, sans-serif" }}>
+            <li className="flex items-start gap-1.5"><span style={{ color: C.accent }}>→</span> Set scan rate to 10 mV/s. Note i_pc.</li>
+            <li className="flex items-start gap-1.5"><span style={{ color: C.accent }}>→</span> Increase to 250 mV/s. i_pc should ~√(25) = 5× larger.</li>
+            <li className="flex items-start gap-1.5"><span style={{ color: C.accent }}>→</span> Verify i_p / √v stays constant — that&apos;s reversibility.</li>
           </ul>
         </div>
       </div>
@@ -508,8 +851,8 @@ function Lesson3() {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      run({ scanRate: 100, kcat, alpha: 0.5, solver: "rk4", nPoints: 200, nElectrons: 1 });
-    }, 250);
+      run({ scanRate: 100, kcat, alpha: 0.5, solver: "newton", nPoints: 200, nElectrons: 1 });
+    }, 200);
     return () => clearTimeout(t);
   }, [kcat, run]);
 
@@ -523,23 +866,29 @@ function Lesson3() {
   //   → kcat ≈ 1.95 s⁻¹ gives λ = 0.5
   const lambdaPredicted = (kcat * 8.314 * 298.15) / (1 * 96485 * 0.1);
 
+  const lambdaCount = useCountUp(lambda ?? 0);
+  const lambdaPredCount = useCountUp(lambdaPredicted);
+  const ipcVal = typeof data?.peakData.ipc === "number" ? Math.abs(data.peakData.ipc) : 0;
+  const ipcCount = useCountUp(ipcVal);
+
   return (
     <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
       <div>
-        <CvChart
+        <ChartCard
           data={data?.curveData ?? []}
           refData={data?.curveData.map((d) => ({ potential: d.potential, current: d.currentRef })) ?? []}
           loading={loading && !data}
           height={360}
           caption={`k_cat = ${kcat} s⁻¹ · scanRate = 100 mV/s`}
+          signature={`l3-${kcat}-${data ? data.curveData.length : 0}`}
         />
         {error && (
-          <div className="mt-2 flex items-start gap-2 rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/10 px-3 py-2 text-[11.5px] text-[#EF4444]">
+          <div className="mt-2 flex items-start gap-2 rounded-lg border px-3 py-2 text-[11.5px]" style={{ borderColor: tint(C.danger, 30), background: tint(C.danger, 10), color: C.danger }}>
             <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" /> {error}
           </div>
         )}
 
-        <div className="mt-3 rounded-xl border border-[#1F2937] bg-[#0F1421] p-4">
+        <div className="mt-3 rounded-xl border p-4" style={{ borderColor: C.border, background: C.surface }}>
           <Slider
             label="k_cat (catalytic rate constant)"
             value={kcat}
@@ -554,13 +903,15 @@ function Lesson3() {
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Stat
               label="λ (dimensionless)"
-              value={lambda != null ? lambda.toFixed(3) : "—"}
-              color={isCat ? C.warning : C.primary}
+              value={lambda != null ? lambdaCount.toFixed(3) : "—"}
+              color={C.text}
+              animateKey={lambda ?? 0}
             />
             <Stat
               label="λ (predicted)"
-              value={lambdaPredicted.toFixed(3)}
-              color={C.textSec}
+              value={lambdaPredCount.toFixed(3)}
+              color={C.text}
+              animateKey={lambdaPredicted}
             />
             <Stat
               label="Regime"
@@ -569,8 +920,9 @@ function Lesson3() {
             />
             <Stat
               label="i_pc (µA)"
-              value={typeof data?.peakData.ipc === "number" ? data.peakData.ipc.toFixed(2) : "—"}
-              color={C.textSec}
+              value={typeof data?.peakData.ipc === "number" ? ipcCount.toFixed(2) : "—"}
+              color={C.cathodic}
+              animateKey={ipcVal}
             />
           </div>
 
@@ -581,17 +933,17 @@ function Lesson3() {
                 className="absolute inset-y-0 left-0 transition-all duration-300"
                 style={{
                   width: `${Math.min(100, (lambdaPredicted / 5) * 100)}%`,
-                  background: `linear-gradient(90deg, ${C.ref} 0%, ${C.primary} 40%, ${C.warning} 100%)`,
+                  background: `linear-gradient(90deg, ${C.ref} 0%, ${C.accent} 40%, ${C.warning} 100%)`,
                 }}
               />
               {/* Threshold marker at λ=0.5 */}
               <div
-                className="absolute inset-y-0 w-px bg-white/40"
-                style={{ left: `${(0.5 / 5) * 100}%` }}
+                className="absolute inset-y-0 w-px"
+                style={{ left: `${(0.5 / 5) * 100}%`, background: "rgba(255,255,255,0.4)" }}
                 title="λ = 0.5 (reversible → catalytic)"
               />
             </div>
-            <div className="mt-1 flex justify-between text-[9.5px] text-[#525252]">
+            <div className="mt-1 flex justify-between text-[9.5px]" style={{ color: C.textDim, fontFamily: "system-ui, sans-serif" }}>
               <span>λ = 0 (reversible)</span>
               <span>λ = 0.5 (threshold)</span>
               <span>λ = 5+ (fully catalytic)</span>
@@ -600,42 +952,42 @@ function Lesson3() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-[#1F2937] bg-[#0F1421] p-5">
+      <div className="rounded-xl border p-5" style={{ borderColor: C.border, background: C.surface }}>
         <div className="flex items-center gap-2 mb-2">
           <lesson.icon className="h-4 w-4" style={{ color: lesson.color }} />
-          <h2 className="text-[15px] font-semibold text-[#E5E5E5]">{lesson.title}</h2>
+          <h2 className="text-[15px] font-semibold" style={{ color: C.text, fontFamily: "system-ui, sans-serif" }}>{lesson.title}</h2>
         </div>
-        <p className="text-[12.5px] leading-relaxed text-[#A3A3A3] mb-3">{lesson.description}</p>
+        <p className="text-[12.5px] leading-relaxed mb-3" style={{ color: C.textSec }}>{lesson.description}</p>
         <div className="space-y-2">
           {lesson.theory.map((t, i) => (
             <div key={i} className="flex items-start gap-2">
               <span className="mt-1 inline-block h-1 w-1 shrink-0 rounded-full" style={{ background: lesson.color }} />
-              <p className="text-[12px] leading-relaxed text-[#737373]">{t}</p>
+              <p className="text-[12px] leading-relaxed" style={{ color: C.textMuted }}>{t}</p>
             </div>
           ))}
         </div>
 
-        <div className="mt-4 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-3">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#525252] mb-1.5">
+        <div className="mt-4 rounded-lg border p-3" style={{ borderColor: C.border, background: C.bg }}>
+          <div className="text-[10px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: C.textDim }}>
             Observe the morphology
           </div>
           <div className="space-y-2">
             <div className="flex items-start gap-2">
               <span className="mt-0.5 inline-block h-3 w-3 rounded-sm" style={{ background: C.ref }} />
-              <p className="text-[11px] text-[#A3A3A3]">
-                <span className="font-semibold text-[#10B981]">k_cat = 0:</span> Classic duck shape. Equal cathodic & anodic peaks.
+              <p className="text-[11px]" style={{ color: C.textSec }}>
+                <span className="font-semibold" style={{ color: C.cathodic }}>k_cat = 0:</span> Classic duck shape. Equal cathodic & anodic peaks.
               </p>
             </div>
             <div className="flex items-start gap-2">
-              <span className="mt-0.5 inline-block h-3 w-3 rounded-sm" style={{ background: C.primary }} />
-              <p className="text-[11px] text-[#A3A3A3]">
-                <span className="font-semibold text-[#06B6D4]">k_cat ≈ 2–20:</span> Return peak shrinks. The catalytic step consumes the reduced species before it can be re-oxidised.
+              <span className="mt-0.5 inline-block h-3 w-3 rounded-sm" style={{ background: C.accent }} />
+              <p className="text-[11px]" style={{ color: C.textSec }}>
+                <span className="font-semibold" style={{ color: C.accent }}>k_cat ≈ 2–20:</span> Return peak shrinks. The catalytic step consumes the reduced species before it can be re-oxidised.
               </p>
             </div>
             <div className="flex items-start gap-2">
               <span className="mt-0.5 inline-block h-3 w-3 rounded-sm" style={{ background: C.warning }} />
-              <p className="text-[11px] text-[#A3A3A3]">
-                <span className="font-semibold text-[#F59E0B]">k_cat ≥ 50:</span> Full S-shape. The forward wave plateaus at the catalytic current; no return peak at all.
+              <p className="text-[11px]" style={{ color: C.textSec }}>
+                <span className="font-semibold" style={{ color: C.warning }}>k_cat ≥ 50:</span> Full S-shape. The forward wave plateaus at the catalytic current; no return peak at all.
               </p>
             </div>
           </div>
