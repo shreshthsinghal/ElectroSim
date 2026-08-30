@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Sparkles,
+  Activity,
   ChevronLeft,
   ChevronRight,
   Loader2,
@@ -21,24 +21,41 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { CvPoint } from "./cv-chart";
 
-/* ══ Palette (extends CV_CHART_COLORS with accent3 for deviation coding) ═════ */
+/* ══ Palette — fully theme-token driven (CSS custom properties
+ *   injected by the AppShell root wrapper for both light & dark).
+ *   Semantic warning / danger / success kept as hex literals per spec. ══ */
 const C = {
-  bg: "#0A0E1A",
-  surface: "#0F1421",
-  border: "#1F2937",
-  text: "#E5E5E5",
-  textSec: "#A3A3A3",
-  textMuted: "#737373",
-  textDim: "#525252",
-  primary: "#06B6D4",     // cyan (matches CV_CHART_COLORS.primary)
-  secondary: "#8B5CF6",  // violet
-  ref: "#10B981",         // emerald
-  accent: "#06B6D4",
-  accent2: "#8B5CF6",
-  accent3: "#10B981",
+  bg: "var(--bg)",
+  surface: "var(--bg-subtle)",
+  surfaceAlt: "var(--bg-subtle)",
+  border: "var(--border)",
+  text: "var(--text-primary)",
+  textSec: "var(--text-secondary)",
+  textMuted: "var(--text-secondary)",
+  textDim: "var(--text-secondary)",
+  accent: "var(--accent)",
+  secondary: "var(--accent)",
+  accent2: "var(--accent)",
+  accent3: "var(--accent)",
   warning: "#F59E0B",
   danger: "#EF4444",
+  success: "#10B981",
 };
+
+/* For SVG strokes/fills where we want a darker accent on hover or a tinted
+ * background derived from the accent token (since var() can't be hex-mixed
+ * with native operators, we lean on color-mix). */
+const ACCENT_HOVER = "color-mix(in srgb, var(--accent) 85%, black)";
+const ACCENT_TINT_06 = "color-mix(in srgb, var(--accent) 6%, transparent)";
+const ACCENT_TINT_10 = "color-mix(in srgb, var(--accent) 10%, transparent)";
+const ACCENT_TINT_15 = "color-mix(in srgb, var(--accent) 15%, transparent)";
+const ACCENT_TINT_40 = "color-mix(in srgb, var(--accent) 40%, transparent)";
+const HOVER_BG = "color-mix(in srgb, var(--accent) 6%, var(--bg-subtle))";
+const GRID_LINE = "color-mix(in srgb, var(--border) 60%, transparent)";
+const ACCENT_CONTRAST = "var(--accent-contrast)";
+
+/* System sans for everywhere we previously used font-mono. */
+const SANS = "system-ui, sans-serif";
 
 /* ══ Physical constants ══════════════════════════════════════════════════════ */
 const R = 8.314;
@@ -59,7 +76,7 @@ const STEPS = [
   { id: 1, label: "Identify the Foot", icon: Target },
   { id: 2, label: "Fit the Sigmoid", icon: TrendingUp },
   { id: 3, label: "Calculate λ", icon: Calculator },
-  { id: 4, label: "Extract k_cat", icon: Sparkles },
+  { id: 4, label: "Extract k_cat", icon: Target },
   { id: 5, label: "Compare", icon: GitCompare },
 ] as const;
 
@@ -97,12 +114,38 @@ function niceTicks(min: number, max: number, count = 5): number[] {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
+ * usePrefersReducedMotion — lazy initial read + live listener.
+ * Returns true when the user has requested reduced motion.
+ * ════════════════════════════════════════════════════════════════════════════ */
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState<boolean>(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const handler = () => setReduced(mq.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+  return reduced;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
  * InteractiveCvChart — CV with click-to-select-potential support.
  *
  * Click handling: onClick reads SVG coords via getBoundingClientRect and
  * inverse-maps to potential using the chart layout. We expose onPick callback
  * with the clicked potential. Caller can decide how to interpret clicks
  * (e.g. start/end of foot region).
+ *
+ * Interaction polish:
+ *   - While hovering (and still picking), a vertical guideline follows the
+ *     cursor across the plot area.
+ *   - Persistent vertical guides mark previously clicked potentials.
+ *   - After both picks land, the region between them is shaded and the picks
+ *     are auto-sorted by potential so start ≤ end.
  * ════════════════════════════════════════════════════════════════════════════ */
 interface InteractiveCvChartProps {
   data: CvPoint[];
@@ -110,10 +153,14 @@ interface InteractiveCvChartProps {
   height?: number;
   /** Click handler — receives the clicked potential (mV) and current (µA) */
   onPick?: (potential: number, current: number) => void;
+  /** When true, render the hover guideline + crosshair cursor (picking mode). */
+  picking?: boolean;
   /** Highlight a region of the curve by potential range */
   highlightRange?: { start: number; end: number; color?: string };
   /** Overlay an additional curve (e.g. sigmoid fit) */
   overlay?: { points: { potential: number; current: number }[]; color: string; label?: string };
+  /** Persistent vertical guide lines for clicked potentials */
+  verticalGuides?: { potential: number; color: string; label: string }[];
   /** Annotation pins (foot-of-wave markers) */
   markers?: { potential: number; current: number; color: string; label: string }[];
   caption?: string;
@@ -124,8 +171,10 @@ function InteractiveCvChart({
   loading = false,
   height = 360,
   onPick,
+  picking = false,
   highlightRange,
   overlay,
+  verticalGuides,
   markers,
   caption,
 }: InteractiveCvChartProps) {
@@ -136,6 +185,8 @@ function InteractiveCvChart({
   const PAD_T = 24;
   const PAD_B = 44;
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const reduced = usePrefersReducedMotion();
+  const [hoverX, setHoverX] = useState<number | null>(null);
 
   const layout = useMemo(() => {
     const all = [...data, ...(overlay?.points ?? [])];
@@ -186,9 +237,26 @@ function InteractiveCvChart({
   const yTicks = layout ? niceTicks(layout.yMin, layout.yMax, 5) : [];
   const zeroY = layout ? layout.y(0) : 0;
 
+  const handleMove = useCallback(
+    (e: React.MouseEvent<SVGSVGElement>) => {
+      if (!picking || !layout || !svgRef.current) return;
+      const rect = svgRef.current.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / rect.width) * W;
+      if (px < PAD_L || px > W - PAD_R) {
+        setHoverX(null);
+        return;
+      }
+      setHoverX(px);
+    },
+    [picking, layout]
+  );
+
+  const handleLeave = useCallback(() => setHoverX(null), []);
+
   const handleClick = useCallback(
     (e: React.MouseEvent<SVGSVGElement>) => {
       if (!onPick || !layout || !svgRef.current) return;
+      setHoverX(null);
       const rect = svgRef.current.getBoundingClientRect();
       // SVG viewBox is 720x360 with preserveAspectRatio="none", so we scale linearly
       const px = ((e.clientX - rect.left) / rect.width) * W;
@@ -202,21 +270,24 @@ function InteractiveCvChart({
     [onPick, layout]
   );
 
+  // Clamp hoverX to plot bounds for rendering the guideline.
+  const guideX = hoverX !== null ? Math.max(PAD_L, Math.min(W - PAD_R, hoverX)) : null;
+
   return (
     <div
       className="relative w-full rounded-xl border overflow-hidden"
-      style={{ background: C.surface, borderColor: C.border, boxShadow: "inset 0 1px 6px rgba(0,0,0,0.4)" }}
+      style={{ background: C.surface, borderColor: C.border, boxShadow: "inset 0 1px 6px rgba(0,0,0,0.18)" }}
     >
       <div style={{ height }} className="w-full">
         {loading && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[#0A0E1A]/60 backdrop-blur-[2px]">
-            <Loader2 className="h-5 w-5 animate-spin text-[#06B6D4]" />
-            <span className="text-[11px] text-[#737373]">solving diffusion equations…</span>
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2" style={{ background: "color-mix(in srgb, var(--bg) 70%, transparent)", backdropFilter: "blur(2px)" }}>
+            <Loader2 className="h-5 w-5 animate-spin" style={{ color: C.accent }} />
+            <span className="text-[11px]" style={{ color: C.textSec, fontFamily: SANS }}>solving diffusion equations…</span>
           </div>
         )}
 
         {!layout && !loading ? (
-          <div className="absolute inset-0 flex items-center justify-center text-[12px] text-[#525252]">No data</div>
+          <div className="absolute inset-0 flex items-center justify-center text-[12px]" style={{ color: C.textDim, fontFamily: SANS }}>No data</div>
         ) : null}
 
         {layout && (
@@ -224,25 +295,27 @@ function InteractiveCvChart({
             ref={svgRef}
             viewBox={`0 0 ${W} ${H}`}
             preserveAspectRatio="none"
-            className={cn("block w-full h-full", onPick && "cursor-crosshair")}
+            className={cn("block w-full h-full", picking && "cursor-crosshair")}
             role="img"
             aria-label="Cyclic voltammetry chart"
             onClick={handleClick}
+            onMouseMove={handleMove}
+            onMouseLeave={handleLeave}
           >
             <defs>
               <linearGradient id="fowa-cv-stroke" x1="0" y1="0" x2={W} y2="0" gradientUnits="userSpaceOnUse">
-                <stop stopColor={C.primary} />
+                <stop stopColor={C.accent} />
                 <stop offset="0.5" stopColor={C.secondary} />
-                <stop offset="1" stopColor={C.primary} />
+                <stop offset="1" stopColor={C.accent} />
               </linearGradient>
             </defs>
 
             {/* Faint grid */}
             {xTicks.map((t, i) => (
-              <line key={`xg-${i}`} x1={layout.x(t)} y1={PAD_T} x2={layout.x(t)} y2={H - PAD_B} stroke="#141A28" strokeWidth={1} />
+              <line key={`xg-${i}`} x1={layout.x(t)} y1={PAD_T} x2={layout.x(t)} y2={H - PAD_B} stroke={GRID_LINE} strokeWidth={1} />
             ))}
             {yTicks.map((t, i) => (
-              <line key={`yg-${i}`} x1={PAD_L} y1={layout.y(t)} x2={W - PAD_R} y2={layout.y(t)} stroke="#141A28" strokeWidth={1} />
+              <line key={`yg-${i}`} x1={PAD_L} y1={layout.y(t)} x2={W - PAD_R} y2={layout.y(t)} stroke={GRID_LINE} strokeWidth={1} />
             ))}
 
             {/* Zero axes */}
@@ -254,27 +327,27 @@ function InteractiveCvChart({
 
             {/* Tick labels */}
             {xTicks.map((t, i) => (
-              <text key={`xt-${i}`} x={layout.x(t)} y={H - PAD_B + 16} fontSize={10} fill={C.textMuted} textAnchor="middle" fontFamily="ui-monospace, monospace">
+              <text key={`xt-${i}`} x={layout.x(t)} y={H - PAD_B + 16} fontSize={10} fill={C.textMuted} textAnchor="middle" fontFamily={SANS}>
                 {fmtShort(t)}
               </text>
             ))}
             {yTicks.map((t, i) => (
-              <text key={`yt-${i}`} x={PAD_L - 8} y={layout.y(t) + 3} fontSize={10} fill={C.textMuted} textAnchor="end" fontFamily="ui-monospace, monospace">
+              <text key={`yt-${i}`} x={PAD_L - 8} y={layout.y(t) + 3} fontSize={10} fill={C.textMuted} textAnchor="end" fontFamily={SANS}>
                 {fmtShort(t)}
               </text>
             ))}
 
             {/* Axis labels */}
-            <text x={(W + PAD_L - PAD_R) / 2} y={H - 8} fontSize={10.5} fill={C.textSec} textAnchor="middle" fontWeight={500}>
+            <text x={(W + PAD_L - PAD_R) / 2} y={H - 8} fontSize={10.5} fill={C.textSec} textAnchor="middle" fontWeight={500} fontFamily={SANS}>
               Potential E (mV)
             </text>
-            <text x={14} y={(H + PAD_T - PAD_B) / 2} fontSize={10.5} fill={C.textSec} textAnchor="middle" fontWeight={500} transform={`rotate(-90 14 ${(H + PAD_T - PAD_B) / 2})`}>
+            <text x={14} y={(H + PAD_T - PAD_B) / 2} fontSize={10.5} fill={C.textSec} textAnchor="middle" fontWeight={500} transform={`rotate(-90 14 ${(H + PAD_T - PAD_B) / 2})`} fontFamily={SANS}>
               Current i (µA)
             </text>
 
-            {/* Highlighted foot region */}
+            {/* Highlighted foot region (fades in) */}
             {highlightRange && (
-              <rect
+              <motion.rect
                 x={Math.min(layout.x(highlightRange.start), layout.x(highlightRange.end))}
                 y={PAD_T}
                 width={Math.abs(layout.x(highlightRange.end) - layout.x(highlightRange.start))}
@@ -285,6 +358,9 @@ function InteractiveCvChart({
                 strokeOpacity={0.4}
                 strokeWidth={1}
                 strokeDasharray="3 3"
+                initial={reduced ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: reduced ? 0 : 0.35, ease: "easeOut" }}
               />
             )}
 
@@ -307,6 +383,47 @@ function InteractiveCvChart({
               />
             )}
 
+            {/* Persistent vertical guides (clicked potentials) */}
+            {verticalGuides?.map((g, i) => (
+              <g key={`vg-${i}`}>
+                <line
+                  x1={layout.x(g.potential)}
+                  y1={PAD_T}
+                  x2={layout.x(g.potential)}
+                  y2={H - PAD_B}
+                  stroke={g.color}
+                  strokeWidth={1.5}
+                  strokeDasharray="4 3"
+                  opacity={0.85}
+                />
+                <text
+                  x={layout.x(g.potential)}
+                  y={PAD_T - 6}
+                  fontSize={10}
+                  fill={g.color}
+                  textAnchor="middle"
+                  fontWeight={600}
+                  fontFamily={SANS}
+                >
+                  {g.label}
+                </text>
+              </g>
+            ))}
+
+            {/* Hover guideline (cursor follower) */}
+            {picking && guideX !== null && (
+              <line
+                x1={guideX}
+                y1={PAD_T}
+                x2={guideX}
+                y2={H - PAD_B}
+                stroke={C.accent}
+                strokeWidth={1}
+                strokeDasharray="2 3"
+                opacity={0.55}
+              />
+            )}
+
             {/* Markers */}
             {markers?.map((m, i) => (
               <g key={`m-${i}`}>
@@ -320,8 +437,8 @@ function InteractiveCvChart({
                   strokeDasharray="2 2"
                   opacity={0.7}
                 />
-                <circle cx={layout.x(m.potential)} cy={layout.y(m.current)} r={4} fill={m.color} stroke="#0A0E1A" strokeWidth={1.5} />
-                <text x={layout.x(m.potential)} y={PAD_T - 6} fontSize={10} fill={m.color} textAnchor="middle" fontWeight={600}>
+                <circle cx={layout.x(m.potential)} cy={layout.y(m.current)} r={4} fill={m.color} stroke={C.bg} strokeWidth={1.5} />
+                <text x={layout.x(m.potential)} y={PAD_T - 6} fontSize={10} fill={m.color} textAnchor="middle" fontWeight={600} fontFamily={SANS}>
                   {m.label}
                 </text>
               </g>
@@ -333,7 +450,7 @@ function InteractiveCvChart({
       {(overlay?.label || caption) && (
         <div className="flex items-center justify-between gap-2 px-4 py-2 border-t" style={{ borderColor: C.border }}>
           {overlay?.label && (
-            <span className="flex items-center gap-1.5 text-[10.5px] text-[#A3A3A3]">
+            <span className="flex items-center gap-1.5 text-[10.5px]" style={{ color: C.textSec, fontFamily: SANS }}>
               <span
                 className="inline-block h-0.5 w-3"
                 style={{ background: overlay.color, backgroundImage: `repeating-linear-gradient(90deg, ${overlay.color} 0 3px, transparent 3px 6px)` }}
@@ -341,7 +458,7 @@ function InteractiveCvChart({
               {overlay.label}
             </span>
           )}
-          {caption && <span className="text-[10.5px] text-[#525252]">{caption}</span>}
+          {caption && <span className="text-[10.5px]" style={{ color: C.textDim, fontFamily: SANS }}>{caption}</span>}
         </div>
       )}
     </div>
@@ -358,6 +475,7 @@ export function GuidedFowa() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const reqIdRef = useRef(0);
+  const reduced = usePrefersReducedMotion();
 
   // Foot region selection (Step 1)
   const [footStart, setFootStart] = useState<number | null>(null);
@@ -461,21 +579,26 @@ export function GuidedFowa() {
     return points;
   }, [data, psiCat, epsHalf]);
 
-  /* Click handler for Step 1 — pick start and end of foot */
+  /* Auto-sort foot selection so start ≤ end (numerically by potential). */
+  useEffect(() => {
+    if (footStart !== null && footEnd !== null && footStart > footEnd) {
+      const a = footStart;
+      setFootStart(footEnd);
+      setFootEnd(a);
+    }
+  }, [footStart, footEnd]);
+
+  /* Click handler for Step 1 — pick start and end of foot.
+   * Selection cycle: first click → start, second click → end,
+   * third click → restart with the new click as the new start. */
   const handlePick = useCallback(
     (pot: number) => {
       if (step !== 1) return;
       if (footStart === null) {
         setFootStart(pot);
       } else if (footEnd === null) {
-        // Order them so start < end numerically
         setFootEnd(pot);
-        if (pot < footStart) {
-          setFootStart(pot);
-          setFootEnd(footStart);
-        }
       } else {
-        // Reset and start over
         setFootStart(pot);
         setFootEnd(null);
       }
@@ -486,7 +609,30 @@ export function GuidedFowa() {
   const highlightRange = useMemo(() => {
     if (step !== 1 && step !== 2) return undefined;
     if (footStart === null || footEnd === null) return undefined;
-    return { start: footStart, end: footEnd, color: C.warning };
+    const lo = Math.min(footStart, footEnd);
+    const hi = Math.max(footStart, footEnd);
+    return { start: lo, end: hi, color: C.warning };
+  }, [step, footStart, footEnd]);
+
+  /* Vertical guides for clicked potentials (Step 1). */
+  const verticalGuides = useMemo(() => {
+    if (step !== 1) return undefined;
+    const out: { potential: number; color: string; label: string }[] = [];
+    if (footStart !== null) {
+      out.push({
+        potential: Math.min(footStart, footEnd ?? footStart),
+        color: C.warning,
+        label: footEnd === null ? "Start" : "Foot A",
+      });
+    }
+    if (footEnd !== null) {
+      out.push({
+        potential: Math.max(footStart ?? footEnd, footEnd),
+        color: C.warning,
+        label: "Foot B",
+      });
+    }
+    return out.length ? out : undefined;
   }, [step, footStart, footEnd]);
 
   const markers = useMemo(() => {
@@ -517,25 +663,42 @@ export function GuidedFowa() {
 
   /* ══ Render ════════════════════════════════════════════════════════════════ */
   return (
-    <div className="min-h-screen bg-[#0A0E1A] text-[#E5E5E5]">
+    <div className="min-h-screen" style={{ background: C.bg, color: C.text }}>
       {/* Header */}
-      <header className="border-b border-[#1F2937] bg-gradient-to-r from-[#8B5CF6]/10 via-transparent to-[#06B6D4]/10 px-4 lg:px-8 py-5">
+      <header
+        className="border-b px-4 lg:px-8 py-5"
+        style={{
+          borderColor: C.border,
+          background: `linear-gradient(to right, ${ACCENT_TINT_10}, transparent 50%, ${ACCENT_TINT_10})`,
+        }}
+      >
         <div className="mx-auto max-w-6xl">
           <div className="flex items-center gap-2.5 mb-1.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#8B5CF6]/15 border border-[#8B5CF6]/30">
-              <Sparkles className="h-4.5 w-4.5 text-[#8B5CF6]" />
+            <div
+              className="flex h-9 w-9 items-center justify-center rounded-lg"
+              style={{ background: ACCENT_TINT_15, border: `1px solid ${ACCENT_TINT_40}` }}
+            >
+              <Activity className="h-4.5 w-4.5" style={{ color: C.accent }} />
             </div>
             <h1 className="text-xl font-bold tracking-tight">Guided FOWA Exercise</h1>
           </div>
-          <p className="text-[13px] text-[#737373] ml-11">
-            Extract k_cat from a catalytic CV using Foot-of-the-Wave Analysis · Costentin, Drouet, Robert &amp; Savéant (2012)
+          <p className="text-[13px] ml-11" style={{ color: C.textSec }}>
+            Extract k_cat from a catalytic CV using Foot-of-the-Wave Analysis ·{" "}
+            <a
+              href="https://doi.org/10.1126/science.1224581"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: C.accent, textDecoration: "underline" }}
+            >
+              Costentin, Drouet, Robert &amp; Savéant (2012)
+            </a>
           </p>
         </div>
       </header>
 
       <div className="mx-auto max-w-6xl px-4 lg:px-8 py-6 space-y-6">
-        {/* Step indicator */}
-        <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-4">
+        {/* Step indicator (top stepper) */}
+        <div className="rounded-2xl border p-4" style={{ borderColor: C.border, background: C.surface }}>
           <div className="flex items-center gap-2 overflow-x-auto custom-scroll">
             {STEPS.map((s, i) => {
               const Icon = s.icon;
@@ -549,17 +712,23 @@ export function GuidedFowa() {
                   className={cn(
                     "flex items-center gap-2 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-all whitespace-nowrap",
                     active
-                      ? "bg-[#8B5CF6]/15 text-[#8B5CF6] border border-[#8B5CF6]/40"
+                      ? "border"
                       : done
-                      ? "text-[#A3A3A3] hover:bg-[#161B2C] border border-transparent"
-                      : "text-[#525252] border border-transparent cursor-not-allowed"
+                      ? "hover:bg-[var(--bg-subtle)] border border-transparent"
+                      : "border border-transparent cursor-not-allowed"
                   )}
-                  style={{ boxShadow: active ? `inset 0 0 0 1px ${C.secondary}40` : "none" }}
+                  style={{
+                    background: active ? ACCENT_TINT_15 : "transparent",
+                    color: active ? C.accent : done ? C.textSec : C.textDim,
+                    borderColor: active ? ACCENT_TINT_40 : "transparent",
+                  }}
                 >
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-mono"
+                  <span
+                    className="flex h-5 w-5 items-center justify-center rounded-full text-[10px]"
                     style={{
-                      background: active ? C.secondary : done ? "#1F2937" : "#0A0E1A",
-                      color: active ? "#0A0E1A" : done ? C.accent3 : C.textDim,
+                      background: active ? C.accent : done ? C.surface : C.bg,
+                      color: active ? ACCENT_CONTRAST : done ? C.accent : C.textDim,
+                      fontFamily: SANS,
                     }}
                   >
                     {done ? <CheckCircle2 className="h-3 w-3" /> : s.id + 1}
@@ -573,7 +742,10 @@ export function GuidedFowa() {
         </div>
 
         {error && (
-          <div className="flex items-start gap-2 rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/10 px-3 py-2 text-[11.5px] text-[#EF4444]">
+          <div
+            className="flex items-start gap-2 rounded-lg border px-3 py-2 text-[11.5px]"
+            style={{ borderColor: `${C.danger}40`, background: `${C.danger}10`, color: C.danger }}
+          >
             <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
             <div>
               {error}
@@ -582,43 +754,43 @@ export function GuidedFowa() {
           </div>
         )}
 
-        {/* Step content */}
+        {/* Step content (cross-fade) */}
         <AnimatePresence mode="wait">
           <motion.div
             key={step}
-            initial={{ opacity: 0, x: 12 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -12 }}
-            transition={{ duration: 0.25 }}
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            transition={{ duration: reduced ? 0 : 0.25, ease: "easeOut" }}
             className="space-y-5"
           >
             {/* ────────── Step 0: Introduction ────────── */}
             {step === 0 && (
               <>
-                <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
-                  <h2 className="text-[15px] font-semibold text-[#E5E5E5] flex items-center gap-2">
-                    <Info className="h-4 w-4 text-[#06B6D4]" /> What is FOWA?
+                <div className="rounded-2xl border p-5" style={{ borderColor: C.border, background: C.surface }}>
+                  <h2 className="text-[15px] font-semibold flex items-center gap-2" style={{ color: C.text }}>
+                    <Info className="h-4 w-4" style={{ color: C.accent }} /> What is FOWA?
                   </h2>
-                  <p className="mt-2 text-[12.5px] leading-relaxed text-[#A3A3A3]">
-                    <strong className="text-[#E5E5E5]">Foot-of-the-Wave Analysis (FOWA)</strong> is a method to extract the
-                    intrinsic catalytic rate constant (<span className="font-mono text-[#06B6D4]">k_cat</span>) from a cyclic
+                  <p className="mt-2 text-[12.5px] leading-relaxed" style={{ color: C.textSec }}>
+                    <strong style={{ color: C.text }}>Foot-of-the-Wave Analysis (FOWA)</strong> is a method to extract the
+                    intrinsic catalytic rate constant (<span style={{ fontFamily: SANS, color: C.accent }}>k_cat</span>) from a cyclic
                     voltammogram, even when the wave doesn&apos;t reach a clean plateau. It was popularised by{" "}
-                    <strong className="text-[#E5E5E5]">Costentin, Drouet, Robert &amp; Savéant</strong> (Science, 2012).
+                    <strong style={{ color: C.text }}>Costentin, Drouet, Robert &amp; Savéant</strong> (Science, 2012).
                   </p>
-                  <p className="mt-2 text-[12.5px] leading-relaxed text-[#A3A3A3]">
+                  <p className="mt-2 text-[12.5px] leading-relaxed" style={{ color: C.textSec }}>
                     The key idea: instead of fitting the entire catalytic wave (which can be distorted by side reactions,
-                    ohmic drop, or substrate depletion), FOWA fits only the <em className="text-[#F59E0B]">foot</em> — the
+                    ohmic drop, or substrate depletion), FOWA fits only the <em style={{ color: C.warning }}>foot</em> — the
                     rising part of the wave near the onset, where the current is small enough that the response remains
                     kinetically pure. From the foot, one extracts a plateau current{" "}
-                    <span className="font-mono text-[#06B6D4]">ψ_cat</span>, from which{" "}
-                    <span className="font-mono text-[#06B6D4]">λ = ψ_cat²</span> and{" "}
-                    <span className="font-mono text-[#06B6D4]">k_cat = λ · n · F · v / (RT)</span>.
+                    <span style={{ fontFamily: SANS, color: C.accent }}>ψ_cat</span>, from which{" "}
+                    <span style={{ fontFamily: SANS, color: C.accent }}>λ = ψ_cat²</span> and{" "}
+                    <span style={{ fontFamily: SANS, color: C.accent }}>k_cat = λ · n · F · v / (RT)</span>.
                   </p>
-                  <div className="mt-3 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-3 text-[11.5px] text-[#737373]">
-                    <span className="font-semibold text-[#A3A3A3]">This exercise:</span> A catalytic CV has been
-                    pre-generated for you with <span className="font-mono text-[#E5E5E5]">kcat = 50 s⁻¹</span>,{" "}
-                    <span className="font-mono text-[#E5E5E5]">scanRate = 100 mV/s</span>, and the{" "}
-                    <span className="font-mono text-[#E5E5E5]">Crank-Nicolson</span> solver. You&apos;ll walk through the
+                  <div className="mt-3 rounded-lg border p-3 text-[11.5px]" style={{ borderColor: C.border, background: C.bg, color: C.textSec }}>
+                    <span className="font-semibold" style={{ color: C.textSec }}>This exercise:</span> A catalytic CV has been
+                    pre-generated for you with <span style={{ fontFamily: SANS, color: C.text }}>kcat = 50 s⁻¹</span>,{" "}
+                    <span style={{ fontFamily: SANS, color: C.text }}>scanRate = 100 mV/s</span>, and the{" "}
+                    <span style={{ fontFamily: SANS, color: C.text }}>Crank-Nicolson</span> solver. You&apos;ll walk through the
                     FOWA procedure step-by-step and recover k_cat at the end.
                   </div>
                 </div>
@@ -629,29 +801,29 @@ export function GuidedFowa() {
             {/* ────────── Step 1: Identify the Foot ────────── */}
             {step === 1 && (
               <>
-                <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
-                  <h2 className="text-[15px] font-semibold text-[#E5E5E5] flex items-center gap-2">
-                    <Target className="h-4 w-4 text-[#F59E0B]" /> Step 1 — Identify the Foot of the Wave
+                <div className="rounded-2xl border p-5" style={{ borderColor: C.border, background: C.surface }}>
+                  <h2 className="text-[15px] font-semibold flex items-center gap-2" style={{ color: C.text }}>
+                    <Target className="h-4 w-4" style={{ color: C.warning }} /> Identify the Foot of the Wave
                   </h2>
-                  <p className="mt-2 text-[12.5px] leading-relaxed text-[#A3A3A3]">
-                    The <strong className="text-[#E5E5E5]">foot</strong> is the rising part of the catalytic wave, just
+                  <p className="mt-2 text-[12.5px] leading-relaxed" style={{ color: C.textSec }}>
+                    The <strong style={{ color: C.text }}>foot</strong> is the rising part of the catalytic wave, just
                     before the curve begins to bend toward the plateau. Click on the chart twice — first to mark the{" "}
                     <em>start</em> of the foot, then the <em>end</em>. The selected region will be highlighted.
                   </p>
                   <div className="mt-3 flex items-center gap-2 text-[11.5px]">
-                    <MousePointerClick className="h-3.5 w-3.5 text-[#06B6D4]" />
+                    <MousePointerClick className="h-3.5 w-3.5" style={{ color: C.accent }} />
                     {footStart === null ? (
-                      <span className="text-[#737373]">Click to set the <strong className="text-[#F59E0B]">start</strong> of the foot region…</span>
+                      <span style={{ color: C.textSec }}>Click to set the <strong style={{ color: C.warning }}>start</strong> of the foot region…</span>
                     ) : footEnd === null ? (
-                      <span className="text-[#737373]">Click to set the <strong className="text-[#F59E0B]">end</strong> of the foot region…</span>
+                      <span style={{ color: C.textSec }}>Click to set the <strong style={{ color: C.warning }}>end</strong> of the foot region…</span>
                     ) : (
-                      <span className="text-[#10B981]">
+                      <span style={{ color: C.success }}>
                         <CheckCircle2 className="inline h-3.5 w-3.5 mr-1" />
-                        Foot region selected: {fmt(footStart, 0)} mV → {fmt(footEnd, 0)} mV
+                        Foot region selected: {fmt(Math.min(footStart, footEnd), 0)} mV → {fmt(Math.max(footStart, footEnd), 0)} mV
                       </span>
                     )}
                     {footStart !== null && (
-                      <button onClick={() => { setFootStart(null); setFootEnd(null); }} className="ml-auto inline-flex items-center gap-1 text-[10.5px] text-[#737373] hover:text-[#A3A3A3]">
+                      <button onClick={() => { setFootStart(null); setFootEnd(null); }} className="ml-auto inline-flex items-center gap-1 text-[10.5px] hover:opacity-80" style={{ color: C.textSec }}>
                         <RefreshCw className="h-3 w-3" /> Reset
                       </button>
                     )}
@@ -662,37 +834,70 @@ export function GuidedFowa() {
                   loading={loading}
                   height={360}
                   onPick={handlePick}
+                  picking={footEnd === null}
                   highlightRange={highlightRange}
+                  verticalGuides={verticalGuides}
                   caption="Tip: a good foot region is where the curve rises linearly from baseline toward the plateau."
                 />
+                {/* Touch-device fallback: numeric inputs for the two potentials. */}
+                <div className="rounded-2xl border p-4" style={{ borderColor: C.border, background: C.surface }}>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <span className="text-[11.5px]" style={{ color: C.textSec }}>Or enter the potentials directly:</span>
+                    <label className="flex items-center gap-2 text-[11.5px]" style={{ color: C.textSec }}>
+                      <span>Start (mV):</span>
+                      <input
+                        type="number"
+                        value={footStart ?? ""}
+                        onChange={(e) => setFootStart(e.target.value === "" ? null : Number(e.target.value))}
+                        placeholder="—"
+                        className="w-28 rounded-md border px-2 py-1 text-[12px] tabular-nums outline-none focus:border-[var(--accent)]"
+                        style={{ borderColor: C.border, background: C.bg, color: C.text, fontFamily: SANS }}
+                      />
+                    </label>
+                    <label className="flex items-center gap-2 text-[11.5px]" style={{ color: C.textSec }}>
+                      <span>End (mV):</span>
+                      <input
+                        type="number"
+                        value={footEnd ?? ""}
+                        onChange={(e) => setFootEnd(e.target.value === "" ? null : Number(e.target.value))}
+                        placeholder="—"
+                        className="w-28 rounded-md border px-2 py-1 text-[12px] tabular-nums outline-none focus:border-[var(--accent)]"
+                        style={{ borderColor: C.border, background: C.bg, color: C.text, fontFamily: SANS }}
+                      />
+                    </label>
+                    <span className="text-[10.5px]" style={{ color: C.textDim }}>
+                      (Picks auto-sort by potential; the shaded band shows the analyzed foot.)
+                    </span>
+                  </div>
+                </div>
               </>
             )}
 
             {/* ────────── Step 2: Fit the Sigmoid ────────── */}
             {step === 2 && (
               <>
-                <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
-                  <h2 className="text-[15px] font-semibold text-[#E5E5E5] flex items-center gap-2">
-                    <TrendingUp className="h-4 w-4 text-[#10B981]" /> Step 2 — Fit the Sigmoid
+                <div className="rounded-2xl border p-5" style={{ borderColor: C.border, background: C.surface }}>
+                  <h2 className="text-[15px] font-semibold flex items-center gap-2" style={{ color: C.text }}>
+                    <TrendingUp className="h-4 w-4" style={{ color: C.success }} /> Fit the Sigmoid
                   </h2>
-                  <p className="mt-2 text-[12.5px] leading-relaxed text-[#A3A3A3]">
+                  <p className="mt-2 text-[12.5px] leading-relaxed" style={{ color: C.textSec }}>
                     The catalytic wave is fit to a sigmoid:
                   </p>
-                  <div className="mt-2 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-3 font-mono text-[13px] text-[#06B6D4] text-center">
+                  <div className="mt-2 rounded-lg border p-3 text-[13px] text-center" style={{ borderColor: C.border, background: C.bg, color: C.accent, fontFamily: SANS }}>
                     ψ = ψ_cat / (1 + exp(ε − ε½))
                   </div>
-                  <p className="mt-2 text-[12.5px] leading-relaxed text-[#A3A3A3]">
+                  <p className="mt-2 text-[12.5px] leading-relaxed" style={{ color: C.textSec }}>
                     In the pure-kinetic regime, the plateau current equals ψ_max — the maximum observed current. The
                     half-wave potential ε½ is the potential at which ψ = ψ_cat / 2.
                   </p>
                   <div className="mt-3 grid grid-cols-2 gap-3">
-                    <div className="rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-3">
-                      <div className="text-[10.5px] uppercase tracking-wider text-[#525252]">Extracted ψ_cat</div>
-                      <div className="mt-0.5 text-[18px] font-mono tabular-nums text-[#10B981]">{fmt(psiCat, 4)}</div>
+                    <div className="rounded-lg border p-3" style={{ borderColor: C.border, background: C.bg }}>
+                      <div className="text-[10.5px] uppercase tracking-wider" style={{ color: C.textDim }}>Extracted ψ_cat</div>
+                      <div className="mt-0.5 text-[18px] tabular-nums" style={{ color: C.success, fontFamily: SANS }}>{fmt(psiCat, 4)}</div>
                     </div>
-                    <div className="rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-3">
-                      <div className="text-[10.5px] uppercase tracking-wider text-[#525252]">ε½ (potential at half-max)</div>
-                      <div className="mt-0.5 text-[18px] font-mono tabular-nums text-[#F59E0B]">{fmt(epsHalf, 1)} mV</div>
+                    <div className="rounded-lg border p-3" style={{ borderColor: C.border, background: C.bg }}>
+                      <div className="text-[10.5px] uppercase tracking-wider" style={{ color: C.textDim }}>ε½ (potential at half-max)</div>
+                      <div className="mt-0.5 text-[18px] tabular-nums" style={{ color: C.warning, fontFamily: SANS }}>{fmt(epsHalf, 1)} mV</div>
                     </div>
                   </div>
                 </div>
@@ -702,39 +907,39 @@ export function GuidedFowa() {
                   height={360}
                   overlay={sigmoidOverlay ? { points: sigmoidOverlay, color: C.warning, label: "Sigmoid fit (ψ_cat plateau)" } : undefined}
                   markers={markers}
-                  caption="Dashed amber = sigmoid fit; cyan marker = ε½ (half-max potential)."
+                  caption="Dashed amber = sigmoid fit; amber marker = ε½ (half-max potential)."
                 />
               </>
             )}
 
             {/* ────────── Step 3: Calculate λ ────────── */}
             {step === 3 && (
-              <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
-                <h2 className="text-[15px] font-semibold text-[#E5E5E5] flex items-center gap-2">
-                  <Calculator className="h-4 w-4 text-[#8B5CF6]" /> Step 3 — Calculate λ
+              <div className="rounded-2xl border p-5" style={{ borderColor: C.border, background: C.surface }}>
+                <h2 className="text-[15px] font-semibold flex items-center gap-2" style={{ color: C.text }}>
+                  <Calculator className="h-4 w-4" style={{ color: C.accent }} /> Calculate λ
                 </h2>
-                <p className="mt-2 text-[12.5px] leading-relaxed text-[#A3A3A3]">
+                <p className="mt-2 text-[12.5px] leading-relaxed" style={{ color: C.textSec }}>
                   From the extracted plateau current ψ_cat, the dimensionless kinetic parameter λ is:
                 </p>
-                <div className="mt-2 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-3 font-mono text-[13px] text-[#06B6D4] text-center">
+                <div className="mt-2 rounded-lg border p-3 text-[13px] text-center" style={{ borderColor: C.border, background: C.bg, color: C.accent, fontFamily: SANS }}>
                   λ = ψ_cat²
                 </div>
-                <div className="mt-4 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-4 space-y-2 text-[12.5px] font-mono">
+                <div className="mt-4 rounded-lg border p-4 space-y-2 text-[12.5px]" style={{ borderColor: C.border, background: C.bg, fontFamily: SANS }}>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#737373]">ψ_cat =</span>
-                    <span className="text-[#10B981] tabular-nums">{fmt(psiCat, 4)}</span>
+                    <span style={{ color: C.textSec }}>ψ_cat =</span>
+                    <span className="tabular-nums" style={{ color: C.success }}>{fmt(psiCat, 4)}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#737373]">ψ_cat² =</span>
-                    <span className="text-[#10B981] tabular-nums">{fmt(psiCat * psiCat, 4)}</span>
+                    <span style={{ color: C.textSec }}>ψ_cat² =</span>
+                    <span className="tabular-nums" style={{ color: C.success }}>{fmt(psiCat * psiCat, 4)}</span>
                   </div>
-                  <div className="border-t border-[#1F2937] my-2" />
+                  <div className="border-t my-2" style={{ borderColor: C.border }} />
                   <div className="flex items-center justify-between">
-                    <span className="text-[#A3A3A3] font-semibold">λ =</span>
-                    <span className="text-[#8B5CF6] text-[16px] font-bold tabular-nums">{fmt(lambdaCat, 4)}</span>
+                    <span className="font-semibold" style={{ color: C.textSec }}>λ =</span>
+                    <span className="text-[16px] font-bold tabular-nums" style={{ color: C.accent }}>{fmt(lambdaCat, 4)}</span>
                   </div>
                 </div>
-                <p className="mt-3 text-[11.5px] text-[#525252]">
+                <p className="mt-3 text-[11.5px]" style={{ color: C.textDim }}>
                   λ ≫ 0.5 indicates the catalytic regime — the chemical step dominates over diffusion. For kcat=50 s⁻¹ at
                   100 mV/s, λ is well above the reversible/catalytic threshold.
                 </p>
@@ -743,45 +948,45 @@ export function GuidedFowa() {
 
             {/* ────────── Step 4: Extract k_cat ────────── */}
             {step === 4 && (
-              <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
-                <h2 className="text-[15px] font-semibold text-[#E5E5E5] flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-[#06B6D4]" /> Step 4 — Extract k_cat
+              <div className="rounded-2xl border p-5" style={{ borderColor: C.border, background: C.surface }}>
+                <h2 className="text-[15px] font-semibold flex items-center gap-2" style={{ color: C.text }}>
+                  <Target className="h-4 w-4" style={{ color: C.accent }} /> Extract k_cat
                 </h2>
-                <p className="mt-2 text-[12.5px] leading-relaxed text-[#A3A3A3]">
+                <p className="mt-2 text-[12.5px] leading-relaxed" style={{ color: C.textSec }}>
                   With λ in hand, the catalytic rate constant k_cat is:
                 </p>
-                <div className="mt-2 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-3 font-mono text-[13px] text-[#06B6D4] text-center">
+                <div className="mt-2 rounded-lg border p-3 text-[13px] text-center" style={{ borderColor: C.border, background: C.bg, color: C.accent, fontFamily: SANS }}>
                   k_cat = λ · n · F · v / (R · T)
                 </div>
-                <div className="mt-4 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-4 space-y-2 text-[12.5px] font-mono">
+                <div className="mt-4 rounded-lg border p-4 space-y-2 text-[12.5px]" style={{ borderColor: C.border, background: C.bg, fontFamily: SANS }}>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#737373]">λ =</span>
-                    <span className="text-[#8B5CF6] tabular-nums">{fmt(lambdaCat, 4)}</span>
+                    <span style={{ color: C.textSec }}>λ =</span>
+                    <span className="tabular-nums" style={{ color: C.accent }}>{fmt(lambdaCat, 4)}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#737373]">n (electrons) =</span>
-                    <span className="text-[#E5E5E5] tabular-nums">{SIM_PARAMS.nElectrons}</span>
+                    <span style={{ color: C.textSec }}>n (electrons) =</span>
+                    <span className="tabular-nums" style={{ color: C.text }}>{SIM_PARAMS.nElectrons}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#737373]">F (C/mol) =</span>
-                    <span className="text-[#E5E5E5] tabular-nums">{F.toFixed(0)}</span>
+                    <span style={{ color: C.textSec }}>F (C/mol) =</span>
+                    <span className="tabular-nums" style={{ color: C.text }}>{F.toFixed(0)}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#737373]">v (V/s) =</span>
-                    <span className="text-[#E5E5E5] tabular-nums">{(SIM_PARAMS.scanRate / 1000).toFixed(3)}</span>
+                    <span style={{ color: C.textSec }}>v (V/s) =</span>
+                    <span className="tabular-nums" style={{ color: C.text }}>{(SIM_PARAMS.scanRate / 1000).toFixed(3)}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#737373]">R (J/mol·K) =</span>
-                    <span className="text-[#E5E5E5] tabular-nums">{R}</span>
+                    <span style={{ color: C.textSec }}>R (J/mol·K) =</span>
+                    <span className="tabular-nums" style={{ color: C.text }}>{R}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#737373]">T (K) =</span>
-                    <span className="text-[#E5E5E5] tabular-nums">{T.toFixed(2)}</span>
+                    <span style={{ color: C.textSec }}>T (K) =</span>
+                    <span className="tabular-nums" style={{ color: C.text }}>{T.toFixed(2)}</span>
                   </div>
-                  <div className="border-t border-[#1F2937] my-2" />
+                  <div className="border-t my-2" style={{ borderColor: C.border }} />
                   <div className="flex items-center justify-between">
-                    <span className="text-[#A3A3A3] font-semibold">k_cat (extracted) =</span>
-                    <span className="text-[#10B981] text-[18px] font-bold tabular-nums">{fmt(kCatExtracted, 2)} s⁻¹</span>
+                    <span className="font-semibold" style={{ color: C.textSec }}>k_cat (extracted) =</span>
+                    <span className="text-[18px] font-bold tabular-nums" style={{ color: C.success }}>{fmt(kCatExtracted, 2)} s⁻¹</span>
                   </div>
                 </div>
               </div>
@@ -789,27 +994,30 @@ export function GuidedFowa() {
 
             {/* ────────── Step 5: Compare ────────── */}
             {step === 5 && (
-              <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
-                <h2 className="text-[15px] font-semibold text-[#E5E5E5] flex items-center gap-2">
-                  <GitCompare className="h-4 w-4 text-[#10B981]" /> Step 5 — Compare with the Input k_cat
+              <div className="rounded-2xl border p-5" style={{ borderColor: C.border, background: C.surface }}>
+                <h2 className="text-[15px] font-semibold flex items-center gap-2" style={{ color: C.text }}>
+                  <GitCompare className="h-4 w-4" style={{ color: C.success }} /> Compare with the Input k_cat
                 </h2>
-                <p className="mt-2 text-[12.5px] leading-relaxed text-[#A3A3A3]">
+                <p className="mt-2 text-[12.5px] leading-relaxed" style={{ color: C.textSec }}>
                   The simulation was generated with a known k_cat. Let&apos;s see how close your extracted value is.
                 </p>
                 <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div className="rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-3">
-                    <div className="text-[10.5px] uppercase tracking-wider text-[#525252]">Input k_cat</div>
-                    <div className="mt-0.5 text-[18px] font-mono tabular-nums text-[#06B6D4]">{SIM_PARAMS.kcat} s⁻¹</div>
+                  <div className="rounded-lg border p-3" style={{ borderColor: C.border, background: C.bg }}>
+                    <div className="text-[10.5px] uppercase tracking-wider" style={{ color: C.textDim }}>Input k_cat</div>
+                    <div className="mt-0.5 text-[18px] tabular-nums" style={{ color: C.accent, fontFamily: SANS }}>{SIM_PARAMS.kcat} s⁻¹</div>
                   </div>
-                  <div className="rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-3">
-                    <div className="text-[10.5px] uppercase tracking-wider text-[#525252]">Extracted k_cat</div>
-                    <div className="mt-0.5 text-[18px] font-mono tabular-nums text-[#10B981]">{fmt(kCatExtracted, 2)} s⁻¹</div>
+                  <div className="rounded-lg border p-3" style={{ borderColor: C.border, background: C.bg }}>
+                    <div className="text-[10.5px] uppercase tracking-wider" style={{ color: C.textDim }}>Extracted k_cat</div>
+                    <div className="mt-0.5 text-[18px] tabular-nums" style={{ color: C.success, fontFamily: SANS }}>{fmt(kCatExtracted, 2)} s⁻¹</div>
                   </div>
-                  <div className="rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-3">
-                    <div className="text-[10.5px] uppercase tracking-wider text-[#525252]">Deviation</div>
+                  <div className="rounded-lg border p-3" style={{ borderColor: C.border, background: C.bg }}>
+                    <div className="text-[10.5px] uppercase tracking-wider" style={{ color: C.textDim }}>Deviation</div>
                     <div
-                      className="mt-0.5 text-[18px] font-mono tabular-nums font-bold"
-                      style={{ color: Math.abs(deviationPct) < 5 ? C.accent3 : Math.abs(deviationPct) < 20 ? C.warning : C.danger }}
+                      className="mt-0.5 text-[18px] tabular-nums font-bold"
+                      style={{
+                        color: Math.abs(deviationPct) < 5 ? C.success : Math.abs(deviationPct) < 20 ? C.warning : C.danger,
+                        fontFamily: SANS,
+                      }}
                     >
                       {deviationPct >= 0 ? "+" : ""}{fmt(deviationPct, 2)}%
                     </div>
@@ -818,19 +1026,19 @@ export function GuidedFowa() {
 
                 {/* Deviation bar */}
                 <div className="mt-5">
-                  <div className="text-[10.5px] text-[#525252] mb-1.5">Deviation from input k_cat</div>
-                  <div className="relative h-3 rounded-full bg-[#0A0E1A] border border-[#1F2937] overflow-hidden">
+                  <div className="text-[10.5px] mb-1.5" style={{ color: C.textDim }}>Deviation from input k_cat</div>
+                  <div className="relative h-3 rounded-full border overflow-hidden" style={{ background: C.bg, borderColor: C.border }}>
                     <div
-                      className="absolute top-0 left-1/2 h-full"
+                      className="absolute top-0 left-1/2 h-full transition-all duration-500 ease-out"
                       style={{
                         width: `${Math.min(50, Math.abs(deviationPct))}%`,
                         transform: deviationPct >= 0 ? "translateX(0)" : "translateX(-100%)",
-                        background: Math.abs(deviationPct) < 5 ? C.accent3 : Math.abs(deviationPct) < 20 ? C.warning : C.danger,
+                        background: Math.abs(deviationPct) < 5 ? C.success : Math.abs(deviationPct) < 20 ? C.warning : C.danger,
                       }}
                     />
-                    <div className="absolute top-0 left-1/2 w-px h-full bg-[#525252]" />
+                    <div className="absolute top-0 left-1/2 w-px h-full" style={{ background: C.textDim }} />
                   </div>
-                  <div className="flex justify-between mt-1 text-[10px] font-mono text-[#525252]">
+                  <div className="flex justify-between mt-1 text-[10px]" style={{ color: C.textDim, fontFamily: SANS }}>
                     <span>−50%</span>
                     <span>0%</span>
                     <span>+50%</span>
@@ -840,32 +1048,32 @@ export function GuidedFowa() {
                 <div
                   className="mt-5 rounded-xl border p-4"
                   style={{
-                    borderColor: Math.abs(deviationPct) < 5 ? `${C.accent3}40` : `${C.warning}40`,
-                    background: Math.abs(deviationPct) < 5 ? `${C.accent3}10` : `${C.warning}10`,
+                    borderColor: Math.abs(deviationPct) < 5 ? `${C.success}40` : `${C.warning}40`,
+                    background: Math.abs(deviationPct) < 5 ? `${C.success}10` : `${C.warning}10`,
                   }}
                 >
                   <div className="flex items-start gap-2">
                     {Math.abs(deviationPct) < 5 ? (
-                      <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" style={{ color: C.accent3 }} />
+                      <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" style={{ color: C.success }} />
                     ) : (
                       <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" style={{ color: C.warning }} />
                     )}
-                    <div className="text-[12.5px] text-[#A3A3A3] leading-relaxed">
+                    <div className="text-[12.5px] leading-relaxed" style={{ color: C.textSec }}>
                       {Math.abs(deviationPct) < 5 ? (
                         <>
-                          <strong className="text-[#10B981]">Excellent!</strong> Your extracted k_cat is within 5% of the
+                          <strong style={{ color: C.success }}>Excellent!</strong> Your extracted k_cat is within 5% of the
                           input value. FOWA recovers the true catalytic rate constant reliably when the foot region is
                           clean and the pure-kinetic approximation holds.
                         </>
                       ) : Math.abs(deviationPct) < 20 ? (
                         <>
-                          <strong className="text-[#F59E0B]">Close.</strong> Your extracted k_cat is within 20% of the
+                          <strong style={{ color: C.warning }}>Close.</strong> Your extracted k_cat is within 20% of the
                           input. Small deviations arise from how ψ_cat is estimated (here we use ψ_max as a proxy for the
                           plateau). In practice you&apos;d refine the sigmoid fit over a narrower foot window.
                         </>
                       ) : (
                         <>
-                          <strong className="text-[#EF4444]">Significant deviation.</strong> The extracted value differs
+                          <strong style={{ color: C.danger }}>Significant deviation.</strong> The extracted value differs
                           by more than 20%. This typically happens when the wave is far from the pure-kinetic regime or
                           when the foot region is contaminated by side processes.
                         </>
@@ -875,11 +1083,21 @@ export function GuidedFowa() {
                 </div>
 
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <Button onClick={reset} variant="outline" className="gap-2 border-[#1F2937] bg-transparent text-[#A3A3A3] hover:text-[#E5E5E5] hover:bg-[#161B2C]">
+                  <Button
+                    onClick={reset}
+                    variant="outline"
+                    className="gap-2 transition-all duration-200"
+                    style={{ borderColor: C.border, background: "transparent", color: C.textSec }}
+                  >
                     <RefreshCw className="h-4 w-4" /> Restart Exercise
                   </Button>
-                  <Button onClick={fetchCv} variant="outline" className="gap-2 border-[#1F2937] bg-transparent text-[#A3A3A3] hover:text-[#E5E5E5] hover:bg-[#161B2C]">
-                    <Sparkles className="h-4 w-4" /> Generate New CV
+                  <Button
+                    onClick={fetchCv}
+                    variant="outline"
+                    className="gap-2 transition-all duration-200"
+                    style={{ borderColor: C.border, background: "transparent", color: C.textSec }}
+                  >
+                    <MousePointerClick className="h-4 w-4" /> Generate New CV
                   </Button>
                 </div>
               </div>
@@ -887,23 +1105,33 @@ export function GuidedFowa() {
           </motion.div>
         </AnimatePresence>
 
-        {/* Footer navigation */}
+        {/* Footer navigation — the ONLY place "Step N of 6" numbering appears. */}
         <div className="flex items-center justify-between pt-2">
           <Button
             onClick={() => setStep((s) => Math.max(0, s - 1))}
             disabled={step === 0}
             variant="outline"
-            className="gap-2 border-[#1F2937] bg-transparent text-[#A3A3A3] hover:text-[#E5E5E5] hover:bg-[#161B2C] disabled:opacity-40"
+            className="gap-2 transition-all duration-200 disabled:opacity-40"
+            style={{ borderColor: C.border, background: "transparent", color: C.textSec }}
           >
             <ChevronLeft className="h-4 w-4" /> Previous
           </Button>
-          <div className="text-[11px] text-[#525252]">
-            Step <span className="font-mono text-[#A3A3A3]">{step + 1}</span> of <span className="font-mono text-[#A3A3A3]">{STEPS.length}</span>
+          <div className="text-[11px]" style={{ color: C.textDim }}>
+            Step <span style={{ fontFamily: SANS, color: C.textSec }}>{step + 1}</span> of <span style={{ fontFamily: SANS, color: C.textSec }}>{STEPS.length}</span>
           </div>
           <Button
             onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
             disabled={step === STEPS.length - 1 || !canAdvance(step)}
-            className="gap-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white disabled:opacity-40"
+            className="gap-2 transition-all duration-300 disabled:opacity-40"
+            style={{ background: C.accent, color: ACCENT_CONTRAST }}
+            onMouseEnter={(e) => {
+              if (!(step === STEPS.length - 1 || !canAdvance(step))) {
+                e.currentTarget.style.background = ACCENT_HOVER;
+              }
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = C.accent;
+            }}
           >
             Next <ChevronRight className="h-4 w-4" />
           </Button>

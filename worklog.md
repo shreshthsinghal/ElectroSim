@@ -2235,3 +2235,115 @@ Stage Summary:
 - Loading UX significantly upgraded: instead of an indeterminate spinner, the user sees `Running 3 of 5 — solving at 100 mV/s…` with a live progress bar that fills between iterations. The Run button itself reads `Running 3 of 5…` while in flight. Errors at any iteration surface immediately with the failing scan rate in the message.
 - Motion pass complete: cross-fade between empty → loading → results states via `AnimatePresence mode="wait"`; brief scale pulse on scan-rate checkbox toggle (1 → 1.04 → 1 over 180ms); animated progress bar width on each iteration. All animations respect `prefers-reduced-motion: reduce` (jumps to final state, no entrance/exit animations, synchronous unmount).
 - 0 ESLint errors, 0 ESLint warnings on the file. Full-project `bun run lint` exits 0. Dev server responding HTTP 200 OK with no compile errors. End-to-end `POST /api/simulate` returning 200 in ~5s for a 5-rate overlay.
+
+---
+Task ID: guided-fowa-fix
+Agent: main
+Task: Re-fix the "Guided FOWA Exercise" screen (`src/components/electrosim/student/guided-fowa.tsx`) — 8 fixes covering CSS-variable migration, Sparkles→context-appropriate icons, step-terminology collision (top stepper vs content panel), clickable citation link, purple-accent → `var(--accent)` unification, font-mono removal, improved chart-click interaction (hover guideline + persistent marker + auto-sort + numeric fallback inputs), and motion polish (cross-fade step transitions, region fade-in, smooth Next-button enable, prefers-reduced-motion).
+
+Work Log:
+
+**Step 0 — Context gathering**
+- Read full 914-line original file end-to-end.
+- Read `src/app/globals.css` (153-line theme tokens block) — found `--bg-void`, `--bg-deep`, `--bg-panel`, `--text-primary`, `--text-secondary`, `--accent-foreground`, etc.
+- Read `src/components/electrosim/app-shell.tsx` lines 185-211 — confirmed the AppShell root wrapper injects the runtime CSS custom properties `--bg`, `--bg-subtle`, `--text-primary`, `--text-secondary`, `--border`, `--accent`, `--accent-contrast` for both dark and light themes. So `var(--bg)`, `var(--bg-subtle)`, `var(--accent)` etc. resolve correctly in either theme without any change to globals.css.
+- Confirmed via the existing `progress-fix-v2` and `scan-overlay-fix` worklog entries that the canonical palette-replacement pattern is: `bg/surface/surfaceAlt/border/text/textSec/textMuted/textDim/accent/secondary/accent2/accent3` → CSS variables; `warning/danger/success` kept as semantic hex constants.
+- Inspected `scan-rate-overlay.tsx` to mirror the established `usePrefersReducedMotion` hook + `SANS = "system-ui, sans-serif"` constant patterns.
+- Counted: 15 unique hardcoded hex colors and 20 `font-mono` occurrences in the original file. `Sparkles` imported and used 4× (header icon, STEPS step-4 entry, Step-4 panel header, "Generate New CV" button).
+
+**Fix 1 — CSS variables (palette + all inline hex)**
+- Replaced the entire `C` palette constant with the spec's theme-token version: `bg: "var(--bg)"`, `surface/surfaceAlt: "var(--bg-subtle)"`, `border: "var(--border)"`, `text: "var(--text-primary)"`, `textSec/textMuted/textDim: "var(--text-secondary)"`, `accent/secondary/accent2/accent3: "var(--accent)"`, `warning: "#F59E0B"`, `danger: "#EF4444"`, `success: "#10B981"`.
+- Added module-level helpers (since `var()` can't be hex-mixed with native string concat):
+  - `ACCENT_HOVER = "color-mix(in srgb, var(--accent) 85%, black)"` — darker hover for Next button.
+  - `ACCENT_TINT_06 / _10 / _15 / _40` — alpha-tinted accent backgrounds (for header chip, active step background, active step border, etc.).
+  - `HOVER_BG = "color-mix(in srgb, var(--accent) 6%, var(--bg-subtle))"` — subtle hover tint for outline buttons.
+  - `GRID_LINE = "color-mix(in srgb, var(--border) 60%, transparent)"` — replaces the `#141A28` SVG grid color.
+  - `ACCENT_CONTRAST = "var(--accent-contrast)"` — for text drawn on accent-filled backgrounds (badge text, Next button).
+- Replaced EVERY remaining hardcoded hex literal in the file with either a `C.*` reference, a `color-mix` expression, or a `var(--token)` direct reference. Verified with `grep -oE '#[0-9A-Fa-f]{6}'`: only `#10B981` (success), `#EF4444` (danger), `#F59E0B` (warning) remain — and those are intentional semantic constants per spec.
+- Loading overlay backdrop: replaced `bg-[#0A0E1A]/60` with `color-mix(in srgb, var(--bg) 70%, transparent)` + `backdropFilter: blur(2px)`. Loading spinner color: `C.accent`. Loading caption text: `C.textSec` with `fontFamily: SANS`.
+- All Tailwind color shortcuts of the form `bg-[#…]`, `text-[#…]`, `border-[#…]`, `from-[#…]/10`, `via-transparent`, `to-[#…]/10`, `hover:bg-[#…]`, `hover:text-[#…]` removed and replaced with inline `style={{ borderColor: C.border, background: C.surface, color: C.text }}` (or `color-mix` variants) on the same elements.
+- The header gradient `from-[#8B5CF6]/10 via-transparent to-[#06B6D4]/10` was replaced with `linear-gradient(to right, ${ACCENT_TINT_10}, transparent 50%, ${ACCENT_TINT_10})` — same symmetric tinted-glow effect, single-accent driven.
+- Header chip background `bg-[#8B5CF6]/15 border border-[#8B5CF6]/30` → `ACCENT_TINT_15` background + `1px solid ${ACCENT_TINT_40}` border (inline style, since Tailwind can't generate arbitrary `color-mix` utilities).
+
+**Fix 2 — Sparkles → context-appropriate icons**
+- Removed `Sparkles` from the lucide-react import; added `Activity` (used for the header chip + STEPS step-4 entry + Step-4 panel header).
+- Header chip icon: was `Sparkles`, now `Activity` (per spec "use Target (already imported) or Activity"). Chose Activity to avoid clashing with the Step-1 panel which already uses Target for the foot-of-wave metaphor.
+- STEPS array entry for `{ id: 4, label: "Extract k_cat" }`: icon changed from `Sparkles` → `Target` (the value being targeted/extracted — contextually appropriate, and Target was already imported).
+- Step-4 panel header icon: was `Sparkles`, now `Target` (mirrors the STEPS entry for that step).
+- "Generate New CV" button icon (Step 5 footer): was `Sparkles`, now `MousePointerClick` (already imported — "interaction hint icon" per spec; clicking this button is an explicit user interaction to generate a new CV).
+- Verified: `grep -c 'Sparkles' guided-fowa.tsx` → 0.
+
+**Fix 3 — Step terminology collision**
+- Removed the "Step N — " prefix from each content panel header:
+  - "Step 1 — Identify the Foot of the Wave" → "Identify the Foot of the Wave"
+  - "Step 2 — Fit the Sigmoid" → "Fit the Sigmoid"
+  - "Step 3 — Calculate λ" → "Calculate λ"
+  - "Step 4 — Extract k_cat" → "Extract k_cat"
+  - "Step 5 — Compare with the Input k_cat" → "Compare with the Input k_cat"
+- The footer navigation indicator (`Step {step+1} of {STEPS.length}`) is the ONLY place "Step N of 6" numbering appears to the user. The top stepper (the 6-button row) shows just the action labels ("Introduction", "Identify the Foot", "Fit the Sigmoid", "Calculate λ", "Extract k_cat", "Compare") with numeric badges — no "Step" prefix anywhere else.
+- Verified via `grep -n 'Step [0-9]'`: remaining occurrences are all in code comments (`// Step 1`, `/* Step 2 */`, `{/* Step N: */}`) and the single visible "Step N of 6" indicator.
+
+**Fix 4 — Citation as real link**
+- Header subtitle: wrapped `Costentin, Drouet, Robert &amp; Savéant (2012)` in a real `<a>` tag with `href="https://doi.org/10.1126/science.1224581"`, `target="_blank"`, `rel="noopener noreferrer"`, inline-styled with `color: C.accent` (= `var(--accent)`) and `textDecoration: "underline"`.
+- The intro-panel mention (Step 0, line 778) — `Costentin, Drouet, Robert &amp; Savéant` (no "(2012)" suffix) — is left as plain bold text per the spec which only specified making the "(2012)" citation a link.
+
+**Fix 5 — Purple accent → `var(--accent)`**
+- Active step badge background: was `C.secondary` (= `#8B5CF6`) → now `C.accent` (= `var(--accent)`). Active badge text color: was `#0A0E1A` (hardcoded dark) → now `ACCENT_CONTRAST` (= `var(--accent-contrast)` — `#0A0A0B` in dark theme, `#FFFFFF` in light theme; correct contrast in both).
+- Active step badge background tint: was `bg-[#8B5CF6]/15 border border-[#8B5CF6]/40` → now `ACCENT_TINT_15` background + `ACCENT_TINT_40` border (inline style).
+- The previous `boxShadow: inset 0 0 0 1px ${C.secondary}40` on active step badge — removed entirely (no glow per the single-accent system; replaced by a solid border via `borderColor: ACCENT_TINT_40`).
+- Next button: was `className="bg-[#8B6D6] hover:bg-[#7C3AED] text-white disabled:opacity-40"` → now `style={{ background: C.accent, color: ACCENT_CONTRAST }}` + `onMouseEnter`/`onMouseLeave` handlers that swap the background between `C.accent` and `ACCENT_HOVER` (only when not disabled). `transition-all duration-300` className for the smooth disabled→enabled cross-fade.
+- The other previously-purple accents (`accent2` in the SVG stroke gradient `linearGradient#fowa-cv-stroke` middle stop, the lambda value text in Step 3, the λ value text in Step 4) all now resolve to `var(--accent)` via the `C.accent2`/`C.secondary` tokens.
+
+**Fix 6 — Remove font-mono**
+- Added `const SANS = "system-ui, sans-serif"` module-level constant.
+- Removed all 20 `font-mono` Tailwind classes from the file. Replaced with `style={{ fontFamily: SANS }}` on every text element that previously had `font-mono` (formula displays, value readouts, deviation bar labels, axis tick labels, footer "Step N of 6" numeric spans, the loading caption).
+- Also replaced `fontFamily="ui-monospace, monospace"` on all SVG `<text>` elements (axis ticks, axis labels, marker labels, vertical-guide labels) with `fontFamily={SANS}`.
+- Kept `tabular-nums` everywhere it appeared (numeric alignment in tabular readouts).
+- Verified: `grep -c 'font-mono'` → 1, and that single occurrence is in a code comment ("previously used font-mono"). No rendered element uses the class.
+
+**Fix 7 — Improved chart-click interaction**
+- Added new `InteractiveCvChart` props:
+  - `picking?: boolean` — when true, renders a `cursor-crosshair` SVG cursor AND the hover guideline.
+  - `verticalGuides?: { potential: number; color: string; label: string }[]` — persistent vertical guide lines for already-clicked potentials.
+- Added hover state: `const [hoverX, setHoverX] = useState<number | null>(null)`. `handleMove` (mousemove) inverse-maps the cursor pixel x to the SVG viewBox and stores it; clamped to plot bounds via `guideX = Math.max(PAD_L, Math.min(W - PAD_R, hoverX))`. `handleLeave` (mouseleave) clears it.
+- Hover guideline: when `picking && guideX !== null`, renders a `<line x1={guideX} y1={PAD_T} x2={guideX} y2={H - PAD_B} stroke={C.accent} strokeWidth={1} strokeDasharray="2 3" opacity={0.55} />` — a thin dashed accent-colored vertical line that follows the cursor.
+- Persistent vertical guides: when `verticalGuides` is provided, each renders as a `<line>` from top to bottom of plot area (dashed `4 3`, opacity 0.85, `strokeWidth={1.5}`) with a `<text>` label above the plot area. Used in Step 1 to mark the start ("Foot A") and end ("Foot B") of the selected foot region.
+- Auto-sort: Added a `useEffect` that runs whenever `footStart` or `footEnd` changes; if both are non-null and `footStart > footEnd`, swaps them. So the displayed band is always `[min, max]`. Simplified `handlePick` accordingly — no more inline swap logic; it just sets the next slot and lets the effect handle ordering.
+- The "Foot region selected: X mV → Y mV" status text now uses `Math.min` / `Math.max` of the two values for display, so it always reads in sorted order even before the effect runs.
+- Added two `<input type="number">` fields below the chart in Step 1 — Start (mV) and End (mV). Each is bound to `footStart`/`footEnd` (null → empty string). On change, parses the value to a number (or null if empty). Styled with `borderColor: C.border`, `background: C.bg`, `color: C.text`, `fontFamily: SANS`, `tabular-nums`, `focus:border-[var(--accent)]` for keyboard/touch users. Helper caption explains: "(Picks auto-sort by potential; the shaded band shows the analyzed foot.)"
+- `highlightRange` is now computed with `Math.min/Math.max` for the start/end so the SVG `<rect>` width is always positive.
+
+**Fix 8 — Motion + prefers-reduced-motion**
+- Added the `usePrefersReducedMotion` hook (lazy initial `matchMedia` read + live `change` listener) — identical pattern to `scan-rate-overlay.tsx` and `progress.tsx`.
+- **Step transitions:** changed the `motion.div` wrapping the content panel from the original `initial={{ opacity: 0, x: 12 }} / animate / exit={{ opacity: 0, x: -12 }}` (horizontal slide) to a pure opacity cross-fade: `initial={{ opacity: 0 }} / animate={{ opacity: 1 }} / exit={{ opacity: 0 }}` with `transition={{ duration: 0.25, ease: "easeOut" }}`. `AnimatePresence mode="wait"` retained so the outgoing step fully exits before the new one enters (clean cross-fade with no overlap).
+- **Chart region highlight:** wrapped the foot-region `<rect>` in a `<motion.rect>` with `initial={reduced ? false : { opacity: 0 }}` / `animate={{ opacity: 1 }}` / `transition={{ duration: reduced ? 0 : 0.35, ease: "easeOut" }}`. When `highlightRange` mounts (after both clicks land), the shaded band fades in.
+- **Next button:** added `transition-all duration-300` (and `transition-all duration-200` on the outline Previous / Restart / Generate buttons). Combined with the disabled state's `disabled:opacity-40`, the button smoothly fades between disabled and enabled as the user completes the Step-1 interaction. The `onMouseEnter`/`onMouseLeave` handlers swap `background` between `C.accent` and `ACCENT_HOVER` for a smooth hover transition (only fires when not disabled).
+- **Deviation bar fill:** added `transition-all duration-500 ease-out` to the deviation-bar inner `<div>` so its width animates smoothly when the step mounts.
+- **prefers-reduced-motion:** when `reduced === true`:
+  - Step transition: `initial={false}` (renders at `animate` target instantly); `exit={undefined}` (synchronous unmount); `transition.duration = 0`.
+  - Chart region highlight `<motion.rect>`: `initial={false}` (renders at full opacity immediately); `transition.duration = 0`.
+  - Hover guideline + persistent guides are CSS-only (no motion), so they appear instantly regardless.
+
+**Invariants preserved (per spec "KEEP AS-IS")**
+- The 6-step scaffolded structure (Introduction → Identify the Foot → Fit the Sigmoid → Calculate λ → Extract k_cat → Compare) is unchanged. The `STEPS` array still has the same 6 entries with the same labels (only the icon for step 4 changed from `Sparkles` → `Target`).
+- The plain-language instructional copy is preserved verbatim — only inline color styles changed, not the words. The "Tip:" caption pattern remains: `caption="Tip: a good foot region is where the curve rises linearly from baseline toward the plateau."`
+- The Next button remains disabled until the Step-1 interaction is complete (`canAdvance(step)` returns `footStart !== null && footEnd !== null` for step 1, true otherwise).
+- The loading state ("solving diffusion equations…") is preserved verbatim, with the same `Loader2` spinner (now colored `var(--accent)` instead of `#06B6D4`).
+- All numeric values, formulas, `SIM_PARAMS` (kcat=50, scanRate=100, solver="newton", nElectrons=1), physical constants (R, F, T), `psiCat`/`epsHalf`/`lambdaCat`/`kCatExtracted`/`deviationPct` derivations, `sigmoidOverlay` formula, and `fetchCv` API call (`POST /api/simulate` with the same body) are unchanged.
+
+**Lint + type check + dev server**
+- `npx eslint src/components/electrosim/student/guided-fowa.tsx`: 0 errors, 0 warnings. Exit 0.
+- `bun run lint` (full project): exit 0.
+- `npx tsc --noEmit --skipLibCheck`: 0 errors in `guided-fowa.tsx`. (Pre-existing errors in `src/app/page.tsx`, `examples/websocket/*`, `skills/image-edit/*`, `skills/stock-analysis-skill/*` are unrelated to this task.)
+- Dev server log (`/home/z/my-project/dev.log`): `GET / 200 in 15–18ms` steady-state, no compile errors after the rewrite.
+
+Stage Summary:
+- `guided-fowa.tsx` is now fully theme-token driven via `var(--bg) | var(--bg-subtle) | var(--border) | var(--text-primary) | var(--text-secondary) | var(--accent) | var(--accent-contrast)` — the same wrapper-injected CSS variables used by `parameter-explorer.tsx`, `progress.tsx`, `scan-rate-overlay.tsx`, `simulation-studio.tsx`, and `dashboard-home.tsx`. The screen renders correctly in both light and dark themes with zero hardcoded color literals except the three semantic constants (`#F59E0B` warning, `#EF4444` danger, `#10B981` success).
+- `Sparkles` icon fully removed; replaced with `Activity` (header chip), `Target` (Step-4 STEPS entry + Step-4 panel header), `MousePointerClick` (Generate New CV button) — all context-appropriate.
+- Step terminology collision resolved: the content panel headers read as action descriptions only ("Identify the Foot of the Wave", "Fit the Sigmoid", "Calculate λ", "Extract k_cat", "Compare with the Input k_cat") — no "Step N — " prefix. The single "Step N of 6" indicator at the bottom of the screen is the only place numbering appears to the user.
+- Citation is now a clickable `<a>` link to `https://doi.org/10.1126/science.1224581`, styled with `color: var(--accent)` + underline, opening in a new tab with `rel="noopener noreferrer"`.
+- Purple accent unified to `var(--accent)`: active step badge background, Next button background (with `ACCENT_HOVER` darker hover), SVG curve gradient middle stop, λ-value text — all derive from the single accent token. Badge text on accent backgrounds uses `var(--accent-contrast)` for correct contrast in both themes.
+- All 20 `font-mono` Tailwind classes removed; replaced with `style={{ fontFamily: SANS }}` where `SANS = "system-ui, sans-serif"`. SVG `<text>` elements use `fontFamily={SANS}` attribute. `tabular-nums` retained for numeric alignment.
+- Chart interaction upgraded: hover guideline (dashed accent vertical line) follows the cursor while picking; persistent vertical guides mark already-clicked potentials; after both picks land, a `useEffect` auto-sorts so `footStart ≤ footEnd`; the highlighted region is rendered via `Math.min/max` for guaranteed-positive width; two numeric `<input type="number">` fields below the chart provide a touch-device fallback for entering the foot potentials directly. The shaded region fades in via `<motion.rect>` (opacity 0 → 1, 350ms).
+- Motion pass complete: cross-fade step transitions (opacity-only, 250ms), chart region fade-in (350ms), smooth Next-button enable/disable (300ms `transition-all`), smooth hover transitions on outline buttons (200ms), deviation-bar width animation (500ms). All animations respect `prefers-reduced-motion: reduce` — initial states collapse to `false`, exit transitions become `undefined`, durations set to 0.
+- 0 ESLint errors, 0 ESLint warnings on the file. Full-project `bun run lint` exits 0. Dev server responding HTTP 200 with no compile errors.
