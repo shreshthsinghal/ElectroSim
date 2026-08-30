@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
   Table,
@@ -330,9 +329,6 @@ export function BatchProcessor() {
               <Layers className="h-4.5 w-4.5 text-[#10B981]" />
             </div>
             <h1 className="text-xl font-bold tracking-tight">Batch Processing</h1>
-            <Badge variant="outline" className="ml-1 border-[#1F2937] bg-[#0F1421] text-[10.5px] font-mono text-[#737373]">
-              Phase 4
-            </Badge>
           </div>
           <p className="text-[13px] text-[#737373] ml-11">
             Drag-and-drop multiple CV files · extract mechanism + kinetic parameters in one pass · export as CSV

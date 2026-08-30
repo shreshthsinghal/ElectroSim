@@ -581,9 +581,6 @@ export function MultiScanFowa() {
               <Activity className="h-4.5 w-4.5 text-[#06B6D4]" />
             </div>
             <h1 className="text-xl font-bold tracking-tight">Multi-Scan FOWA Analysis</h1>
-            <Badge variant="outline" className="ml-1 border-[#1F2937] bg-[#0F1421] text-[10.5px] font-mono text-[#737373]">
-              Phase 4
-            </Badge>
           </div>
           <p className="text-[13px] text-[#737373] ml-11">
             Run FOWA across multiple scan rates · verify k_cat scan-rate-independence · confirm diffusion control via Randles-Ševčík linearity

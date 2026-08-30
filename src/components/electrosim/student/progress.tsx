@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   TrendingUp,
   Trophy,
@@ -12,51 +12,65 @@ import {
   HelpCircle,
   GitBranch,
   Sliders,
-  Sparkles,
+  Lightbulb,
   Layers,
   CheckCircle2,
   Lock,
   Clock,
   Zap,
+  AlertTriangle,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Progress as ProgressBar } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+import { useElectrosimStore, type AppView } from "@/lib/store";
 
-/* ══ Palette ══════════════════════════════════════════════════════════════════ */
+/* ══ Palette ══════════════════════════════════════════════════════════════════
+ * Theme tokens — resolved via CSS custom properties on the root wrapper so
+ * the same values adapt to light/dark theme. Only ONE accent color exists.
+ * ══════════════════════════════════════════════════════════════════════════ */
 const C = {
-  bg: "#0A0E1A",
-  surface: "#0F1421",
-  border: "#1F2937",
-  text: "#E5E5E5",
-  textSec: "#A3A3A3",
-  textMuted: "#737373",
-  textDim: "#525252",
-  accent: "#06B6D4",
-  accent2: "#8B5CF6",
-  accent3: "#10B981",
+  bg: "var(--bg)",
+  surface: "var(--bg-subtle)",
+  surfaceAlt: "var(--bg-subtle)",
+  border: "var(--border)",
+  text: "var(--text-primary)",
+  textSec: "var(--text-secondary)",
+  textMuted: "var(--text-secondary)",
+  textDim: "var(--text-secondary)",
+  accent: "var(--accent)",
+  accent2: "var(--accent)",
+  accent3: "var(--accent)",
   warning: "#F59E0B",
   danger: "#EF4444",
+  success: "#10B981",
+  purple: "var(--accent)",
 };
 
-/* ══ Badge definitions ═══════════════════════════════════════════════════════ */
+const SYS_FONT = "system-ui, sans-serif";
+const EASE = [0.25, 1, 0.5, 1] as const;
+
+/** Alpha-tint a color (works with hex or CSS var()). */
+const tint = (color: string, pct: number) =>
+  `color-mix(in srgb, ${color} ${pct}%, transparent)`;
+
+/* ══ Badge definitions ═══════════════════════════════════════════════════════
+ * All badges render with the unified accent treatment — no per-badge color.
+ * ══════════════════════════════════════════════════════════════════════════ */
 interface BadgeDef {
   id: string;
   name: string;
   description: string;
   icon: typeof Trophy;
-  color: string;
 }
 
 const BADGES: BadgeDef[] = [
-  { id: "first-steps", name: "First Steps", description: "Complete your first tutorial", icon: BookOpen, color: "#3B82F6" },
-  { id: "curious-mind", name: "Curious Mind", description: "Complete all 3 tutorials", icon: Sparkles, color: "#8B5CF6" },
-  { id: "quiz-novice", name: "Quiz Novice", description: "Take your first quiz", icon: HelpCircle, color: "#06B6D4" },
-  { id: "quiz-master", name: "Quiz Master", description: "Get 5 correct answers in a row", icon: Trophy, color: "#F59E0B" },
-  { id: "mechanism-expert", name: "Mechanism Expert", description: "Correctly identify all 8 mechanism types", icon: GitBranch, color: "#A855F7" },
-  { id: "parameter-wizard", name: "Parameter Wizard", description: "Use the Parameter Explorer 10 times", icon: Sliders, color: "#10B981" },
-  { id: "fowa-apprentice", name: "FOWA Apprentice", description: "Complete the guided FOWA exercise", icon: Sparkles, color: "#06B6D4" },
-  { id: "scan-rate-scholar", name: "Scan Rate Scholar", description: "Complete the scan rate overlay exercise", icon: Layers, color: "#3B82F6" },
+  { id: "first-steps", name: "First Steps", description: "Complete your first tutorial", icon: BookOpen },
+  { id: "curious-mind", name: "Curious Mind", description: "Complete all 3 tutorials", icon: Lightbulb },
+  { id: "quiz-novice", name: "Quiz Novice", description: "Take your first quiz", icon: HelpCircle },
+  { id: "quiz-master", name: "Quiz Master", description: "Get 5 correct answers in a row", icon: Trophy },
+  { id: "mechanism-expert", name: "Mechanism Expert", description: "Correctly identify all 8 mechanism types", icon: GitBranch },
+  { id: "parameter-wizard", name: "Parameter Wizard", description: "Use the Parameter Explorer 10 times", icon: Sliders },
+  { id: "fowa-apprentice", name: "FOWA Apprentice", description: "Complete the guided FOWA exercise", icon: Lightbulb },
+  { id: "scan-rate-scholar", name: "Scan Rate Scholar", description: "Complete the scan rate overlay exercise", icon: Layers },
 ];
 
 /* ══ Activity feed item ══════════════════════════════════════════════════════ */
@@ -125,7 +139,7 @@ function useStudentProgress() {
       const raw = typeof window !== "undefined" ? window.localStorage.getItem(STORAGE_KEY) : null;
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<ProgressState>;
-        // eslint-disable-next-line react-hooks/set-state-in-effect
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- deferring localStorage read to client
         setState({ ...DEFAULT_STATE, ...parsed });
       }
     } catch {
@@ -308,15 +322,66 @@ function fmtTimeAgo(ts: number): string {
   return `${days}d ago`;
 }
 
-const ACTIVITY_META: Record<Activity["type"], { icon: typeof BookOpen; color: string; label: string }> = {
-  tutorial: { icon: BookOpen, color: "#3B82F6", label: "Tutorial" },
-  quiz: { icon: HelpCircle, color: "#8B5CF6", label: "Quiz" },
-  explorer: { icon: Sliders, color: "#10B981", label: "Explorer" },
-  fowa: { icon: Sparkles, color: "#06B6D4", label: "FOWA" },
-  "scan-overlay": { icon: Layers, color: "#06B6D4", label: "Scan Overlay" },
-  glossary: { icon: BookOpen, color: "#3B82F6", label: "Glossary" },
-  badge: { icon: Trophy, color: "#F59E0B", label: "Badge" },
+const ACTIVITY_META: Record<Activity["type"], { icon: typeof BookOpen; label: string }> = {
+  tutorial: { icon: BookOpen, label: "Tutorial" },
+  quiz: { icon: HelpCircle, label: "Quiz" },
+  explorer: { icon: Sliders, label: "Explorer" },
+  fowa: { icon: Lightbulb, label: "FOWA" },
+  "scan-overlay": { icon: Layers, label: "ScanOverlay" },
+  glossary: { icon: BookOpen, label: "Glossary" },
+  badge: { icon: Trophy, label: "Badge" },
 };
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * usePrefersReducedMotion — lazy initial read + live listener.
+ * Returns true when the user has requested reduced motion.
+ * ════════════════════════════════════════════════════════════════════════════ */
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState<boolean>(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const handler = () => setReduced(mq.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+  return reduced;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * useCountUp — eased count-up animation for numeric stat values.
+ * Returns 0 → target over `duration` ms using cubic ease-out.
+ * Respects prefers-reduced-motion (jumps to target instantly).
+ * ════════════════════════════════════════════════════════════════════════════ */
+function useCountUp(target: number, duration = 900): number {
+  const reduced = usePrefersReducedMotion();
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    if (target === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- resetting to 0 when target clears
+      setVal(0);
+      return;
+    }
+    if (reduced) {
+      setVal(target);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+    const step = (now: number) => {
+      const p = Math.min((now - start) / duration, 1);
+      setVal(Math.floor(easeOut(p) * target));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration, reduced]);
+  return val;
+}
 
 /* ════════════════════════════════════════════════════════════════════════════
  * Progress main component
@@ -327,7 +392,10 @@ const ACTIVITY_META: Record<Activity["type"], { icon: typeof BookOpen; color: st
  * ════════════════════════════════════════════════════════════════════════════ */
 export function Progress() {
   const { state, hydrated, resetProgress } = useStudentProgress();
+  const setView = useElectrosimStore((s) => s.setView);
   const [now, setNow] = useState(Date.now());
+  const [showConfirm, setShowConfirm] = useState(false);
+  const reduced = usePrefersReducedMotion();
 
   // Re-render every 30s so "x ago" timestamps stay fresh
   useEffect(() => {
@@ -342,33 +410,50 @@ export function Progress() {
 
   if (!hydrated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0A0E1A] text-[#737373] text-[12px]">
+      <div className="min-h-screen flex items-center justify-center" style={{ background: C.bg, color: C.textMuted, fontSize: "12px" }}>
         Loading progress…
       </div>
     );
   }
 
+  const tips: { label: string; count: string; hint: string; view: AppView }[] = [
+    { label: "Tutorials", count: `${state.tutorialsCompleted}/3`, hint: "Complete the 3 lessons in Tutorials", view: "tutorials" },
+    { label: "Quiz", count: `${state.quizzesTaken} taken`, hint: "Take quizzes & get 5 correct in a row", view: "quiz" },
+    { label: "Parameter Explorer", count: `${state.explorerUses} uses`, hint: "Use it 10 times", view: "explorer" },
+    { label: "Guided FOWA", count: state.fowaCompleted ? "done" : "not done", hint: "Finish the FOWA walkthrough", view: "guided-fowa" },
+    { label: "Scan Rate Overlay", count: state.scanOverlayCompleted ? "done" : "not done", hint: "Complete the overlay exercise", view: "scan-overlay" },
+  ];
+
   return (
-    <div className="min-h-screen bg-[#0A0E1A] text-[#E5E5E5]">
+    <div className="min-h-screen" style={{ background: C.bg, color: C.text }}>
       {/* Header */}
-      <header className="border-b border-[#1F2937] bg-gradient-to-r from-[#10B981]/10 via-transparent to-[#06B6D4]/10 px-4 lg:px-8 py-5">
+      <header
+        className="border-b px-4 lg:px-8 py-5"
+        style={{
+          borderColor: C.border,
+          backgroundImage: `linear-gradient(to right, ${tint(C.accent, 8)}, transparent 50%, ${tint(C.accent, 8)})`,
+        }}
+      >
         <div className="mx-auto max-w-7xl">
           <div className="flex items-center gap-2.5 mb-1.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#10B981]/15 border border-[#10B981]/30">
-              <TrendingUp className="h-4.5 w-4.5 text-[#10B981]" />
+            <div
+              className="flex h-9 w-9 items-center justify-center rounded-lg"
+              style={{ background: tint(C.accent, 12), border: `1px solid ${tint(C.accent, 24)}` }}
+            >
+              <TrendingUp className="h-4.5 w-4.5" style={{ color: C.accent }} />
             </div>
             <h1 className="text-xl font-bold tracking-tight">My Progress</h1>
-            <Badge variant="outline" className="ml-1 border-[#1F2937] bg-[#0F1421] text-[10.5px] font-mono text-[#737373]">
-              Phase 2.9
-            </Badge>
             <button
-              onClick={resetProgress}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-[#1F2937] bg-[#0F1421] px-2.5 py-1.5 text-[11px] font-medium text-[#737373] hover:text-[#EF4444] hover:border-[#EF4444]/40 transition-colors"
+              onClick={() => setShowConfirm(true)}
+              className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors"
+              style={{ border: `1px solid ${C.border}`, background: C.surface, color: C.textSec }}
+              onMouseEnter={(e) => { e.currentTarget.style.color = C.danger; e.currentTarget.style.borderColor = tint(C.danger, 40); }}
+              onMouseLeave={(e) => { e.currentTarget.style.color = C.textSec; e.currentTarget.style.borderColor = C.border; }}
             >
               <Zap className="h-3 w-3" /> Reset
             </button>
           </div>
-          <p className="text-[13px] text-[#737373] ml-11">
+          <p className="text-[13px] ml-11" style={{ color: C.textMuted }}>
             Track tutorials completed, quiz performance, badges earned, and recent activity · stored locally on this device
           </p>
         </div>
@@ -379,84 +464,92 @@ export function Progress() {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
           <StatCard
             icon={BookOpen}
-            color="#3B82F6"
             label="Tutorials Completed"
             value={`${state.tutorialsCompleted}/3`}
+            countTarget={state.tutorialsCompleted}
+            countSuffix="/3"
             progress={(state.tutorialsCompleted / 3) * 100}
+            reduced={reduced}
           />
           <StatCard
             icon={HelpCircle}
-            color="#8B5CF6"
             label="Quizzes Taken"
             value={String(state.quizzesTaken)}
+            countTarget={state.quizzesTaken}
+            reduced={reduced}
           />
           <StatCard
             icon={CheckCircle2}
-            color="#10B981"
             label="Quizzes Passed"
             value={String(state.quizzesPassed)}
+            countTarget={state.quizzesPassed}
+            reduced={reduced}
           />
           <StatCard
             icon={Target}
-            color="#06B6D4"
             label="Average Score"
             value={`${avgScore.toFixed(0)}%`}
+            countTarget={Math.round(avgScore)}
+            countSuffix="%"
             progress={avgScore}
+            reduced={reduced}
           />
           <StatCard
             icon={Flame}
-            color="#F59E0B"
             label="Current Streak"
             value={String(state.currentStreak)}
+            countTarget={state.currentStreak}
             detail={`best: ${state.bestStreak}`}
+            reduced={reduced}
           />
         </div>
 
         {/* Badges section */}
-        <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
+        <div className="rounded-2xl border p-5" style={{ borderColor: C.border, background: C.surface }}>
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Trophy className="h-4 w-4 text-[#F59E0B]" />
-              <h2 className="text-[14px] font-semibold text-[#E5E5E5]">Badges</h2>
-              <span className="text-[11.5px] text-[#737373]">
-                <span className="font-mono text-[#F59E0B]">{badgesEarnedCount}</span> / {BADGES.length} earned
+              <Trophy className="h-4 w-4" style={{ color: C.accent }} />
+              <h2 className="text-[14px] font-semibold" style={{ color: C.text }}>Badges</h2>
+              <span className="text-[11.5px]" style={{ color: C.textMuted }}>
+                <span className="tabular-nums" style={{ color: C.accent, fontFamily: SYS_FONT }}>{badgesEarnedCount}</span> / {BADGES.length} earned
               </span>
             </div>
-            <Award className="h-4 w-4 text-[#525252]" />
+            <Award className="h-4 w-4" style={{ color: C.textDim }} />
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {BADGES.map((b) => {
+            {BADGES.map((b, i) => {
               const earned = state.badges.includes(b.id);
               const Icon = b.icon;
               return (
                 <motion.div
                   key={b.id}
+                  initial={reduced ? false : { opacity: 0, scale: 0.85, y: 6 }}
+                  animate={{ opacity: earned ? 1 : 0.55, scale: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: reduced ? 0 : i * 0.05, ease: EASE }}
                   whileHover={{ scale: earned ? 1.02 : 1 }}
-                  className={cn(
-                    "rounded-xl border p-3.5 flex flex-col items-center text-center transition-all",
-                    earned ? "bg-[#0A0E1A]" : "bg-[#0A0E1A]/50 opacity-60"
-                  )}
+                  className={cn("rounded-xl border p-3.5 flex flex-col items-center text-center transition-colors")}
                   style={{
-                    borderColor: earned ? `${b.color}50` : C.border,
-                    boxShadow: earned ? `0 0 16px ${b.color}20, inset 0 0 0 1px ${b.color}20` : "none",
+                    borderColor: earned ? tint(C.accent, 35) : C.border,
+                    background: C.bg,
+                    boxShadow: earned ? `0 0 16px ${tint(C.accent, 16)}, inset 0 0 0 1px ${tint(C.accent, 18)}` : "none",
                   }}
                 >
                   <div
                     className="flex h-12 w-12 items-center justify-center rounded-full mb-2"
                     style={{
-                      background: earned ? `${b.color}20` : "#0F1421",
-                      color: earned ? b.color : C.textDim,
-                      boxShadow: earned ? `inset 0 0 0 1.5px ${b.color}50` : "inset 0 0 0 1.5px #1F2937",
+                      background: earned ? tint(C.accent, 18) : C.surface,
+                      color: earned ? C.accent : C.textDim,
+                      boxShadow: earned ? `inset 0 0 0 1.5px ${tint(C.accent, 50)}` : `inset 0 0 0 1.5px ${C.border}`,
                     }}
                   >
                     {earned ? <Icon className="h-5 w-5" /> : <Lock className="h-4 w-4" />}
                   </div>
-                  <div className="text-[12.5px] font-semibold" style={{ color: earned ? b.color : C.textMuted }}>
+                  <div className="text-[12.5px] font-semibold" style={{ color: earned ? C.accent : C.textMuted }}>
                     {b.name}
                   </div>
-                  <div className="mt-0.5 text-[10.5px] leading-tight text-[#737373]">{b.description}</div>
+                  <div className="mt-0.5 text-[10.5px] leading-tight" style={{ color: C.textMuted }}>{b.description}</div>
                   {earned && (
-                    <div className="mt-1.5 inline-flex items-center gap-1 text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: b.color }}>
+                    <div className="mt-1.5 inline-flex items-center gap-1 text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: C.accent }}>
                       <CheckCircle2 className="h-2.5 w-2.5" /> Earned
                     </div>
                   )}
@@ -469,26 +562,35 @@ export function Progress() {
         {/* Mechanism mastery + Activity timeline */}
         <div className="grid gap-5 lg:grid-cols-[1fr_1.5fr]">
           {/* Mechanism mastery */}
-          <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
+          <div className="rounded-2xl border p-5" style={{ borderColor: C.border, background: C.surface }}>
             <div className="flex items-center gap-2 mb-3">
-              <GitBranch className="h-4 w-4 text-[#A855F7]" />
-              <h2 className="text-[14px] font-semibold text-[#E5E5E5]">Mechanism Mastery</h2>
+              <GitBranch className="h-4 w-4" style={{ color: C.accent }} />
+              <h2 className="text-[14px] font-semibold" style={{ color: C.text }}>Mechanism Mastery</h2>
             </div>
-            <div className="text-[11.5px] text-[#737373] mb-3">
+            <div className="text-[11.5px] mb-3" style={{ color: C.textMuted }}>
               {state.mechanismsIdentified.length} of {ALL_MECHANISMS.length} identified correctly
             </div>
-            <ProgressBar value={mechanismProgress} className="h-2 bg-[#0A0E1A]" />
+            <div className="h-2 rounded-full overflow-hidden" style={{ background: C.bg }}>
+              <motion.div
+                className="h-full rounded-full"
+                style={{ background: C.accent }}
+                initial={{ width: reduced ? `${mechanismProgress}%` : "0%" }}
+                animate={{ width: `${mechanismProgress}%` }}
+                transition={{ duration: reduced ? 0 : 0.9, ease: EASE }}
+              />
+            </div>
             <div className="mt-3 grid grid-cols-4 gap-1.5">
               {ALL_MECHANISMS.map((m) => {
                 const found = state.mechanismsIdentified.includes(m);
                 return (
                   <div
                     key={m}
-                    className="rounded-md px-2 py-1 text-[10.5px] font-mono text-center transition-colors"
+                    className="rounded-md px-2 py-1 text-[10.5px] text-center tabular-nums transition-colors"
                     style={{
-                      background: found ? "#A855F720" : "#0A0E1A",
-                      color: found ? "#A855F7" : C.textDim,
-                      boxShadow: `inset 0 0 0 1px ${found ? "#A855F740" : "#1F2937"}`,
+                      background: found ? tint(C.accent, 18) : C.bg,
+                      color: found ? C.accent : C.textDim,
+                      boxShadow: `inset 0 0 0 1px ${found ? tint(C.accent, 30) : C.border}`,
+                      fontFamily: SYS_FONT,
                     }}
                   >
                     {m}
@@ -496,25 +598,25 @@ export function Progress() {
                 );
               })}
             </div>
-            <div className="mt-3 text-[10.5px] text-[#525252]">
-              Identify each mechanism in the Quiz to unlock the <span className="text-[#A855F7] font-semibold">Mechanism Expert</span> badge.
+            <div className="mt-3 text-[10.5px]" style={{ color: C.textDim }}>
+              Identify each mechanism in the Quiz to unlock the <span className="font-semibold" style={{ color: C.accent }}>Mechanism Expert</span> badge.
             </div>
           </div>
 
           {/* Activity timeline */}
-          <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
+          <div className="rounded-2xl border p-5" style={{ borderColor: C.border, background: C.surface }}>
             <div className="flex items-center gap-2 mb-3">
-              <Clock className="h-4 w-4 text-[#06B6D4]" />
-              <h2 className="text-[14px] font-semibold text-[#E5E5E5]">Recent Activity</h2>
+              <Clock className="h-4 w-4" style={{ color: C.accent }} />
+              <h2 className="text-[14px] font-semibold" style={{ color: C.text }}>Recent Activity</h2>
               {state.activities.length > 0 && (
-                <span className="ml-auto text-[11px] text-[#525252]">last {Math.min(state.activities.length, 50)} events</span>
+                <span className="ml-auto text-[11px]" style={{ color: C.textDim }}>last {Math.min(state.activities.length, 50)} events</span>
               )}
             </div>
             {state.activities.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-[#1F2937] bg-[#0A0E1A]/50 p-6 text-center">
-                <Clock className="mx-auto h-6 w-6 text-[#525252]" />
-                <p className="mt-1.5 text-[12px] text-[#737373]">No activity yet.</p>
-                <p className="mt-0.5 text-[10.5px] text-[#525252]">
+              <div className="rounded-lg border border-dashed p-6 text-center" style={{ borderColor: C.border, background: tint(C.bg, 50) }}>
+                <Clock className="mx-auto h-6 w-6" style={{ color: C.textDim }} />
+                <p className="mt-1.5 text-[12px]" style={{ color: C.textMuted }}>No activity yet.</p>
+                <p className="mt-0.5 text-[10.5px]" style={{ color: C.textDim }}>
                   Complete tutorials, take quizzes, or use the explorer to populate your timeline.
                 </p>
               </div>
@@ -526,19 +628,20 @@ export function Progress() {
                   return (
                     <div
                       key={a.id}
-                      className="flex items-start gap-3 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-2.5"
+                      className="flex items-start gap-3 rounded-lg border p-2.5"
+                      style={{ borderColor: C.border, background: C.bg }}
                     >
                       <div
                         className="flex h-7 w-7 items-center justify-center rounded-lg shrink-0"
-                        style={{ background: `${meta.color}15`, color: meta.color }}
+                        style={{ background: tint(C.accent, 12), color: C.accent }}
                       >
                         <Icon className="h-3.5 w-3.5" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="text-[12px] text-[#E5E5E5] truncate">{a.title}</div>
-                        {a.detail && <div className="text-[10.5px] text-[#737373] truncate">{a.detail}</div>}
+                        <div className="text-[12px] truncate" style={{ color: C.text }}>{a.title}</div>
+                        {a.detail && <div className="text-[10.5px] truncate" style={{ color: C.textMuted }}>{a.detail}</div>}
                       </div>
-                      <div className="text-[10px] font-mono text-[#525252] shrink-0 whitespace-nowrap">
+                      <div className="text-[10px] shrink-0 whitespace-nowrap tabular-nums" style={{ color: C.textDim, fontFamily: SYS_FONT }}>
                         {fmtTimeAgo(a.ts)}
                       </div>
                     </div>
@@ -550,65 +653,167 @@ export function Progress() {
         </div>
 
         {/* Quick links / how-to-earn */}
-        <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
-          <h2 className="text-[14px] font-semibold text-[#E5E5E5] mb-3 flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#8B5CF6]" /> How to earn more badges
+        <div className="rounded-2xl border p-5" style={{ borderColor: C.border, background: C.surface }}>
+          <h2 className="text-[14px] font-semibold mb-3 flex items-center gap-2" style={{ color: C.text }}>
+            <Lightbulb className="h-4 w-4" style={{ color: C.accent }} /> How to earn more badges
           </h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-            {[
-              { label: "Tutorials", count: `${state.tutorialsCompleted}/3`, hint: "Complete the 3 lessons in Tutorials" },
-              { label: "Quiz", count: `${state.quizzesTaken} taken`, hint: "Take quizzes & get 5 correct in a row" },
-              { label: "Parameter Explorer", count: `${state.explorerUses} uses`, hint: "Use it 10 times" },
-              { label: "Guided FOWA", count: state.fowaCompleted ? "done" : "not done", hint: "Finish the FOWA walkthrough" },
-            ].map((tip) => (
-              <div key={tip.label} className="rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-3">
-                <div className="flex items-center justify-between">
-                  <div className="text-[11.5px] font-semibold text-[#E5E5E5]">{tip.label}</div>
-                  <div className="text-[10.5px] font-mono text-[#06B6D4]">{tip.count}</div>
+          <div className="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            {tips.map((tip, i) => (
+              <motion.button
+                key={tip.label}
+                type="button"
+                initial={reduced ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: reduced ? 0 : i * 0.05, ease: EASE }}
+                onClick={() => setView(tip.view)}
+                className="text-left rounded-lg border transition-colors"
+                style={{ borderColor: C.border, background: C.bg }}
+                onMouseEnter={(e) => { e.currentTarget.style.borderColor = tint(C.accent, 40); }}
+                onMouseLeave={(e) => { e.currentTarget.style.borderColor = C.border; }}
+              >
+                <div className="p-3">
+                  <div className="flex items-center justify-between">
+                    <div className="text-[11.5px] font-semibold" style={{ color: C.text }}>{tip.label}</div>
+                    <div className="text-[10.5px] tabular-nums" style={{ color: C.accent, fontFamily: SYS_FONT }}>{tip.count}</div>
+                  </div>
+                  <div className="mt-1 text-[10.5px]" style={{ color: C.textMuted }}>{tip.hint}</div>
                 </div>
-                <div className="mt-1 text-[10.5px] text-[#737373]">{tip.hint}</div>
-              </div>
+              </motion.button>
             ))}
           </div>
         </div>
       </div>
+
+      {/* Reset confirmation modal */}
+      <AnimatePresence>
+        {showConfirm && (
+          <motion.div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            style={{ background: "rgba(0,0,0,0.55)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)" }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduced ? 0 : 0.18 }}
+            onClick={() => setShowConfirm(false)}
+          >
+            <motion.div
+              className="rounded-2xl max-w-md w-full"
+              style={{ background: C.surface, border: `1px solid ${C.border}` }}
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: reduced ? 0 : 0.22, ease: EASE }}
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="reset-confirm-title"
+            >
+              <div className="p-6">
+                <div className="flex items-start gap-3 mb-3">
+                  <div
+                    className="flex h-9 w-9 items-center justify-center rounded-lg shrink-0"
+                    style={{ background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", color: "#EF4444" }}
+                  >
+                    <AlertTriangle className="h-4.5 w-4.5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 id="reset-confirm-title" className="text-[15px] font-semibold" style={{ color: C.text }}>Reset all progress?</h3>
+                    <p className="mt-1 text-[12.5px] leading-relaxed" style={{ color: C.textMuted }}>
+                      This will permanently delete your tutorials, quizzes, badges, and streak progress on this device. This can&apos;t be undone.
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-5 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirm(false)}
+                    className="rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors"
+                    style={{ border: `1px solid ${C.border}`, background: "transparent", color: C.textSec }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { resetProgress(); setShowConfirm(false); }}
+                    className="rounded-lg px-3 py-1.5 text-[12px] font-semibold text-white transition-opacity hover:opacity-90"
+                    style={{ background: "#EF4444" }}
+                  >
+                    Reset
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
-/* ══ StatCard sub-component ══════════════════════════════════════════════════ */
+/* ══ StatCard sub-component ══════════════════════════════════════════════════
+ * All 5 stat cards use NEUTRAL styling:
+ *   - Icon badge background: var(--bg-subtle), border: var(--border),
+ *     icon color: var(--text-secondary)
+ *   - Number: var(--text-primary)
+ *   - Label: var(--text-secondary)
+ * NO colored icons or numbers anywhere — only the progress bar uses accent.
+ * ══════════════════════════════════════════════════════════════════════════ */
 function StatCard({
   icon: Icon,
-  color,
   label,
   value,
   detail,
   progress,
+  countTarget,
+  countSuffix = "",
+  reduced,
 }: {
   icon: typeof BookOpen;
-  color: string;
   label: string;
   value: string;
   detail?: string;
   progress?: number;
+  countTarget: number;
+  countSuffix?: string;
+  reduced: boolean;
 }) {
+  const animated = useCountUp(countTarget);
+  // When countTarget is 0, the count-up stays at 0 — fall back to the raw
+  // `value` string (which already formats the 0 case correctly, e.g. "0/3").
+  const displayVal = countTarget > 0 ? `${animated}${countSuffix}` : value;
   return (
-    <div
-      className="rounded-xl border bg-[#0F1421] p-3.5"
-      style={{ borderColor: `${color}30` }}
+    <motion.div
+      initial={reduced ? false : { opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, ease: EASE }}
+      className="rounded-xl border p-3.5"
+      style={{ borderColor: C.border, background: C.surface }}
     >
       <div className="flex items-center justify-between mb-1.5">
-        <span className="text-[10px] uppercase tracking-wider text-[#525252] font-semibold">{label}</span>
-        <Icon className="h-3.5 w-3.5" style={{ color }} />
+        <span className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: C.textSec }}>{label}</span>
+        <div
+          className="flex h-6 w-6 items-center justify-center rounded-md"
+          style={{ background: C.surface, border: `1px solid ${C.border}` }}
+        >
+          <Icon className="h-3 w-3" style={{ color: C.textSec }} />
+        </div>
       </div>
-      <div className="text-[20px] font-bold font-mono tabular-nums" style={{ color }}>
-        {value}
+      <div className="text-[20px] font-bold tabular-nums" style={{ color: C.text, fontFamily: SYS_FONT }}>
+        {displayVal}
       </div>
-      {detail && <div className="mt-0.5 text-[10px] text-[#525252]">{detail}</div>}
+      {detail && <div className="mt-0.5 text-[10px]" style={{ color: C.textSec }}>{detail}</div>}
       {progress !== undefined && (
-        <ProgressBar value={progress} className="mt-2 h-1 bg-[#0A0E1A]" />
+        <div className="mt-2 h-1 rounded-full overflow-hidden" style={{ background: C.bg }}>
+          <motion.div
+            className="h-full rounded-full"
+            style={{ background: C.accent }}
+            initial={{ width: reduced ? `${progress}%` : "0%" }}
+            animate={{ width: `${progress}%` }}
+            transition={{ duration: reduced ? 0 : 0.8, ease: EASE }}
+          />
+        </div>
       )}
-    </div>
+    </motion.div>
   );
 }
 

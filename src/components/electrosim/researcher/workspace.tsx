@@ -22,7 +22,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -324,9 +323,6 @@ export function Workspace() {
               <Save className="h-4.5 w-4.5 text-[#10B981]" />
             </div>
             <h1 className="text-xl font-bold tracking-tight">Workspace</h1>
-            <Badge variant="outline" className="ml-1 border-[#1F2937] bg-[#0F1421] text-[10.5px] font-mono text-[#737373]">
-              Phase 4.9
-            </Badge>
           </div>
           <p className="text-[13px] text-[#737373] ml-11">
             Save and reload analysis sessions · persist CV data, parameters, and results to the database · restore into the Simulation Studio

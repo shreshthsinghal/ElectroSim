@@ -18,7 +18,6 @@ import {
   MousePointerClick,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { CvPoint } from "./cv-chart";
 
@@ -527,9 +526,6 @@ export function GuidedFowa() {
               <Sparkles className="h-4.5 w-4.5 text-[#8B5CF6]" />
             </div>
             <h1 className="text-xl font-bold tracking-tight">Guided FOWA Exercise</h1>
-            <Badge variant="outline" className="ml-1 border-[#1F2937] bg-[#0F1421] text-[10.5px] font-mono text-[#737373]">
-              Phase 2.7
-            </Badge>
           </div>
           <p className="text-[13px] text-[#737373] ml-11">
             Extract k_cat from a catalytic CV using Foot-of-the-Wave Analysis · Costentin, Drouet, Robert &amp; Savéant (2012)

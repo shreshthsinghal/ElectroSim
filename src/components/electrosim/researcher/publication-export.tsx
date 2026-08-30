@@ -19,7 +19,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useElectrosimStore } from "@/lib/store";
 import type { SimulationResponse, SolverId } from "@/lib/electrosim-types";
@@ -712,9 +711,6 @@ export function PublicationExport() {
               <Download className="h-4.5 w-4.5 text-[#8B5CF6]" />
             </div>
             <h1 className="text-xl font-bold tracking-tight">Publication Export</h1>
-            <Badge variant="outline" className="ml-1 border-[#1F2937] bg-[#0F1421] text-[10.5px] font-mono text-[#737373]">
-              Phase 4
-            </Badge>
           </div>
           <p className="text-[13px] text-[#737373] ml-11">
             Render publication-ready CV + Tafel figures with journal-specific presets · export as PNG (300 DPI), SVG, or CSV

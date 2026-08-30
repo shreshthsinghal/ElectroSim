@@ -15,7 +15,6 @@ import {
   ScatterChart,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -425,9 +424,6 @@ export function ScanRateOverlay() {
               <Layers className="h-4.5 w-4.5 text-[#06B6D4]" />
             </div>
             <h1 className="text-xl font-bold tracking-tight">Scan Rate Overlay</h1>
-            <Badge variant="outline" className="ml-1 border-[#1F2937] bg-[#0F1421] text-[10.5px] font-mono text-[#737373]">
-              Phase 2.6
-            </Badge>
           </div>
           <p className="text-[13px] text-[#737373] ml-11">
             Overlay CV curves across 3–5 scan rates · verify Randles-Ševčík linearity (iₚ ∝ √v) · confirm diffusion control

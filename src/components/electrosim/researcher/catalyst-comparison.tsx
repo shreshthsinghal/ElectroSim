@@ -572,9 +572,6 @@ export function CatalystComparison() {
               <GitCompare className="h-4.5 w-4.5 text-[#F59E0B]" />
             </div>
             <h1 className="text-xl font-bold tracking-tight">Catalyst Comparison Report</h1>
-            <Badge variant="outline" className="ml-1 border-[#1F2937] bg-[#0F1421] text-[10.5px] font-mono text-[#737373]">
-              Phase 4.5
-            </Badge>
           </div>
           <p className="text-[13px] text-[#737373] ml-11">
             Select 2+ catalysts (or upload CV datasets) · generate a comparative report with overlay, table, bar charts &amp; rankings · export to PDF or CSV
