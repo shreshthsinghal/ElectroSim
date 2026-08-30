@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Layers,
   Play,
@@ -23,45 +23,53 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
-import type { SolverId } from "@/lib/electrosim-types";
+import type { SolverId, SimulationResponse } from "@/lib/electrosim-types";
+import { useElectrosimStore } from "@/lib/store";
 
-/* ══ Palette ══════════════════════════════════════════════════════════════════ */
-const C = {
-  bg: "#0A0E1A",
-  surface: "#0F1421",
-  surfaceAlt: "#161B2C",
-  border: "#1F2937",
-  borderAlt: "#2A3447",
-  text: "#E5E5E5",
-  textSec: "#A3A3A3",
-  textMuted: "#737373",
-  textDim: "#525252",
-  accent: "#06B6D4",
-  accent2: "#8B5CF6",
-  accent3: "#10B981",
+/* ══ Theme tokens — single unified accent system ══════════════════════════ */
+const T = {
+  bg: "var(--bg)",
+  surface: "var(--bg-subtle)",
+  border: "var(--border)",
+  text: "var(--text-primary)",
+  textSec: "var(--text-secondary)",
+  textMuted: "var(--text-secondary)",
+  accent: "var(--accent)",
   warning: "#F59E0B",
   danger: "#EF4444",
 };
 
-const SOLVERS: { id: SolverId; short: string; label: string }[] = [
-  { id: "newton", short: "CN", label: "Crank-Nicolson" },
-  { id: "rk4", short: "EFD", label: "EFD (RK4)" },
-  { id: "bdf", short: "FIRM-BDF", label: "FIRM (BDF)" },
-  { id: "adam", short: "FIRM-Adam", label: "FIRM (Adam)" },
+/* ══ Sans font stack (replaces font-mono everywhere) ═══════════════════════ */
+const SANS = "system-ui, sans-serif";
+
+/* ══ Chart curve palette — all derived from var(--accent) for unity ════════ */
+const CURVE_COLORS = [
+  "var(--accent)",
+  "color-mix(in srgb, var(--accent) 78%, var(--text-secondary))",
+  "color-mix(in srgb, var(--accent) 60%, var(--text-secondary))",
+  "color-mix(in srgb, var(--accent) 88%, var(--bg-subtle))",
+  "color-mix(in srgb, var(--accent) 70%, var(--bg-subtle))",
+  "color-mix(in srgb, var(--accent) 52%, var(--bg-subtle))",
 ];
+
+/* ══ Solver definitions — role-aware ══════════════════════════════════════ */
+const SOLVER_TECHNICAL: Record<SolverId, { label: string; desc: string }> = {
+  bdf: { label: "FIRM (BDF)", desc: "Non-uniform sinh grid · 50 nodes" },
+  newton: { label: "Crank-Nicolson", desc: "Implicit · 200 nodes" },
+  rk4: { label: "EFD (RK4)", desc: "Explicit · 200 nodes" },
+  adam: { label: "FIRM (Adam)", desc: "Non-uniform · gamma=4" },
+};
+
+const SOLVER_PLAIN: Record<SolverId, { label: string; desc: string }> = {
+  bdf: { label: "Fast (recommended)", desc: "Best for most simulations" },
+  newton: { label: "Classic method", desc: "Gold standard for accuracy" },
+  rk4: { label: "Simple method", desc: "Fast but less stable" },
+  adam: { label: "Fast (wider range)", desc: "Handles a wider parameter range" },
+};
+
+const SOLVER_ORDER: SolverId[] = ["bdf", "newton", "rk4", "adam"];
 
 const SCAN_RATES = [10, 25, 50, 100, 200, 500];
-
-const CURVE_COLORS = [
-  "#06B6D4", // cyan
-  "#8B5CF6", // violet
-  "#10B981", // emerald
-  "#F59E0B", // amber
-  "#EC4899", // pink
-  "#3B82F6", // blue
-  "#A855F7", // purple
-];
 
 /* ══ API response shape (mirrors /api/simulate/multi-scan) ════════════════════ */
 interface MultiScanResult {
@@ -111,6 +119,25 @@ function niceTicks(min: number, max: number, count = 5): number[] {
   const ticks: number[] = [];
   for (let v = start; v <= max + step * 0.5; v += step) ticks.push(Number(v.toFixed(6)));
   return ticks;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * usePrefersReducedMotion — lazy initial read + live listener.
+ * Returns true when the user has requested reduced motion.
+ * ════════════════════════════════════════════════════════════════════════════ */
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState<boolean>(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const handler = () => setReduced(mq.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+  return reduced;
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -169,33 +196,33 @@ function MultiCvChart({ series, height = 360 }: MultiCvChartProps) {
   return (
     <div
       className="relative w-full rounded-xl border overflow-hidden"
-      style={{ background: C.surface, borderColor: C.border, boxShadow: "inset 0 1px 6px rgba(0,0,0,0.4)" }}
+      style={{ background: T.surface, borderColor: T.border }}
     >
       <div style={{ height }} className="w-full">
         {!layout ? (
-          <div className="absolute inset-0 flex items-center justify-center text-[12px] text-[#525252]">No data</div>
+          <div className="absolute inset-0 flex items-center justify-center text-[12px]" style={{ color: T.textSec }}>No data</div>
         ) : (
           <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full h-full">
             {xTicks.map((t, i) => (
-              <line key={`xg-${i}`} x1={layout.x(t)} y1={PAD_T} x2={layout.x(t)} y2={H - PAD_B} stroke="#141A28" strokeWidth={1} />
+              <line key={`xg-${i}`} x1={layout.x(t)} y1={PAD_T} x2={layout.x(t)} y2={H - PAD_B} stroke={T.border} strokeOpacity={0.5} strokeWidth={1} />
             ))}
             {yTicks.map((t, i) => (
-              <line key={`yg-${i}`} x1={PAD_L} y1={layout.y(t)} x2={W - PAD_R} y2={layout.y(t)} stroke="#141A28" strokeWidth={1} />
+              <line key={`yg-${i}`} x1={PAD_L} y1={layout.y(t)} x2={W - PAD_R} y2={layout.y(t)} stroke={T.border} strokeOpacity={0.5} strokeWidth={1} />
             ))}
             {zeroX >= PAD_L && zeroX <= W - PAD_R && (
-              <line x1={zeroX} y1={PAD_T} x2={zeroX} y2={H - PAD_B} stroke={C.border} strokeWidth={1} strokeDasharray="3 3" />
+              <line x1={zeroX} y1={PAD_T} x2={zeroX} y2={H - PAD_B} stroke={T.border} strokeWidth={1} strokeDasharray="3 3" />
             )}
-            <line x1={PAD_L} y1={zeroY} x2={W - PAD_R} y2={zeroY} stroke={C.border} strokeWidth={1} strokeDasharray="3 3" />
-            <line x1={PAD_L} y1={PAD_T} x2={PAD_L} y2={H - PAD_B} stroke={C.border} strokeWidth={1.5} />
-            <line x1={PAD_L} y1={H - PAD_B} x2={W - PAD_R} y2={H - PAD_B} stroke={C.border} strokeWidth={1.5} />
+            <line x1={PAD_L} y1={zeroY} x2={W - PAD_R} y2={zeroY} stroke={T.border} strokeWidth={1} strokeDasharray="3 3" />
+            <line x1={PAD_L} y1={PAD_T} x2={PAD_L} y2={H - PAD_B} stroke={T.border} strokeWidth={1.5} />
+            <line x1={PAD_L} y1={H - PAD_B} x2={W - PAD_R} y2={H - PAD_B} stroke={T.border} strokeWidth={1.5} />
             {xTicks.map((t, i) => (
-              <text key={`xt-${i}`} x={layout.x(t)} y={H - PAD_B + 16} fontSize={10} fill={C.textMuted} textAnchor="middle" fontFamily="ui-monospace, monospace">{fmtShort(t)}</text>
+              <text key={`xt-${i}`} x={layout.x(t)} y={H - PAD_B + 16} fontSize={10} fill={T.textSec} textAnchor="middle" fontFamily={SANS}>{fmtShort(t)}</text>
             ))}
             {yTicks.map((t, i) => (
-              <text key={`yt-${i}`} x={PAD_L - 8} y={layout.y(t) + 3} fontSize={10} fill={C.textMuted} textAnchor="end" fontFamily="ui-monospace, monospace">{fmtShort(t)}</text>
+              <text key={`yt-${i}`} x={PAD_L - 8} y={layout.y(t) + 3} fontSize={10} fill={T.textSec} textAnchor="end" fontFamily={SANS}>{fmtShort(t)}</text>
             ))}
-            <text x={(W + PAD_L - PAD_R) / 2} y={H - 8} fontSize={10.5} fill={C.textSec} textAnchor="middle" fontWeight={500}>Potential E (mV)</text>
-            <text x={14} y={(H + PAD_T - PAD_B) / 2} fontSize={10.5} fill={C.textSec} textAnchor="middle" fontWeight={500} transform={`rotate(-90 14 ${(H + PAD_T - PAD_B) / 2})`}>Current i (µA)</text>
+            <text x={(W + PAD_L - PAD_R) / 2} y={H - 8} fontSize={10.5} fill={T.text} textAnchor="middle" fontWeight={500} fontFamily={SANS}>Potential E (mV)</text>
+            <text x={14} y={(H + PAD_T - PAD_B) / 2} fontSize={10.5} fill={T.text} textAnchor="middle" fontWeight={500} fontFamily={SANS} transform={`rotate(-90 14 ${(H + PAD_T - PAD_B) / 2})`}>Current i (µA)</text>
             {paths.map((p, i) => (
               <path key={`s-${i}`} d={p.path} fill="none" stroke={p.color} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" opacity={0.92} />
             ))}
@@ -203,9 +230,9 @@ function MultiCvChart({ series, height = 360 }: MultiCvChartProps) {
         )}
       </div>
       {series.length > 0 && (
-        <div className="flex items-center flex-wrap gap-3 px-4 py-2 border-t" style={{ borderColor: C.border }}>
+        <div className="flex items-center flex-wrap gap-3 px-4 py-2 border-t" style={{ borderColor: T.border }}>
           {series.map((s, i) => (
-            <span key={i} className="flex items-center gap-1.5 text-[10.5px] text-[#A3A3A3]">
+            <span key={i} className="flex items-center gap-1.5 text-[10.5px]" style={{ color: T.textSec, fontFamily: SANS }}>
               <span className="inline-block h-2 w-3 rounded-sm" style={{ background: s.color }} />
               {s.scanRate} mV/s
             </span>
@@ -216,7 +243,7 @@ function MultiCvChart({ series, height = 360 }: MultiCvChartProps) {
   );
 }
 
-/* ══ iₚ vs √v scatter + linear fit ═══════════════════════════════════════════ */
+/* ══ iₚ vs √v scatter + linear fit ═════════════════════════════════════════ */
 function IpVsSqrtVPlot({
   points,
   fit,
@@ -261,48 +288,48 @@ function IpVsSqrtVPlot({
   return (
     <div
       className="relative w-full rounded-xl border overflow-hidden"
-      style={{ background: C.surface, borderColor: C.border, boxShadow: "inset 0 1px 6px rgba(0,0,0,0.4)" }}
+      style={{ background: T.surface, borderColor: T.border }}
     >
       <div style={{ height: H }} className="w-full">
         {!layout ? (
-          <div className="absolute inset-0 flex items-center justify-center text-[12px] text-[#525252]">No data</div>
+          <div className="absolute inset-0 flex items-center justify-center text-[12px]" style={{ color: T.textSec }}>No data</div>
         ) : (
           <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full h-full">
             {xTicks.map((t, i) => (
-              <line key={`xg-${i}`} x1={layout.x(t)} y1={PAD_T} x2={layout.x(t)} y2={H - PAD_B} stroke="#141A28" strokeWidth={1} />
+              <line key={`xg-${i}`} x1={layout.x(t)} y1={PAD_T} x2={layout.x(t)} y2={H - PAD_B} stroke={T.border} strokeOpacity={0.5} strokeWidth={1} />
             ))}
             {yTicks.map((t, i) => (
-              <line key={`yg-${i}`} x1={PAD_L} y1={layout.y(t)} x2={W - PAD_R} y2={layout.y(t)} stroke="#141A28" strokeWidth={1} />
+              <line key={`yg-${i}`} x1={PAD_L} y1={layout.y(t)} x2={W - PAD_R} y2={layout.y(t)} stroke={T.border} strokeOpacity={0.5} strokeWidth={1} />
             ))}
-            <line x1={PAD_L} y1={PAD_T} x2={PAD_L} y2={H - PAD_B} stroke={C.border} strokeWidth={1.5} />
-            <line x1={PAD_L} y1={H - PAD_B} x2={W - PAD_R} y2={H - PAD_B} stroke={C.border} strokeWidth={1.5} />
-            <line x1={PAD_L} y1={layout.y(0)} x2={W - PAD_R} y2={layout.y(0)} stroke={C.border} strokeWidth={1} strokeDasharray="3 3" />
+            <line x1={PAD_L} y1={PAD_T} x2={PAD_L} y2={H - PAD_B} stroke={T.border} strokeWidth={1.5} />
+            <line x1={PAD_L} y1={H - PAD_B} x2={W - PAD_R} y2={H - PAD_B} stroke={T.border} strokeWidth={1.5} />
+            <line x1={PAD_L} y1={layout.y(0)} x2={W - PAD_R} y2={layout.y(0)} stroke={T.border} strokeWidth={1} strokeDasharray="3 3" />
             {xTicks.map((t, i) => (
-              <text key={`xt-${i}`} x={layout.x(t)} y={H - PAD_B + 16} fontSize={10} fill={C.textMuted} textAnchor="middle" fontFamily="ui-monospace, monospace">{fmtShort(t)}</text>
+              <text key={`xt-${i}`} x={layout.x(t)} y={H - PAD_B + 16} fontSize={10} fill={T.textSec} textAnchor="middle" fontFamily={SANS}>{fmtShort(t)}</text>
             ))}
             {yTicks.map((t, i) => (
-              <text key={`yt-${i}`} x={PAD_L - 8} y={layout.y(t) + 3} fontSize={10} fill={C.textMuted} textAnchor="end" fontFamily="ui-monospace, monospace">{fmtShort(t)}</text>
+              <text key={`yt-${i}`} x={PAD_L - 8} y={layout.y(t) + 3} fontSize={10} fill={T.textSec} textAnchor="end" fontFamily={SANS}>{fmtShort(t)}</text>
             ))}
-            <text x={(W + PAD_L - PAD_R) / 2} y={H - 8} fontSize={10.5} fill={C.textSec} textAnchor="middle" fontWeight={500}>√v (√(mV/s))</text>
-            <text x={14} y={(H + PAD_T - PAD_B) / 2} fontSize={10.5} fill={C.textSec} textAnchor="middle" fontWeight={500} transform={`rotate(-90 14 ${(H + PAD_T - PAD_B) / 2})`}>i_p (µA)</text>
+            <text x={(W + PAD_L - PAD_R) / 2} y={H - 8} fontSize={10.5} fill={T.text} textAnchor="middle" fontWeight={500} fontFamily={SANS}>√v (√(mV/s))</text>
+            <text x={14} y={(H + PAD_T - PAD_B) / 2} fontSize={10.5} fill={T.text} textAnchor="middle" fontWeight={500} fontFamily={SANS} transform={`rotate(-90 14 ${(H + PAD_T - PAD_B) / 2})`}>i_p (µA)</text>
             {fitLine && (
-              <line x1={fitLine.x1} y1={fitLine.y1} x2={fitLine.x2} y2={fitLine.y2} stroke={C.warning} strokeWidth={1.8} strokeDasharray="6 4" opacity={0.9} />
+              <line x1={fitLine.x1} y1={fitLine.y1} x2={fitLine.x2} y2={fitLine.y2} stroke={T.warning} strokeWidth={1.8} strokeDasharray="6 4" opacity={0.9} />
             )}
             {points.map((p, i) => (
               <g key={`pt-${i}`}>
-                <circle cx={layout.x(p.sqrtV)} cy={layout.y(p.ipc)} r={5} fill={C.accent} stroke={C.bg} strokeWidth={1.5} />
-                <circle cx={layout.x(p.sqrtV)} cy={layout.y(p.ipc)} r={9} fill="none" stroke={C.accent} strokeOpacity={0.25} strokeWidth={1} />
+                <circle cx={layout.x(p.sqrtV)} cy={layout.y(p.ipc)} r={5} fill={T.accent} stroke={T.bg} strokeWidth={1.5} />
+                <circle cx={layout.x(p.sqrtV)} cy={layout.y(p.ipc)} r={9} fill="none" stroke={T.accent} strokeOpacity={0.25} strokeWidth={1} />
               </g>
             ))}
           </svg>
         )}
       </div>
-      <div className="flex items-center justify-between gap-2 px-4 py-2 border-t" style={{ borderColor: C.border }}>
+      <div className="flex items-center justify-between gap-2 px-4 py-2 border-t" style={{ borderColor: T.border }}>
         <div className="flex items-center gap-3">
-          <span className="text-[10.5px] text-[#A3A3A3]">Linear fit (Randles-Ševčík)</span>
+          <span className="text-[10.5px]" style={{ color: T.textSec }}>Linear fit (Randles-Ševčík)</span>
           {fit && (
-            <span className="text-[11px] font-mono tabular-nums text-[#E5E5E5]">
-              R² = <span style={{ color: fit.r2 > 0.95 ? C.accent3 : C.warning }}>{fit.r2.toFixed(4)}</span>
+            <span className="text-[11px] tabular-nums" style={{ color: T.text, fontFamily: SANS }}>
+              R² = <span style={{ color: fit.r2 > 0.95 ? T.accent : T.warning }}>{fit.r2.toFixed(4)}</span>
             </span>
           )}
         </div>
@@ -310,9 +337,13 @@ function IpVsSqrtVPlot({
           <span
             className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-semibold"
             style={{
-              color: isDiffusionControlled ? C.accent3 : C.warning,
-              background: `${isDiffusionControlled ? C.accent3 : C.warning}15`,
-              boxShadow: `inset 0 0 0 1px ${isDiffusionControlled ? C.accent3 : C.warning}30`,
+              color: isDiffusionControlled ? T.accent : T.warning,
+              background: isDiffusionControlled
+                ? "color-mix(in srgb, var(--accent) 8%, transparent)"
+                : "color-mix(in srgb, #F59E0B 8%, transparent)",
+              borderColor: isDiffusionControlled ? "var(--accent)" : "#F59E0B",
+              borderWidth: 1,
+              borderStyle: "solid",
             }}
           >
             {isDiffusionControlled ? <CheckCircle2 className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
@@ -328,15 +359,25 @@ function IpVsSqrtVPlot({
  * ScanRateOverlay main component
  * ════════════════════════════════════════════════════════════════════════════ */
 export function ScanRateOverlay() {
-  const [kcat, setKcat] = useState(50);
+  const role = useElectrosimStore((s) => s.role);
+  const isResearcher = role === "researcher";
+  const [showTechnical, setShowTechnical] = useState(isResearcher);
+
+  // Fix 6: kcat=0 default — this exercise demonstrates Randles-Ševčík linearity,
+  // a diffusion-controlled phenomenon; kcat=0 ensures clean reversible CVs.
+  const [kcat, setKcat] = useState(0);
   const [solver, setSolver] = useState<SolverId>("bdf");
   const [nElectrons, setNElectrons] = useState<1 | 2 | 3>(1);
   const [selectedRates, setSelectedRates] = useState<number[]>([25, 50, 100, 200, 500]);
 
   const [data, setData] = useState<MultiScanResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  // Fix 8: track which scan rate is currently being processed.
+  const [progress, setProgress] = useState<{ current: number; total: number; rate: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const reqIdRef = useRef(0);
+
+  const reducedMotion = usePrefersReducedMotion();
 
   const toggleRate = useCallback((rate: number) => {
     setSelectedRates((prev) =>
@@ -344,6 +385,9 @@ export function ScanRateOverlay() {
     );
   }, []);
 
+  /* Fix 8: run one simulation per scan rate, updating progress between each.
+   * Aggregate client-side so we can show "Running N of M…" alongside the
+   * currently-processed scan rate. */
   const runAnalysis = useCallback(async () => {
     if (selectedRates.length < 3) {
       setError("Select at least 3 scan rates for a meaningful overlay.");
@@ -356,30 +400,82 @@ export function ScanRateOverlay() {
     const id = ++reqIdRef.current;
     setLoading(true);
     setError(null);
+    setProgress({ current: 0, total: selectedRates.length, rate: selectedRates[0] });
+
     try {
-      const resp = await fetch("/api/simulate/multi-scan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          scanRates: selectedRates,
-          kcat,
-          alpha: 0.5,
-          solver,
-          nPoints: 150,
-          nElectrons,
-        }),
-        cache: "no-store",
-      });
-      if (!resp.ok) {
-        const txt = await resp.text().catch(() => "");
-        throw new Error(`Multi-scan failed (${resp.status}): ${txt.slice(0, 200)}`);
+      const results: MultiScanResult[] = [];
+      for (let i = 0; i < selectedRates.length; i++) {
+        const scanRate = selectedRates[i];
+        if (id !== reqIdRef.current) return; // superseded — abort silently
+        setProgress({ current: i + 1, total: selectedRates.length, rate: scanRate });
+
+        const resp = await fetch("/api/simulate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            scanRate,
+            kcat,
+            alpha: 0.5,
+            solver,
+            nPoints: 150,
+            nElectrons,
+          }),
+          cache: "no-store",
+        });
+        if (!resp.ok) {
+          const txt = await resp.text().catch(() => "");
+          throw new Error(`Simulation at ${scanRate} mV/s failed (${resp.status}): ${txt.slice(0, 200)}`);
+        }
+        const sim = (await resp.json()) as SimulationResponse;
+        results.push({
+          scanRate,
+          curveData: sim.curveData?.map((c) => ({ potential: c.potential, current: c.current })) ?? [],
+          ipc: sim.peakData?.ipc ?? 0,
+          Epc: typeof sim.peakData?.Epc === "number" ? sim.peakData.Epc : 0,
+          lambda: sim.lambda ?? 0,
+          regime: sim.regime ?? "unknown",
+        });
       }
-      const json = (await resp.json()) as MultiScanResponse;
+
+      // Compute iₚ vs √v + linear fit client-side (mirrors server multi-scan route).
+      const ipVsSqrtV = results
+        .filter((r) => r.ipc > 0)
+        .map((r) => ({ scanRate: r.scanRate, sqrtV: Math.sqrt(r.scanRate), ipc: r.ipc }));
+
+      let linearFit: { slope: number; intercept: number; r2: number } | null = null;
+      if (ipVsSqrtV.length >= 3) {
+        const n = ipVsSqrtV.length;
+        const sumX = ipVsSqrtV.reduce((s, p) => s + p.sqrtV, 0);
+        const sumY = ipVsSqrtV.reduce((s, p) => s + p.ipc, 0);
+        const sumXY = ipVsSqrtV.reduce((s, p) => s + p.sqrtV * p.ipc, 0);
+        const sumX2 = ipVsSqrtV.reduce((s, p) => s + p.sqrtV * p.sqrtV, 0);
+        const meanY = sumY / n;
+        const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+        const intercept = meanY - slope * (sumX / n);
+        const ssRes = ipVsSqrtV.reduce((s, p) => {
+          const pred = intercept + slope * p.sqrtV;
+          return s + (p.ipc - pred) ** 2;
+        }, 0);
+        const ssTot = ipVsSqrtV.reduce((s, p) => s + (p.ipc - meanY) ** 2, 0);
+        const r2 = ssTot > 0 ? 1 - ssRes / ssTot : 0;
+        linearFit = { slope, intercept, r2 };
+      }
+
+      const json: MultiScanResponse = {
+        scanRates: selectedRates,
+        results,
+        ipVsSqrtV,
+        linearFit,
+        isDiffusionControlled: linearFit ? linearFit.r2 > 0.95 : false,
+      };
       if (id === reqIdRef.current) setData(json);
     } catch (e) {
       if (id === reqIdRef.current) setError(e instanceof Error ? e.message : String(e));
     } finally {
-      if (id === reqIdRef.current) setLoading(false);
+      if (id === reqIdRef.current) {
+        setLoading(false);
+        setProgress(null);
+      }
     }
   }, [selectedRates, kcat, solver, nElectrons]);
 
@@ -413,19 +509,36 @@ export function ScanRateOverlay() {
       .sort((a, b) => a.scanRate - b.scanRate);
   }, [data]);
 
+  const solverLabel = (isResearcher || showTechnical ? SOLVER_TECHNICAL : SOLVER_PLAIN)[solver].label;
+
   /* ══ Render ════════════════════════════════════════════════════════════════ */
   return (
-    <div className="min-h-screen bg-[#0A0E1A] text-[#E5E5E5]">
+    <div
+      className="min-h-screen"
+      style={{ background: T.bg, color: T.text, fontFamily: SANS }}
+    >
       {/* Header */}
-      <header className="border-b border-[#1F2937] bg-gradient-to-r from-[#06B6D4]/10 via-transparent to-[#8B5CF6]/10 px-4 lg:px-8 py-5">
+      <header
+        className="border-b px-4 lg:px-8 py-5"
+        style={{
+          borderColor: T.border,
+          background: "color-mix(in srgb, var(--accent) 5%, transparent)",
+        }}
+      >
         <div className="mx-auto max-w-7xl">
           <div className="flex items-center gap-2.5 mb-1.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#06B6D4]/15 border border-[#06B6D4]/30">
-              <Layers className="h-4.5 w-4.5 text-[#06B6D4]" />
+            <div
+              className="flex h-9 w-9 items-center justify-center rounded-lg border"
+              style={{
+                background: "color-mix(in srgb, var(--accent) 12%, transparent)",
+                borderColor: "color-mix(in srgb, var(--accent) 30%, transparent)",
+              }}
+            >
+              <Layers className="h-4.5 w-4.5" style={{ color: T.accent }} />
             </div>
             <h1 className="text-xl font-bold tracking-tight">Scan Rate Overlay</h1>
           </div>
-          <p className="text-[13px] text-[#737373] ml-11">
+          <p className="text-[13px] ml-11" style={{ color: T.textSec }}>
             Overlay CV curves across 3–5 scan rates · verify Randles-Ševčík linearity (iₚ ∝ √v) · confirm diffusion control
           </p>
         </div>
@@ -433,13 +546,16 @@ export function ScanRateOverlay() {
 
       <div className="mx-auto max-w-7xl px-4 lg:px-8 py-6 space-y-6">
         {/* Parameter panel */}
-        <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
+        <div
+          className="rounded-2xl border p-5"
+          style={{ borderColor: T.border, background: T.surface }}
+        >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* kcat slider */}
             <div className="lg:col-span-5">
               <div className="flex items-center justify-between mb-2">
-                <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[#525252]">k_cat (s⁻¹)</label>
-                <span className="text-[13px] font-mono tabular-nums text-[#E5E5E5]">{kcat}</span>
+                <label className="text-[11.5px] font-semibold uppercase tracking-wider" style={{ color: T.textSec }}>k_cat (s⁻¹)</label>
+                <span className="text-[13px] tabular-nums" style={{ color: T.text, fontFamily: SANS }}>{kcat}</span>
               </div>
               <input
                 type="range"
@@ -448,56 +564,81 @@ export function ScanRateOverlay() {
                 step={1}
                 value={kcat}
                 onChange={(e) => setKcat(Number(e.target.value))}
-                className="liquid-slider w-full"
+                className="w-full h-1.5 cursor-pointer appearance-none rounded-full focus:outline-none focus:ring-2 focus:ring-offset-1"
                 style={{
-                  ["--fill" as string]: `${(kcat / 200) * 100}%`,
-                  accentColor: C.accent,
-                  background: `linear-gradient(90deg, ${C.accent} ${(kcat / 200) * 100}%, ${C.border} ${(kcat / 200) * 100}%)`,
+                  accentColor: T.accent,
+                  background: `linear-gradient(90deg, var(--accent) ${(kcat / 200) * 100}%, var(--border) ${(kcat / 200) * 100}%)`,
                 }}
               />
-              <div className="flex justify-between mt-1 text-[10px] text-[#525252] font-mono">
+              <div className="flex justify-between mt-1 text-[10px]" style={{ color: T.textSec, fontFamily: SANS }}>
                 <span>0</span>
                 <span>100</span>
                 <span>200</span>
               </div>
-              <p className="mt-1.5 text-[10.5px] text-[#525252]">
+              <p className="mt-1.5 text-[10.5px]" style={{ color: T.textSec }}>
                 Higher k_cat → catalytic regime (EC&apos;); lower → reversible
               </p>
             </div>
 
-            {/* Solver */}
+            {/* Solver — role-aware with technical toggle */}
             <div className="lg:col-span-4">
-              <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[#525252] mb-2 block">Solver</label>
-              <div className="flex items-center gap-0.5 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-0.5">
-                {SOLVERS.map((s) => {
-                  const active = solver === s.id;
+              <div className="mb-2 flex items-center gap-1.5">
+                <Cpu className="h-3.5 w-3.5" style={{ color: T.accent }} />
+                <label className="text-[11.5px] font-semibold uppercase tracking-wider" style={{ color: T.textSec }}>Solver</label>
+                {!isResearcher && (
+                  <button
+                    onClick={() => setShowTechnical(!showTechnical)}
+                    className="ml-auto text-[10px] font-medium transition-colors hover:opacity-70"
+                    style={{ color: T.accent }}
+                  >
+                    {showTechnical ? "Hide" : "Show"} technical details
+                  </button>
+                )}
+              </div>
+              <div
+                className="grid grid-cols-2 gap-1.5 rounded-lg border p-1"
+                style={{ borderColor: T.border, background: T.bg }}
+              >
+                {SOLVER_ORDER.map((sid) => {
+                  const labels = (isResearcher || showTechnical ? SOLVER_TECHNICAL : SOLVER_PLAIN)[sid];
+                  const active = solver === sid;
+                  // Fix 5: simple border styling — no glow/shadow on selected items.
                   return (
                     <button
-                      key={s.id}
-                      onClick={() => setSolver(s.id)}
-                      title={s.label}
-                      className="flex-1 rounded-md px-2 py-1.5 text-[10.5px] font-semibold transition-all"
+                      key={sid}
+                      onClick={() => setSolver(sid)}
+                      title={labels.label}
+                      className="rounded-md px-2 py-1.5 text-left transition-all"
                       style={{
-                        background: active ? `${C.accent}20` : "transparent",
-                        color: active ? C.accent : C.textMuted,
-                        boxShadow: active ? `inset 0 0 0 1px ${C.accent}50` : "none",
+                        borderColor: active ? T.accent : "transparent",
+                        background: active
+                          ? "color-mix(in srgb, var(--accent) 6%, transparent)"
+                          : "transparent",
+                        borderWidth: 1,
+                        borderStyle: "solid",
                       }}
                     >
-                      {s.short}
+                      <div className="text-[11px] font-semibold" style={{ color: active ? T.accent : T.textSec }}>
+                        {labels.label}
+                      </div>
+                      <div className="text-[9.5px] mt-0.5" style={{ color: T.textSec }}>{labels.desc}</div>
                     </button>
                   );
                 })}
               </div>
-              <div className="mt-1.5 flex items-center gap-1 text-[10.5px] text-[#525252]">
+              <div className="mt-1.5 flex items-center gap-1 text-[10.5px]" style={{ color: T.textSec }}>
                 <Cpu className="h-3 w-3" />
-                {SOLVERS.find((s) => s.id === solver)?.label}
+                {solverLabel}
               </div>
             </div>
 
-            {/* nElectrons */}
+            {/* nElectrons — same accent as solver (Fix 2) */}
             <div className="lg:col-span-3">
-              <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[#525252] mb-2 block">n Electrons</label>
-              <div className="flex items-center gap-0.5 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-0.5">
+              <label className="text-[11.5px] font-semibold uppercase tracking-wider mb-2 block" style={{ color: T.textSec }}>n Electrons</label>
+              <div
+                className="flex items-center gap-0.5 rounded-lg border p-0.5"
+                style={{ borderColor: T.border, background: T.bg }}
+              >
                 {([1, 2, 3] as const).map((n) => {
                   const active = nElectrons === n;
                   return (
@@ -506,9 +647,13 @@ export function ScanRateOverlay() {
                       onClick={() => setNElectrons(n)}
                       className="flex-1 rounded-md px-2 py-1.5 text-[11px] font-semibold transition-all"
                       style={{
-                        background: active ? `${C.accent2}20` : "transparent",
-                        color: active ? C.accent2 : C.textMuted,
-                        boxShadow: active ? `inset 0 0 0 1px ${C.accent2}50` : "none",
+                        borderColor: active ? T.accent : "transparent",
+                        background: active
+                          ? "color-mix(in srgb, var(--accent) 6%, transparent)"
+                          : "transparent",
+                        color: active ? T.accent : T.textSec,
+                        borderWidth: 1,
+                        borderStyle: "solid",
                       }}
                     >
                       {n}e⁻
@@ -516,28 +661,30 @@ export function ScanRateOverlay() {
                   );
                 })}
               </div>
-              <div className="mt-1.5 flex items-center gap-1 text-[10.5px] text-[#525252]">
+              <div className="mt-1.5 flex items-center gap-1 text-[10.5px]" style={{ color: T.textSec }}>
                 <Zap className="h-3 w-3" /> Multi-electron transfer
               </div>
             </div>
           </div>
 
           {/* Scan rate checkboxes */}
-          <div className="mt-5 pt-5 border-t border-[#1F2937]">
+          <div className="mt-5 pt-5 border-t" style={{ borderColor: T.border }}>
             <div className="flex items-center justify-between mb-3">
-              <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[#525252]">Scan Rates (select 3–5)</label>
+              <label className="text-[11.5px] font-semibold uppercase tracking-wider" style={{ color: T.textSec }}>Scan Rates (select 3–5)</label>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-[#737373]">{selectedRates.length} selected</span>
+                <span className="text-[11px]" style={{ color: T.textSec }}>{selectedRates.length} selected</span>
                 <button
                   onClick={() => setSelectedRates(SCAN_RATES)}
-                  className="text-[10.5px] text-[#06B6D4] hover:text-[#22D3EE] font-medium transition-colors"
+                  className="text-[10.5px] font-medium transition-opacity hover:opacity-70"
+                  style={{ color: T.accent }}
                 >
                   All
                 </button>
-                <span className="text-[#525252]">·</span>
+                <span style={{ color: T.textSec }}>·</span>
                 <button
                   onClick={() => setSelectedRates([])}
-                  className="text-[10.5px] text-[#737373] hover:text-[#A3A3A3] font-medium transition-colors"
+                  className="text-[10.5px] font-medium transition-opacity hover:opacity-70"
+                  style={{ color: T.textSec }}
                 >
                   None
                 </button>
@@ -547,23 +694,36 @@ export function ScanRateOverlay() {
               {SCAN_RATES.map((rate) => {
                 const checked = selectedRates.includes(rate);
                 return (
-                  <button
+                  <motion.button
                     key={rate}
                     type="button"
                     onClick={() => toggleRate(rate)}
                     aria-pressed={checked}
-                    className={cn(
-                      "rounded-lg border px-3 py-2 text-[12.5px] font-mono tabular-nums transition-all flex items-center justify-center gap-1.5 cursor-pointer",
-                      checked
-                        ? "border-[#06B6D4] bg-[#06B6D4]/10 text-[#06B6D4]"
-                        : "border-[#1F2937] bg-[#0A0E1A] text-[#737373] hover:border-[#2A3447] hover:text-[#A3A3A3]"
-                    )}
+                    // Fix 9: brief scale animation on toggle (respects reduced motion).
+                    whileTap={reducedMotion ? undefined : { scale: 0.96 }}
+                    animate={
+                      reducedMotion
+                        ? undefined
+                        : { scale: checked ? [1, 1.04, 1] : 1 }
+                    }
+                    transition={{ duration: 0.18 }}
+                    className="rounded-lg border px-3 py-2 text-[12.5px] tabular-nums transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                    style={{
+                      borderColor: checked ? T.accent : T.border,
+                      background: checked
+                        ? "color-mix(in srgb, var(--accent) 8%, transparent)"
+                        : T.bg,
+                      color: checked ? T.accent : T.textSec,
+                      fontFamily: SANS,
+                    }}
                   >
                     <span
-                      className={cn(
-                        "flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border transition-colors",
-                        checked ? "bg-[#06B6D4] border-[#06B6D4] text-white" : "border-[#2A3447] bg-transparent"
-                      )}
+                      className="flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border transition-colors"
+                      style={{
+                        background: checked ? T.accent : "transparent",
+                        borderColor: checked ? T.accent : T.border,
+                        color: T.bg,
+                      }}
                     >
                       {checked && (
                         <svg viewBox="0 0 16 16" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="3">
@@ -572,169 +732,267 @@ export function ScanRateOverlay() {
                       )}
                     </span>
                     {rate}
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
           </div>
 
-          {/* Run button */}
-          <div className="mt-5 pt-5 border-t border-[#1F2937] flex flex-wrap items-center justify-between gap-3">
-            <div className="text-[11.5px] text-[#737373]">
-              Runs {selectedRates.length} simulation{selectedRates.length === 1 ? "" : "s"} sequentially via{" "}
-              <code className="text-[#06B6D4] font-mono">/api/simulate/multi-scan</code>
+          {/* Run button row — Fix 3: no API endpoint in copy. Fix 8: progress text. */}
+          <div
+            className="mt-5 pt-5 border-t flex flex-wrap items-center justify-between gap-3"
+            style={{ borderColor: T.border }}
+          >
+            <div className="text-[11.5px]" style={{ color: T.textSec }}>
+              This will run simulations, one for each scan rate you&apos;ve selected.
             </div>
             <Button
               onClick={runAnalysis}
               disabled={loading || selectedRates.length < 3}
-              className="bg-[#06B6D4] hover:bg-[#22D3EE] text-[#0A0E1A] font-semibold gap-2"
+              className="font-semibold gap-2"
+              style={{
+                background: T.accent,
+                color: "var(--bg)",
+              }}
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-              {loading ? "Running…" : "Run Overlay"}
+              {loading && progress
+                ? `Running ${progress.current} of ${progress.total}…`
+                : loading
+                  ? "Running…"
+                  : "Run Overlay"}
             </Button>
           </div>
 
           {error && (
-            <div className="mt-3 flex items-start gap-2 rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/10 px-3 py-2 text-[11.5px] text-[#EF4444]">
+            <div
+              className="mt-3 flex items-start gap-2 rounded-lg border px-3 py-2 text-[11.5px]"
+              style={{ borderColor: "color-mix(in srgb, #EF4444 30%, transparent)", background: "color-mix(in srgb, #EF4444 10%, transparent)", color: T.danger }}
+            >
               <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" /> {error}
             </div>
           )}
         </div>
 
-        {/* Loading skeleton */}
-        {loading && !data && (
-          <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-8 flex flex-col items-center justify-center gap-3">
-            <Loader2 className="h-6 w-6 animate-spin text-[#06B6D4]" />
-            <span className="text-[12px] text-[#737373]">Solving diffusion equations for {selectedRates.length} scan rates…</span>
-          </div>
-        )}
-
-        {/* Empty state */}
-        {!loading && !data && (
-          <div className="rounded-2xl border border-dashed border-[#1F2937] bg-[#0A0E1A]/50 p-10 text-center">
-            <Layers className="mx-auto h-7 w-7 text-[#525252]" />
-            <p className="mt-2 text-[13px] text-[#737373]">Select 3–5 scan rates above and click <span className="text-[#06B6D4] font-semibold">Run Overlay</span> to begin.</p>
-            <p className="mt-1 text-[11.5px] text-[#525252]">You&apos;ll see overlaid CV curves, an iₚ vs √v scatter plot with linear fit, and a Randles-Ševčík table.</p>
-          </div>
-        )}
-
-        {data && (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-            className="space-y-6"
-          >
-            {/* Summary banner */}
-            <div className="rounded-2xl border border-[#1F2937] bg-gradient-to-r from-[#06B6D4]/10 via-transparent to-[#10B981]/10 p-4 flex flex-wrap items-center gap-4">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-[#06B6D4]" />
-                <span className="text-[12px] text-[#A3A3A3]">Linear fit (Randles-Ševčík):</span>
-              </div>
-              <div className="flex items-center gap-2 text-[12px]">
-                <span className="text-[#737373]">slope =</span>
-                <span className="font-mono tabular-nums text-[#E5E5E5]">{fmt(data.linearFit?.slope)}</span>
-                <span className="text-[#525252]">·</span>
-                <span className="text-[#737373]">intercept =</span>
-                <span className="font-mono tabular-nums text-[#E5E5E5]">{fmt(data.linearFit?.intercept)}</span>
-                <span className="text-[#525252]">·</span>
-                <span className="text-[#737373]">R² =</span>
-                <span className="font-mono tabular-nums font-semibold" style={{ color: (data.linearFit?.r2 ?? 0) > 0.95 ? C.accent3 : C.warning }}>
-                  {fmt(data.linearFit?.r2, 4)}
-                </span>
-              </div>
-              <div className="ml-auto">
-                {data.isDiffusionControlled ? (
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold"
-                    style={{ color: C.accent3, background: `${C.accent3}15`, boxShadow: `inset 0 0 0 1px ${C.accent3}40` }}
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Diffusion Controlled (R² &gt; 0.95)
-                  </span>
-                ) : (
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold"
-                    style={{ color: C.warning, background: `${C.warning}15`, boxShadow: `inset 0 0 0 1px ${C.warning}40` }}
-                  >
-                    <AlertCircle className="h-3.5 w-3.5" /> Not Diffusion Controlled (R² ≤ 0.95)
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Charts */}
-            <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <Layers className="h-4 w-4 text-[#06B6D4]" />
-                  <h2 className="text-[13px] font-semibold text-[#E5E5E5]">CV Overlay</h2>
-                  <span className="text-[11px] text-[#525252]">— {series.length} curves</span>
-                </div>
-                <MultiCvChart series={series} height={360} />
-              </div>
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <ScatterChart className="h-4 w-4 text-[#8B5CF6]" />
-                  <h2 className="text-[13px] font-semibold text-[#E5E5E5]">iₚ vs √v</h2>
-                </div>
-                <IpVsSqrtVPlot
-                  points={data.ipVsSqrtV}
-                  fit={data.linearFit}
-                  isDiffusionControlled={data.isDiffusionControlled}
-                />
-              </div>
-            </div>
-
-            {/* Table */}
-            <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] overflow-hidden">
-              <div className="flex items-center gap-2 px-5 py-3 border-b border-[#1F2937]">
-                <TableIcon className="h-4 w-4 text-[#10B981]" />
-                <h2 className="text-[13px] font-semibold text-[#E5E5E5]">Randles-Ševčík Analysis Table</h2>
-                <span className="ml-auto text-[11px] text-[#525252]">
-                  If iₚ/√v is constant, the process is diffusion-controlled.
-                </span>
-              </div>
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-[#1F2937] hover:bg-transparent">
-                    <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider">Scan Rate (mV/s)</TableHead>
-                    <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider">iₚ (µA)</TableHead>
-                    <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider">√v (√(mV/s))</TableHead>
-                    <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider">iₚ / √v</TableHead>
-                    <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider">Regime</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {tableRows.map((row, i) => (
-                    <TableRow key={i} className="border-[#1F2937]">
-                      <TableCell className="font-mono tabular-nums text-[#E5E5E5] text-[12.5px]">{row.scanRate}</TableCell>
-                      <TableCell className="font-mono tabular-nums text-[#E5E5E5] text-[12.5px]">{fmt(row.ip)}</TableCell>
-                      <TableCell className="font-mono tabular-nums text-[#A3A3A3] text-[12.5px]">{fmt(row.sqrtV, 3)}</TableCell>
-                      <TableCell className="font-mono tabular-nums text-[#06B6D4] text-[12.5px]">{fmt(row.ipOverSqrtV, 4)}</TableCell>
-                      <TableCell>
-                        <span
-                          className="inline-flex items-center rounded-md px-2 py-0.5 text-[10.5px] font-semibold"
-                          style={{
-                            color: row.regime === "catalytic" ? C.warning : C.accent3,
-                            background: `${row.regime === "catalytic" ? C.warning : C.accent3}15`,
-                          }}
-                        >
-                          {row.regime}
-                        </span>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              {tableRows.length > 0 && (
-                <div className="px-5 py-2.5 border-t border-[#1F2937] text-[11px] text-[#525252]">
-                  Mean iₚ/√v = <span className="font-mono tabular-nums text-[#A3A3A3]">{fmt(tableRows.reduce((s, r) => s + r.ipOverSqrtV, 0) / tableRows.length, 4)}</span>
-                  {" · "}σ = <span className="font-mono tabular-nums text-[#A3A3A3]">{fmt(Math.sqrt(tableRows.reduce((s, r) => s + Math.pow(r.ipOverSqrtV - tableRows.reduce((s2, r2) => s2 + r2.ipOverSqrtV, 0) / tableRows.length, 2), 0) / tableRows.length), 4)}</span>
+        {/* Loading state — Fix 8: progress indicator with current scan rate. */}
+        <AnimatePresence mode="wait">
+          {loading && !data && (
+            <motion.div
+              key="loading"
+              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
+              transition={{ duration: 0.25 }}
+              className="rounded-2xl border p-8 flex flex-col items-center justify-center gap-3"
+              style={{ borderColor: T.border, background: T.surface }}
+            >
+              <Loader2 className="h-6 w-6 animate-spin" style={{ color: T.accent }} />
+              <span className="text-[12px]" style={{ color: T.textSec }}>
+                {progress
+                  ? `Running ${progress.current} of ${progress.total} — solving at ${progress.rate} mV/s…`
+                  : `Solving diffusion equations for ${selectedRates.length} scan rates…`}
+              </span>
+              {progress && (
+                <div
+                  className="w-48 h-1.5 rounded-full overflow-hidden"
+                  style={{ background: T.border }}
+                >
+                  <motion.div
+                    className="h-full rounded-full"
+                    style={{ background: T.accent }}
+                    initial={reducedMotion ? false : { width: `${((progress.current - 1) / progress.total) * 100}%` }}
+                    animate={{ width: `${(progress.current / progress.total) * 100}%` }}
+                    transition={{ duration: reducedMotion ? 0 : 0.3 }}
+                  />
                 </div>
               )}
-            </div>
-          </motion.div>
-        )}
+            </motion.div>
+          )}
+
+          {/* Empty state */}
+          {!loading && !data && (
+            <motion.div
+              key="empty"
+              initial={reducedMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={reducedMotion ? undefined : { opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="rounded-2xl border border-dashed p-10 text-center"
+              style={{ borderColor: T.border, background: "color-mix(in srgb, var(--bg-subtle) 50%, transparent)" }}
+            >
+              <Layers className="mx-auto h-7 w-7" style={{ color: T.textSec }} />
+              <p className="mt-2 text-[13px]" style={{ color: T.textSec }}>
+                Select 3–5 scan rates above and click{" "}
+                <span className="font-semibold" style={{ color: T.accent }}>Run Overlay</span>{" "}
+                to begin.
+              </p>
+              <p className="mt-1 text-[11.5px]" style={{ color: T.textSec }}>
+                You&apos;ll see overlaid CV curves, an iₚ vs √v scatter plot with linear fit, and a Randles-Ševčík table.
+              </p>
+            </motion.div>
+          )}
+
+          {/* Results — Fix 9: cross-fade from empty state to results. */}
+          {data && (
+            <motion.div
+              key="results"
+              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
+              transition={{ duration: 0.3 }}
+              className="space-y-6"
+            >
+              {/* Summary banner */}
+              <div
+                className="rounded-2xl border p-4 flex flex-wrap items-center gap-4"
+                style={{
+                  borderColor: T.border,
+                  background: "color-mix(in srgb, var(--accent) 6%, transparent)",
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4" style={{ color: T.accent }} />
+                  <span className="text-[12px]" style={{ color: T.textSec }}>Linear fit (Randles-Ševčík):</span>
+                </div>
+                <div className="flex items-center gap-2 text-[12px]" style={{ color: T.textSec, fontFamily: SANS }}>
+                  <span>slope =</span>
+                  <span className="tabular-nums" style={{ color: T.text }}>{fmt(data.linearFit?.slope)}</span>
+                  <span style={{ color: T.textSec }}>·</span>
+                  <span>intercept =</span>
+                  <span className="tabular-nums" style={{ color: T.text }}>{fmt(data.linearFit?.intercept)}</span>
+                  <span style={{ color: T.textSec }}>·</span>
+                  <span>R² =</span>
+                  <span
+                    className="tabular-nums font-semibold"
+                    style={{ color: (data.linearFit?.r2 ?? 0) > 0.95 ? T.accent : T.warning }}
+                  >
+                    {fmt(data.linearFit?.r2, 4)}
+                  </span>
+                </div>
+                <div className="ml-auto">
+                  {data.isDiffusionControlled ? (
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold"
+                      style={{
+                        color: T.accent,
+                        background: "color-mix(in srgb, var(--accent) 8%, transparent)",
+                        borderColor: "var(--accent)",
+                        borderWidth: 1,
+                        borderStyle: "solid",
+                      }}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Diffusion Controlled (R² &gt; 0.95)
+                    </span>
+                  ) : (
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold"
+                      style={{
+                        color: T.warning,
+                        background: "color-mix(in srgb, #F59E0B 8%, transparent)",
+                        borderColor: "#F59E0B",
+                        borderWidth: 1,
+                        borderStyle: "solid",
+                      }}
+                    >
+                      <AlertCircle className="h-3.5 w-3.5" /> Not Diffusion Controlled (R² ≤ 0.95)
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Charts */}
+              <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <Layers className="h-4 w-4" style={{ color: T.accent }} />
+                    <h2 className="text-[13px] font-semibold" style={{ color: T.text }}>CV Overlay</h2>
+                    <span className="text-[11px]" style={{ color: T.textSec }}>— {series.length} curves</span>
+                  </div>
+                  <MultiCvChart series={series} height={360} />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <ScatterChart className="h-4 w-4" style={{ color: T.accent }} />
+                    <h2 className="text-[13px] font-semibold" style={{ color: T.text }}>iₚ vs √v</h2>
+                  </div>
+                  <IpVsSqrtVPlot
+                    points={data.ipVsSqrtV}
+                    fit={data.linearFit}
+                    isDiffusionControlled={data.isDiffusionControlled}
+                  />
+                </div>
+              </div>
+
+              {/* Table */}
+              <div
+                className="rounded-2xl border overflow-hidden"
+                style={{ borderColor: T.border, background: T.surface }}
+              >
+                <div className="flex items-center gap-2 px-5 py-3 border-b" style={{ borderColor: T.border }}>
+                  <TableIcon className="h-4 w-4" style={{ color: T.accent }} />
+                  <h2 className="text-[13px] font-semibold" style={{ color: T.text }}>Randles-Ševčík Analysis Table</h2>
+                  <span className="ml-auto text-[11px]" style={{ color: T.textSec }}>
+                    If iₚ/√v is constant, the process is diffusion-controlled.
+                  </span>
+                </div>
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent" style={{ borderColor: T.border }}>
+                      <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>Scan Rate (mV/s)</TableHead>
+                      <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>iₚ (µA)</TableHead>
+                      <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>√v (√(mV/s))</TableHead>
+                      <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>iₚ / √v</TableHead>
+                      <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>Regime</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {tableRows.map((row, i) => (
+                      <TableRow key={i} style={{ borderColor: T.border }}>
+                        <TableCell className="tabular-nums text-[12.5px]" style={{ color: T.text, fontFamily: SANS }}>{row.scanRate}</TableCell>
+                        <TableCell className="tabular-nums text-[12.5px]" style={{ color: T.text, fontFamily: SANS }}>{fmt(row.ip)}</TableCell>
+                        <TableCell className="tabular-nums text-[12.5px]" style={{ color: T.textSec, fontFamily: SANS }}>{fmt(row.sqrtV, 3)}</TableCell>
+                        <TableCell className="tabular-nums text-[12.5px]" style={{ color: T.accent, fontFamily: SANS }}>{fmt(row.ipOverSqrtV, 4)}</TableCell>
+                        <TableCell>
+                          <span
+                            className="inline-flex items-center rounded-md px-2 py-0.5 text-[10.5px] font-semibold"
+                            style={{
+                              color: row.regime === "catalytic" ? T.warning : T.accent,
+                              background: row.regime === "catalytic"
+                                ? "color-mix(in srgb, #F59E0B 8%, transparent)"
+                                : "color-mix(in srgb, var(--accent) 8%, transparent)",
+                            }}
+                          >
+                            {row.regime}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                {tableRows.length > 0 && (
+                  <div className="px-5 py-2.5 border-t text-[11px]" style={{ borderColor: T.border, color: T.textSec }}>
+                    Mean iₚ/√v ={" "}
+                    <span className="tabular-nums" style={{ color: T.text, fontFamily: SANS }}>
+                      {fmt(tableRows.reduce((s, r) => s + r.ipOverSqrtV, 0) / tableRows.length, 4)}
+                    </span>
+                    {" · "}σ ={" "}
+                    <span className="tabular-nums" style={{ color: T.text, fontFamily: SANS }}>
+                      {fmt(
+                        Math.sqrt(
+                          tableRows.reduce((s, r) => s + Math.pow(
+                            r.ipOverSqrtV - tableRows.reduce((s2, r2) => s2 + r2.ipOverSqrtV, 0) / tableRows.length,
+                            2,
+                          ), 0) / tableRows.length,
+                        ),
+                        4,
+                      )}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
