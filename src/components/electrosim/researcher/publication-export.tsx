@@ -760,7 +760,7 @@ export function PublicationExport() {
                         {store.simResult.curveData.length} points · {store.simResult.regime}
                       </div>
                       <div className="text-[#525252]">
-                        λ = {store.simResult.lambda?.toFixed(2) ?? "—"} · engine {store.simResult.engineVersion ?? "?"}
+                        λ = {store.simResult.lambda?.toFixed(2) ?? "—"}
                       </div>
                     </div>
                   </div>

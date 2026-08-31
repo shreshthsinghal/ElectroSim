@@ -571,13 +571,6 @@ export function LectureMode() {
               color={kCatExtracted != null ? C.primary : C.textDim}
               hint={isCat ? "from FOWA" : "catalytic only"}
             />
-            <ValidationChip
-              icon={Cpu}
-              label="Engine"
-              value={data?.engineVersion ?? "—"}
-              color={C.textSec}
-              hint={data ? `${data.performance.computeTime.toFixed(1)} ms` : undefined}
-            />
           </div>
         </div>
       </footer>

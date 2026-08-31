@@ -389,7 +389,6 @@ export function ParameterExplorer() {
                   Live summary
                 </div>
                 <div className="space-y-1.5 text-[11.5px]">
-                  <SummaryRow label="Engine" value={data.engineVersion ?? "v2"} />
                   <SummaryRow label="Compute time" value={`${data.performance.computeTime.toFixed(1)} ms`} />
                   <SummaryRow label="Iterations" value={`${data.performance.iterations}`} />
                 </div>

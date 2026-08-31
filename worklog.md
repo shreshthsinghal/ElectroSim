@@ -2381,3 +2381,58 @@ Stage Summary:
 - 0 ESLint errors, 0 ESLint warnings on the file (`npx eslint src/components/electrosim/ai-analysis.tsx` exits 0 cleanly).
 - Dev server returns HTTP 200 on `/` with no compile errors after the fix (initial broken-during-edit `</div>` vs `</motion.div>` mismatch was caught within seconds and resolved).
 - The Mechanism Analysis screen now matches the rest of the app: theme-token-driven (light/dark), system-ui font, accent-var colors, role-aware progressive disclosure, prefers-reduced-motion aware, friendly inline file-upload error messages, calibrated disclaimer, clean empty/loading/results states with no AI branding, glow, or particles.
+
+---
+Task ID: catalyst-version-audit
+Agent: subagent (version-string audit)
+Task: Remove internal version strings (engineVersion displays) from parameter-explorer, multi-scan-fowa, publication-export, lecture-mode screens.
+
+Work Log:
+- Read worklog.md tail to load prior context (guided-fowa-fix and ai-analysis-fix). Confirmed the AppShell-injected CSS var theme-token system and the conventions used across the four target screens.
+- Read all 4 target files at the specified line ranges before editing to verify the exact current text and surrounding structure.
+- parameter-explorer.tsx (line ~392): Removed the single line `<SummaryRow label="Engine" value={data.engineVersion ?? "v2"} />` from the Live summary panel. The surrounding `<SummaryRow label="Compute time" ... />` and `<SummaryRow label="Iterations" ... />` lines preserved intact; parent `<div className="space-y-1.5 text-[11.5px]">` closes cleanly with no blank-line gap.
+- multi-scan-fowa.tsx (lines ~989-993): Removed the entire `{data.engineVersion && (<Badge variant="outline" ...>{data.engineVersion}</Badge>)}` block from the SummaryCard header. The parent `<div className="flex items-center gap-2 mb-4">` now contains only the `<Sigma>` icon + `<h3>Summary</h3>` heading, which is clean and intentional per spec. Left the `import { Badge }` statement untouched (no new imports, no removals — spec forbids touching anything beyond the version string). The `engineVersion?: string;` field on the MultiScanResponse type (line 103) was intentionally NOT removed — only the user-facing display was in scope.
+- publication-export.tsx (line ~763): Edited the inner `<div className="text-[#525252]">` to remove only the ` · engine {store.simResult.engineVersion ?? "?"}` portion. The λ value display is preserved verbatim; colors, classes, and surrounding structure unchanged.
+- lecture-mode.tsx (lines ~574-580): Removed the entire `<ValidationChip icon={Cpu} label="Engine" value={data?.engineVersion ?? "—"} color={C.textSec} hint={...} />` block. The preceding k_cat (extracted) ValidationChip and the parent `<div>` containing all chips close cleanly. `Cpu` import retained because it is still used elsewhere in the file (line 376, footer header).
+- Ran `bun run lint` from project root — exit code 0, no errors, no warnings.
+
+Stage Summary:
+- Files edited (4): src/components/electrosim/student/parameter-explorer.tsx, src/components/electrosim/researcher/multi-scan-fowa.tsx, src/components/electrosim/researcher/publication-export.tsx, src/components/electrosim/professor/lecture-mode.tsx.
+- Lines removed: 1 SummaryRow line (parameter-explorer); 5 lines = the `{data.engineVersion && (<Badge>...</Badge>)}` block (multi-scan-fowa); 1 line edited to drop the ` · engine {version}` segment (publication-export); 7 lines = the `<ValidationChip icon={Cpu} label="Engine" ... />` block (lecture-mode).
+- Lint result: `bun run lint` → exit 0, 0 errors, 0 warnings.
+- No other files touched. catalyst-benchmark.tsx was NOT touched (out of scope — handled by main agent).
+
+---
+Task ID: catalyst-benchmark-rebuild
+Agent: main
+Task: Rebuild the Catalyst Benchmark screen (`src/components/electrosim/catalyst-benchmark.tsx`) per the 7-fix critique prompt: remove unpopulated template string, resolve 2D-vs-3D mismatch, audit app-wide version strings, make table sortable, standardize breadcrumb, fix metric-tab accent, fix shared layout empty-space, add genuine empty state, add motion.
+
+Work Log:
+- Read existing `catalyst-benchmark.tsx` (262 lines) — confirmed "3D Comparison Chart" label vs single-select metric tabs contradiction, orange breadcrumb, purple gradient on selected TOF tab (`linear-gradient(135deg, #8B5CF6, #D946EF)`), hardcoded `data: community benchmark v2.4` version string, unpopulated "Compare {catalysts.length} seeded..." template (showed "0" when fetch hadn't completed), non-sortable table, no empty state.
+- Verified DB state via `/tmp/check-cat.ts` — 4 catalysts already seeded (Pt/C S-tier, RuO2 A-tier, Fe-N-C B-tier, MoS2 B+-tier). API `/api/catalysts` returns 200 with full data. The "0 seeded" subtitle was a render-during-load artifact.
+- Dispatched subagent `catalyst-version-audit` to remove `engineVersion` displays from 4 other screens (parameter-explorer, multi-scan-fowa, publication-export, lecture-mode) — completed, 0 lint errors.
+- Rewrote `catalyst-benchmark.tsx` end-to-end (≈830 lines):
+  - **Theme tokens (T map)**: all CSS variables (`var(--bg)`, `var(--bg-subtle)`, `var(--border)`, `var(--text-primary)`, `var(--text-secondary)`, `var(--accent)`, `var(--accent-contrast)`) — no hardcoded hex, no `C` palette constant, dark/light both work via AppShell-injected vars.
+  - **Fix 1 (template string)**: subtitle now reads `Compare {catalysts.length} seeded electrocatalysts...` showing the real count (4). While `loading=true`, a skeleton renders instead of the "0" copy.
+  - **Fix 2 (2D vs 3D)**: removed `BarChart3D` component entirely. New `RankingBarChart` is a clear 2D horizontal bar chart ranking catalysts by the selected metric, sorted in the correct "better" direction. Section heading changed from "3D Comparison Chart" to "Ranking by {Metric}". Single accent color (leader full opacity + glow, others at 38% accent) — no per-catalyst hues in the bar chart.
+  - **Fix 3 (version string)**: removed `data: community benchmark v2.4`. Replaced with `Last updated {date}` computed from the most recent `updatedAt` across catalysts. Footer retains `Showing X of Y catalysts · normalised to 1 M, 25 °C` provenance note (kept per audit).
+  - **Fix 4 (sortable table)**: every column header is now a `<button>` with `aria-sort` on the `<th>`. Clicking toggles direction; clicking a new column defaults to that metric's "better" direction (asc for lower-is-better: η, Tafel; desc for higher-is-better: TOF, Stability, Selectivity, Cost). Active column highlighted with accent text + 10% accent background; arrow icon flips via framer-motion. Smooth reorder via `motion.tr layout` + `AnimatePresence mode="popLayout"`.
+  - **Fix 5 (breadcrumb)**: "BENCHMARKING" pill now uses `var(--bg-subtle)` bg, `var(--text-secondary)` text, `var(--border)` border, Trophy icon — fully neutral. No orange.
+  - **Fix 6 (metric tab accent)**: selected tab pill now uses `var(--accent)` background (solid blue) with `var(--accent-contrast)` text, animated via shared `layoutId="metric-pill"`. Purple gradient (`#8B5CF6 → #D946EF`) removed entirely.
+  - **Fix 7 (page wrapper)**: root is `flex min-h-full flex-col` with `flex-1` on the inner container — fills the AppShell `<main>` so no dead space below content.
+  - **NEW (empty state)**: added a search textbox ("Search catalyst or formula…") + tier filter buttons (A/B/B+/S). When `filtered.length === 0`, renders a dedicated empty state card with a magnifying-glass icon, "No catalysts match your current filters" headline, guidance subtext, and a blue "Clear filters" button that resets both filters. Distinct from the genuine zero-data state (separate card for when DB is empty) and the load-error state.
+  - **Motion**: bar chart bars grow in (staggered, 80ms delay each), table rows fade+stagger on load, sort reorder is smooth (layout animation), metric tab pill slides between tabs, sort arrow icon scales in. All gated behind `usePrefersReducedMotion()` — jumps to final state instantly when set.
+  - **Tier badges**: muted taxonomy colors (S=amber, A=teal, B+=orange, B=slate) at 14% bg / 35% border opacity — theme-agnostic, WCAG AA in both modes. Same pattern as the glossary screen's CATEGORY_META.
+  - **Radar chart**: kept (per audit). Uses each catalyst's stored DB color for the data series (categorical, needed for multi-series distinction). PolarGrid/Axes use CSS vars for theme-awareness.
+  - Removed all `font-mono` (replaced with `fontFamily: "system-ui, sans-serif"`). Retained `tabular-nums` for numeric alignment.
+  - Visible focus states: `focus-visible:ring-2 focus-visible:ring-[var(--accent)]` on all tabs, buttons, column headers, search input, tier filter buttons.
+  - Responsive: table wrapped in `overflow-x-auto`, chart uses `ResponsiveContainer`, header/legend use `flex-wrap`.
+- Fixed 2 lint issues: (a) `react-hooks/set-state-in-effect` — moved `setVisible(false)` into the effect cleanup instead of the body; (b) `jsx-a11y/role-supports-aria-props` — moved `aria-sort` from the `<button>` to the parent `<th>`.
+- Final lint: 0 errors, 0 warnings.
+- Restarted dev server (port 3000). `GET /api/catalysts` → 200, 1537 bytes (4 catalysts). `GET /` → 200.
+
+Stage Summary:
+- `src/components/electrosim/catalyst-benchmark.tsx` fully rebuilt (≈830 lines, single-accent, CSS-var-driven, 2D ranking chart, sortable table, genuine empty state, full motion with prefers-reduced-motion).
+- 4 other screens surgically edited by subagent to remove `engineVersion` user-facing displays (parameter-explorer, multi-scan-fowa, publication-export, lecture-mode) — app-wide version-string audit complete.
+- Agent Browser end-to-end verification (light + dark mode): subtitle shows "Compare 4 seeded electrocatalysts" (real count, not "0"); breadcrumb is neutral gray; TOF tab selected = solid blue accent (no purple); ranking bars = single accent (leader full, others muted); sortable table works (verified sort by Cost desc: Fe-N-C 85 → MoS2 70 → RuO2 45 → Pt/C 30, trophy on best); empty state triggers on "zzzznomatch" search with icon + message + Clear filters button; dark mode renders cleanly with near-black bg and blue accent, no purple in UI chrome.
+- 0 ESLint errors, 0 TypeScript errors, dev server responding HTTP 200. Ready for GitHub push + Vercel deploy.

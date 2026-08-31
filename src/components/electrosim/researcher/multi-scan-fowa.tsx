@@ -986,11 +986,6 @@ function SummaryCard({ data }: { data: MultiScanResponse }) {
       <div className="flex items-center gap-2 mb-4">
         <Sigma className="h-4 w-4 text-[#10B981]" />
         <h3 className="text-[13px] font-semibold text-[#E5E5E5]">Summary</h3>
-        {data.engineVersion && (
-          <Badge variant="outline" className="ml-auto border-[#1F2937] bg-[#0A0E1A] text-[10px] font-mono text-[#737373]">
-            {data.engineVersion}
-          </Badge>
-        )}
       </div>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         <SummaryItem label="Total scans" value={String(s.totalScans)} color={C.text} />
