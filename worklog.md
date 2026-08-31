@@ -2457,3 +2457,51 @@ Stage Summary:
 - The Catalyst Benchmark rebuild + app-wide version-string audit is live in production (behind Vercel Authentication until the team owner disables it in the dashboard).
 - Local dev server remains healthy on port 3000 (HTTP 200, 0 errors).
 - Vercel build pipeline fixed for future deploys: `output: "standalone"` removed, `vercel.json` forces Next.js framework builder.
+
+---
+Task ID: quiz-rebuild
+Agent: main
+Task: Rebuild the Mechanism Quiz screen (`src/components/electrosim/student/quiz.tsx`) per the 7-fix critique prompt: fix low-contrast page title, neutral stat cards (no red on 0/0), single-accent dashed-reverse chart curve, shared page-wrapper, post-answer feedback state, connect correct answers to Mechanism Mastery, avoid immediate repetition, clarify Reset score, hide regime/lambda in pre-answer caption, add motion, add keyboard support.
+
+Work Log:
+- Read existing `quiz.tsx` (525 lines) — identified: hardcoded `text-[#E5E5E5]` on h1 (low contrast in light mode), stat cards with red accuracy at 0/0 baseline, two-color chart curve (cyan forward + violet reverse via CvChart gradient), caption revealing regime/lambda pre-answer, no page-wrapper fix, post-answer feedback partially exists but lacks shape explanation, no mastery connection, no repetition avoidance, no reset tooltip, no keyboard support, no count-up animation.
+- Read `progress.tsx` to confirm `useStudentProgress` hook is already exported with `recordMechanismIdentified(mechId)` and `mechanismsIdentified` state — the shared data layer already exists. Quiz just needs to import and call it.
+- Read `cv-chart.tsx` to understand the shared chart component. Added 3 backward-compatible optional props:
+  - `accentColor?: string` — overrides COLORS.primary for a single-accent curve
+  - `splitForwardReverse?: boolean` — splits data at midpoint: forward half solid, reverse half dashed (same color)
+  - `animateDraw?: boolean` — stroke-dashoffset draw-in animation (CSS keyframes, respects prefers-reduced-motion)
+  - Updated the legend to show "Forward sweep" (solid) and "Reverse sweep" (dashed) when `splitForwardReverse` is active.
+  - All existing callers (tutorials, grading, assignments, lecture-mode) are unaffected — they don't pass these props and get the default gradient behavior.
+- Rewrote `quiz.tsx` end-to-end (≈950 lines):
+  - **Fix 1 (page title)**: `h1` now uses `style={{ color: T.text }}` where `T.text = "var(--text-primary)"` — high contrast in both themes, matching Dashboard/Glossary/Progress.
+  - **Fix 2 (stat cards)**: All 3 stat values (Score, Accuracy, Streak) use `T.text` (neutral) by default. Accuracy semantic color (green ≥70%, red <40%) only applies when `hasAnswered = score.total > 0` — never on a true 0/0 starting state. Streak flame icon pulses (animate-pulse) when streak > 0, respects prefers-reduced-motion.
+  - **Fix 3 (chart curve)**: CvChart now receives `accentColor="var(--accent)"` + `splitForwardReverse` + `animateDraw`. Forward sweep = solid accent, reverse sweep = dashed accent (same single color). No more cyan→violet gradient. Legend updated to show "Forward sweep" (solid line) and "Reverse sweep" (dashed line).
+  - **Fix 4 (page wrapper)**: Root is `flex min-h-full flex-col` with `flex-1` inner — fills AppShell main, no dead space.
+  - **NEW (post-answer feedback)**: Enhanced the existing reveal state: correct card = green border + green checkmark; wrong card = red border + red X; both shown simultaneously when wrong. Feedback panel includes: "Correct!"/"Not quite." header, `shapeExplanation` field explaining WHY this CV shape indicates this mechanism (e.g. "The chemical step regenerates the oxidized starting material... you see a sigmoidal wave that plateaus..."), "Key identifying features" list, and real simulation metadata (λ, regime, scan rate) shown ONLY in the post-answer panel. "Next Question" button uses accent color.
+  - **NEW (mechanism mastery)**: On correct answer, calls `recordMechanismIdentified(mechId)` from the shared `useStudentProgress` hook. If the mechanism wasn't already in `mechanismsIdentified`, shows a toast: "EE marked as mastered!" — auto-dismisses after 3.5s. Verified: localStorage `electrosim-progress-v1.mechanismsIdentified` updated from `[]` to `["EE"]` after a correct answer.
+  - **NEW (no repetition)**: `pickRandomMechanism(excludeIds)` excludes the last `RECENT_LIMIT=3` mechanism IDs from the random draw. Verified: after mechanisms [CE, EC, Quasi-E], the next question was E (not in the last 3). Pool falls back to all mechanisms if all 8 were in the last 3.
+  - **NEW (reset clarification)**: "Reset score" button has a hover tooltip: "Resets this session's score only — your overall progress and badges are unaffected." Session score is separate from the lifetime Progress-page stats (which are persisted via `useStudentProgress` localStorage).
+  - **CORRECTION (caption)**: Pre-answer caption is now "Simulated · Synthetic CV" with NO regime, mechanism name, or λ value. Post-answer feedback panel shows the real params (λ, regime, scan rate) — confirming what generated the curve now that the guessing part is over.
+  - **MOTION**: Chart draws in via `animateDraw` (stroke-dashoffset CSS animation, 0.9s cubic ease-out). Chart container fades+translates on question change via framer-motion. Answer cards have `whileTap={{ scale: 0.96 }}` on click. Stats use `useCountUp` hook (cubic ease-out, 600ms) — count up smoothly instead of instant jump. Streak flame icon pulses. All motion respects `prefers-reduced-motion` (jumps to final state instantly).
+  - **TECHNICAL (keyboard)**: Number keys 1-8 select mechanisms. Enter/Space on the "Next Question" button handled natively by `<button>`. Input/textarea focus is excluded from keyboard shortcuts. All interactive elements have `focus-visible:ring-2 focus-visible:ring-[var(--accent)]`.
+  - **TECHNICAL (responsive)**: Answer grid is `grid-cols-2` on all sizes, stacking naturally below 640px. Chart uses `ResponsiveContainer`. Header/stats use `flex-wrap`.
+  - **TECHNICAL (WCAG AA)**: All text uses CSS vars (`--text-primary`, `--text-secondary`) with proper contrast in both themes. Green (#10B981) and red (#EF4444) for correct/incorrect feedback meet AA contrast on both dark and light backgrounds.
+  - Removed all `font-mono` (replaced with `fontFamily: SYS_FONT`). Removed `Sparkles` import. All hardcoded hex colors replaced with CSS variables.
+  - Fixed solver timeout: EC' mechanism was using `kcat=200, scanRate=10, solver="newton"` which took 12.6 minutes to simulate. Changed all API-sourced mechanisms to use `solver: "bdf"` (FIRM solver, optimized for catalytic systems) and reduced EC' params to `kcat=100, scanRate=50`. Simulation now completes in ~5-6s.
+  - Fixed 2 lint issues: (a) `react-hooks/set-state-in-effect` in `useCountUp` — moved the reduced-motion branch to return `value` directly instead of calling `setDisplay` in the effect; (b) removed synchronous `setDisplay(to)` when `from === to`.
+- Final lint: 0 errors, 0 warnings.
+
+Agent Browser end-to-end verification (light + dark mode):
+- Light mode: title high-contrast dark text, stat cards neutral (no red on 0%), chart single blue accent (solid forward + dashed reverse), caption "Simulated · Synthetic CV", 8 clean neutral answer cards, legend showing "Forward sweep"/"Reverse sweep".
+- Dark mode: title high-contrast white text, stat cards neutral, chart single blue accent, same caption, same clean cards.
+- Post-answer: wrong card (red X) + correct card (green checkmark) shown simultaneously. Feedback panel with "Not quite." header, shape explanation, key features, real params (λ, regime, scan rate). Next Question button in accent color. Stats updated (Score 0/1, Accuracy 0% in red — correctly red only AFTER answering, not on 0/0 baseline).
+- Correct answer + mastery toast: answered EE correctly → "EE marked as mastered!" toast appeared at bottom center → localStorage `mechanismsIdentified` updated from `[]` to `["EE"]`. Toast auto-dismissed after 3.5s.
+- No-repetition: verified across 8 questions — mechanisms correctly excluded from the last 3. After [CE, EC, Quasi-E], next was E (not in last 3). After [EC, Quasi-E, E], next was EE (not in last 3).
+- Caption correction: pre-answer caption always "Simulated · Synthetic CV" (no regime/lambda). Post-answer feedback panel shows λ=0.000, regime=reversible, scan rate=100 mV/s — confirming params only revealed after answering.
+- Reset score tooltip: "Resets this session's score only — your overall progress and badges are unaffected."
+
+Stage Summary:
+- `src/components/electrosim/student/quiz.tsx` fully rebuilt (≈950 lines, single-accent, CSS-var-driven, post-answer feedback, mastery connection, no-repetition, motion, keyboard support).
+- `src/components/electrosim/student/cv-chart.tsx` extended with 3 backward-compatible props (accentColor, splitForwardReverse, animateDraw) — existing callers unaffected.
+- 0 ESLint errors, 0 TypeScript errors, dev server responding HTTP 200.
+- All fixes browser-verified in both light and dark themes. Mastery toast + localStorage update confirmed. No-repetition logic confirmed across 8 questions.

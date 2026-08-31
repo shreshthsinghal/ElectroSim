@@ -46,6 +46,16 @@ export interface CvChartProps {
   reversedX?: boolean;
   /** Chart caption shown below */
   caption?: string;
+  /** Override the primary curve color (defaults to COLORS.primary). Pass a
+   *  CSS var or hex to render the curve in a single accent (e.g. "var(--accent)"). */
+  accentColor?: string;
+  /** When true, split the data at its midpoint: render the first half (forward
+   *  sweep) as a solid line and the second half (reverse sweep) as a dashed
+   *  line — both in `accentColor` (or COLORS.primary). Used by the Quiz screen
+   *  to distinguish sweep direction without introducing a second hue. */
+  splitForwardReverse?: boolean;
+  /** When true, animate the curve drawing in via stroke-dashoffset on mount. */
+  animateDraw?: boolean;
 }
 
 const COLORS = {
@@ -118,6 +128,9 @@ export function CvChart({
   height = 360,
   reversedX = true,
   caption,
+  accentColor,
+  splitForwardReverse = false,
+  animateDraw = false,
 }: CvChartProps) {
   const layout = useMemo(() => {
     const all = [...data, ...(refData ?? [])];
@@ -151,6 +164,19 @@ export function CvChart({
     () => (layout && refData?.length ? buildPath(refData, layout.x, layout.y) : ""),
     [refData, layout]
   );
+
+  // Split forward / reverse paths (for single-accent + dashed-reverse mode).
+  const splitPaths = useMemo(() => {
+    if (!layout || !splitForwardReverse || data.length < 4) return null;
+    const mid = Math.floor(data.length / 2);
+    return {
+      forward: buildPath(data.slice(0, mid + 1), layout.x, layout.y),
+      reverse: buildPath(data.slice(mid), layout.x, layout.y),
+    };
+  }, [data, layout, splitForwardReverse]);
+
+  // Effective curve color: override or default.
+  const curveColor = accentColor ?? COLORS.primary;
 
   // Tick generation
   const xTicks = layout ? niceTicks(layout.minP, layout.maxP, 6) : [];
@@ -205,14 +231,32 @@ export function CvChart({
           >
             <defs>
               <linearGradient id="cv-stroke" x1="0" y1="0" x2={W} y2="0" gradientUnits="userSpaceOnUse">
-                <stop stopColor={COLORS.primary} />
-                <stop offset="0.5" stopColor={COLORS.secondary} />
-                <stop offset="1" stopColor={COLORS.primary} />
+                <stop stopColor={curveColor} />
+                <stop offset="0.5" stopColor={accentColor ? curveColor : COLORS.secondary} />
+                <stop offset="1" stopColor={curveColor} />
               </linearGradient>
               <linearGradient id="cv-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop stopColor={COLORS.primary} stopOpacity="0.18" />
-                <stop offset="1" stopColor={COLORS.primary} stopOpacity="0" />
+                <stop stopColor={curveColor} stopOpacity="0.18" />
+                <stop offset="1" stopColor={curveColor} stopOpacity="0" />
               </linearGradient>
+              {/* Draw-in animation for the curve. Path length is ~2000px for a
+                  typical CV; we set dasharray large enough then animate offset. */}
+              {animateDraw && (
+                <style>{`
+                  @keyframes cv-draw-in {
+                    from { stroke-dashoffset: 2400; }
+                    to   { stroke-dashoffset: 0; }
+                  }
+                  .cv-curve-draw {
+                    stroke-dasharray: 2400;
+                    stroke-dashoffset: 2400;
+                    animation: cv-draw-in 0.9s cubic-bezier(0.25,1,0.5,1) forwards;
+                  }
+                  @media (prefers-reduced-motion: reduce) {
+                    .cv-curve-draw { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+                  }
+                `}</style>
+              )}
             </defs>
 
             {/* Faint grid */}
@@ -350,15 +394,42 @@ export function CvChart({
             )}
 
             {/* Primary curve stroke */}
-            {primaryPath && (
-              <path
-                d={primaryPath}
-                fill="none"
-                stroke="url(#cv-stroke)"
-                strokeWidth={2}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
+            {splitPaths ? (
+              <>
+                {/* Forward sweep — solid */}
+                <path
+                  d={splitPaths.forward}
+                  fill="none"
+                  stroke={curveColor}
+                  strokeWidth={2}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  className={animateDraw ? "cv-curve-draw" : undefined}
+                />
+                {/* Reverse sweep — dashed (same single color) */}
+                <path
+                  d={splitPaths.reverse}
+                  fill="none"
+                  stroke={curveColor}
+                  strokeWidth={2}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  strokeDasharray="6 4"
+                  opacity={0.85}
+                />
+              </>
+            ) : (
+              primaryPath && (
+                <path
+                  d={primaryPath}
+                  fill="none"
+                  stroke={accentColor ? curveColor : "url(#cv-stroke)"}
+                  strokeWidth={2}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  className={animateDraw ? "cv-curve-draw" : undefined}
+                />
+              )
             )}
 
             {/* Annotations (peak pins) */}
@@ -414,13 +485,29 @@ export function CvChart({
       </div>
 
       {/* Legend + caption */}
-      {(refData?.length || caption) && (
+      {(splitForwardReverse || refData?.length || caption) && (
         <div className="flex items-center justify-between gap-2 px-4 py-2 border-t" style={{ borderColor: COLORS.border }}>
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1.5 text-[10.5px] text-[#A3A3A3]">
-              <span className="inline-block h-2 w-3 rounded-sm" style={{ background: COLORS.primary }} />
-              Simulated
-            </span>
+            {splitForwardReverse ? (
+              <>
+                <span className="flex items-center gap-1.5 text-[10.5px] text-[#A3A3A3]">
+                  <span className="inline-block h-0.5 w-3 rounded-sm" style={{ background: curveColor }} />
+                  Forward sweep
+                </span>
+                <span className="flex items-center gap-1.5 text-[10.5px] text-[#A3A3A3]">
+                  <span
+                    className="inline-block h-0.5 w-3"
+                    style={{ background: `repeating-linear-gradient(90deg, ${curveColor} 0 3px, transparent 3px 6px)` }}
+                  />
+                  Reverse sweep
+                </span>
+              </>
+            ) : (
+              <span className="flex items-center gap-1.5 text-[10.5px] text-[#A3A3A3]">
+                <span className="inline-block h-2 w-3 rounded-sm" style={{ background: curveColor }} />
+                Simulated
+              </span>
+            )}
             {refData?.length ? (
               <span className="flex items-center gap-1.5 text-[10.5px] text-[#A3A3A3]">
                 <span
