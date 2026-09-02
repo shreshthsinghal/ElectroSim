@@ -73,13 +73,13 @@ interface GradingResponse {
 }
 
 const MECH_COLOR: Record<string, string> = {
-  "E": "#10B981",
-  "Quasi-E": "#06B6D4",
+  "E": "var(--accent)",
+  "Quasi-E": "var(--accent)",
   "EC": "#3B82F6",
-  "CE": "#8B5CF6",
+  "CE": "var(--accent)",
   "ECE": "#A855F7",
-  "EE": "#22D3EE",
-  "EC'": "#F59E0B",
+  "EE": "var(--accent)",
+  "EC'": "var(--warning)",
   "ECEC": "#EC4899",
 };
 
@@ -169,17 +169,17 @@ export function Grading() {
   }, [toast]);
 
   return (
-    <div className="min-h-screen px-4 py-6 lg:px-8 lg:py-8">
+    <div className="min-h-full px-4 py-6 lg:px-8 lg:py-8">
       <div className="mx-auto max-w-6xl">
         {/* Header */}
         <div className="mb-5 flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <div className="mb-1 inline-flex items-center gap-1.5 rounded-full border border-[#1F2937] bg-[#0F1421] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#A3A3A3]">
+            <div className="mb-1 inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               <CheckSquare className="h-3 w-3" style={{ color: C.warning }} />
               Teaching
             </div>
-            <h1 className="text-[22px] font-bold text-[#E5E5E5]">Grading Dashboard</h1>
-            <p className="mt-1 text-[13px] text-[#737373]">
+            <h1 className="text-[22px] font-bold text-[var(--text-primary)]">Grading Dashboard</h1>
+            <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
               Auto-graded mechanism classifications across all assignments. Export to CSV for your gradebook.
             </p>
           </div>
@@ -188,7 +188,7 @@ export function Grading() {
               variant="outline"
               size="sm"
               onClick={fetchGrading}
-              className="border-[#1F2937] bg-[#0F1421] text-[#A3A3A3] hover:text-[#E5E5E5] hover:border-[#06B6D4]/40"
+              className="border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)]/40"
             >
               <RefreshCw className="h-3.5 w-3.5" /> Refresh
             </Button>
@@ -196,7 +196,7 @@ export function Grading() {
               size="sm"
               onClick={handleExportCsv}
               disabled={loading || allSubs.length === 0}
-              className="bg-[#F59E0B] hover:bg-[#F59E0B]/90 text-[#0A0E1A]"
+              className="bg-[var(--warning)] hover:bg-[var(--warning)]/90 text-[var(--bg)]"
             >
               <Download className="h-3.5 w-3.5" /> Export CSV
             </Button>
@@ -205,7 +205,7 @@ export function Grading() {
 
         {/* Error */}
         {error && (
-          <div className="mb-4 flex items-start gap-2 rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/10 px-3 py-2 text-[11.5px] text-[#EF4444]">
+          <div className="mb-4 flex items-start gap-2 rounded-lg border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-3 py-2 text-[11.5px] text-[var(--danger)]">
             <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" /> {error}
           </div>
         )}
@@ -244,35 +244,35 @@ export function Grading() {
         </div>
 
         {/* Mechanism breakdown */}
-        <div className="mb-5 rounded-xl border border-[#1F2937] bg-[#0F1421] overflow-hidden">
-          <div className="flex items-center gap-2 border-b border-[#1F2937] px-4 py-2.5">
-            <Award className="h-4 w-4 text-[#F59E0B]" />
-            <h2 className="text-[13px] font-semibold text-[#E5E5E5]">Mechanism Breakdown</h2>
-            <span className="ml-auto text-[10.5px] text-[#525252]">
+        <div className="mb-5 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-[var(--border)] px-4 py-2.5">
+            <Award className="h-4 w-4 text-[var(--warning)]" />
+            <h2 className="text-[13px] font-semibold text-[var(--text-primary)]">Mechanism Breakdown</h2>
+            <span className="ml-auto text-[10.5px] text-[var(--text-secondary)]">
               Which mechanisms do students struggle with?
             </span>
           </div>
           <Table>
             <TableHeader>
-              <TableRow className="border-[#1F2937] hover:bg-transparent">
-                <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider h-9 px-4">Mechanism</TableHead>
-                <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider h-9 px-4 text-right">Submissions</TableHead>
-                <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider h-9 px-4 text-right">Correct</TableHead>
-                <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider h-9 px-4 text-right">Incorrect</TableHead>
-                <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider h-9 px-4">Accuracy</TableHead>
+              <TableRow className="border-[var(--border)] hover:bg-transparent">
+                <TableHead className="text-[var(--text-secondary)] text-[11px] uppercase tracking-wider h-9 px-4">Mechanism</TableHead>
+                <TableHead className="text-[var(--text-secondary)] text-[11px] uppercase tracking-wider h-9 px-4 text-right">Submissions</TableHead>
+                <TableHead className="text-[var(--text-secondary)] text-[11px] uppercase tracking-wider h-9 px-4 text-right">Correct</TableHead>
+                <TableHead className="text-[var(--text-secondary)] text-[11px] uppercase tracking-wider h-9 px-4 text-right">Incorrect</TableHead>
+                <TableHead className="text-[var(--text-secondary)] text-[11px] uppercase tracking-wider h-9 px-4">Accuracy</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading && (
-                <TableRow className="border-[#1F2937]">
-                  <TableCell colSpan={5} className="text-center text-[12.5px] text-[#525252] py-8">
+                <TableRow className="border-[var(--border)]">
+                  <TableCell colSpan={5} className="text-center text-[12.5px] text-[var(--text-secondary)] py-8">
                     <Loader2 className="h-4 w-4 animate-spin inline mr-2" /> Loading…
                   </TableCell>
                 </TableRow>
               )}
               {!loading && (!summary?.mechanismStats || summary.mechanismStats.length === 0) && (
-                <TableRow className="border-[#1F2937]">
-                  <TableCell colSpan={5} className="text-center text-[12px] text-[#525252] py-8">
+                <TableRow className="border-[var(--border)]">
+                  <TableCell colSpan={5} className="text-center text-[12px] text-[var(--text-secondary)] py-8">
                     No submissions yet — mechanism stats will appear here once students start submitting.
                   </TableCell>
                 </TableRow>
@@ -281,7 +281,7 @@ export function Grading() {
                 const color = MECH_COLOR[m.mechanism] ?? C.textSec;
                 const incorrect = m.total - m.correct;
                 return (
-                  <TableRow key={m.mechanism} className="border-[#1F2937] hover:bg-[#0A0E1A]/40">
+                  <TableRow key={m.mechanism} className="border-[var(--border)] hover:bg-[var(--bg)]/40">
                     <TableCell className="px-4 py-2.5">
                       <Badge
                         variant="outline"
@@ -291,12 +291,12 @@ export function Grading() {
                         {m.mechanism || "Unknown"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="px-4 py-2.5 text-right tabular-nums text-[13px] text-[#E5E5E5]">{m.total}</TableCell>
-                    <TableCell className="px-4 py-2.5 text-right tabular-nums text-[13px] text-[#10B981]">{m.correct}</TableCell>
-                    <TableCell className="px-4 py-2.5 text-right tabular-nums text-[13px] text-[#EF4444]">{incorrect}</TableCell>
+                    <TableCell className="px-4 py-2.5 text-right tabular-nums text-[13px] text-[var(--text-primary)]">{m.total}</TableCell>
+                    <TableCell className="px-4 py-2.5 text-right tabular-nums text-[13px] text-[var(--accent)]">{m.correct}</TableCell>
+                    <TableCell className="px-4 py-2.5 text-right tabular-nums text-[13px] text-[var(--danger)]">{incorrect}</TableCell>
                     <TableCell className="px-4 py-2.5">
                       <div className="flex items-center gap-2">
-                        <div className="relative flex-1 h-1.5 rounded-full bg-[#0A0E1A] overflow-hidden max-w-[180px]">
+                        <div className="relative flex-1 h-1.5 rounded-full bg-[var(--bg)] overflow-hidden max-w-[180px]">
                           <div
                             className="absolute inset-y-0 left-0 rounded-full"
                             style={{
@@ -321,40 +321,40 @@ export function Grading() {
         </div>
 
         {/* Submissions table */}
-        <div className="rounded-xl border border-[#1F2937] bg-[#0F1421] overflow-hidden">
-          <div className="flex items-center gap-2 border-b border-[#1F2937] px-4 py-2.5">
-            <Inbox className="h-4 w-4 text-[#06B6D4]" />
-            <h2 className="text-[13px] font-semibold text-[#E5E5E5]">All Submissions</h2>
-            <span className="ml-auto text-[10.5px] text-[#525252]">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-[var(--border)] px-4 py-2.5">
+            <Inbox className="h-4 w-4 text-[var(--accent)]" />
+            <h2 className="text-[13px] font-semibold text-[var(--text-primary)]">All Submissions</h2>
+            <span className="ml-auto text-[10.5px] text-[var(--text-secondary)]">
               {allSubs.length} submission{allSubs.length === 1 ? "" : "s"}
             </span>
           </div>
           <Table>
             <TableHeader>
-              <TableRow className="border-[#1F2937] hover:bg-transparent">
-                <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider h-9 px-3">Student</TableHead>
-                <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider h-9 px-3">Assignment</TableHead>
-                <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider h-9 px-3">Detected</TableHead>
-                <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider h-9 px-3">Expected</TableHead>
-                <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider h-9 px-3 text-right">Grade</TableHead>
-                <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider h-9 px-3">Feedback</TableHead>
-                <TableHead className="text-[#737373] text-[11px] uppercase tracking-wider h-9 px-3">Submitted</TableHead>
+              <TableRow className="border-[var(--border)] hover:bg-transparent">
+                <TableHead className="text-[var(--text-secondary)] text-[11px] uppercase tracking-wider h-9 px-3">Student</TableHead>
+                <TableHead className="text-[var(--text-secondary)] text-[11px] uppercase tracking-wider h-9 px-3">Assignment</TableHead>
+                <TableHead className="text-[var(--text-secondary)] text-[11px] uppercase tracking-wider h-9 px-3">Detected</TableHead>
+                <TableHead className="text-[var(--text-secondary)] text-[11px] uppercase tracking-wider h-9 px-3">Expected</TableHead>
+                <TableHead className="text-[var(--text-secondary)] text-[11px] uppercase tracking-wider h-9 px-3 text-right">Grade</TableHead>
+                <TableHead className="text-[var(--text-secondary)] text-[11px] uppercase tracking-wider h-9 px-3">Feedback</TableHead>
+                <TableHead className="text-[var(--text-secondary)] text-[11px] uppercase tracking-wider h-9 px-3">Submitted</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading && (
-                <TableRow className="border-[#1F2937]">
-                  <TableCell colSpan={7} className="text-center text-[12.5px] text-[#525252] py-10">
+                <TableRow className="border-[var(--border)]">
+                  <TableCell colSpan={7} className="text-center text-[12.5px] text-[var(--text-secondary)] py-10">
                     <Loader2 className="h-4 w-4 animate-spin inline mr-2" /> Loading submissions…
                   </TableCell>
                 </TableRow>
               )}
               {!loading && allSubs.length === 0 && (
-                <TableRow className="border-[#1F2937]">
+                <TableRow className="border-[var(--border)]">
                   <TableCell colSpan={7} className="text-center py-10">
-                    <div className="flex flex-col items-center gap-2 text-[#525252]">
+                    <div className="flex flex-col items-center gap-2 text-[var(--text-secondary)]">
                       <Inbox className="h-8 w-8" />
-                      <div className="text-[13px] font-medium text-[#A3A3A3]">No submissions yet</div>
+                      <div className="text-[13px] font-medium text-[var(--text-secondary)]">No submissions yet</div>
                       <div className="text-[11.5px]">Submissions appear here once students start submitting to your assignments.</div>
                     </div>
                   </TableCell>
@@ -369,12 +369,12 @@ export function Grading() {
                 const expectedColor = MECH_COLOR[expected] ?? C.textSec;
                 const detectedColor = MECH_COLOR[detected] ?? C.textSec;
                 return (
-                  <TableRow key={s.id} className="border-[#1F2937] hover:bg-[#0A0E1A]/40">
+                  <TableRow key={s.id} className="border-[var(--border)] hover:bg-[var(--bg)]/40">
                     <TableCell className="px-3 py-2.5">
-                      <span className="font-mono text-[11.5px] text-[#E5E5E5]">{s.studentId}</span>
+                      <span className="font-mono text-[11.5px] text-[var(--text-primary)]">{s.studentId}</span>
                     </TableCell>
                     <TableCell className="px-3 py-2.5">
-                      <span className="text-[12.5px] text-[#A3A3A3] truncate block max-w-[200px]">{s.assignmentTitle ?? "—"}</span>
+                      <span className="text-[12.5px] text-[var(--text-secondary)] truncate block max-w-[200px]">{s.assignmentTitle ?? "—"}</span>
                     </TableCell>
                     <TableCell className="px-3 py-2.5">
                       <Badge
@@ -411,18 +411,18 @@ export function Grading() {
                           {grade != null ? `${grade.toFixed(0)}%` : "—"}
                         </span>
                         {isCorrect ? (
-                          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#10B981]" title="Correct" />
+                          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--accent)]" title="Correct" />
                         ) : (
-                          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#EF4444]" title="Incorrect" />
+                          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--danger)]" title="Incorrect" />
                         )}
                       </div>
                     </TableCell>
                     <TableCell className="px-3 py-2.5 max-w-[260px]">
-                      <span className="text-[11.5px] text-[#A3A3A3] block truncate" title={s.feedback ?? ""}>
+                      <span className="text-[11.5px] text-[var(--text-secondary)] block truncate" title={s.feedback ?? ""}>
                         {s.feedback ?? "—"}
                       </span>
                     </TableCell>
-                    <TableCell className="px-3 py-2.5 text-[11px] text-[#737373] tabular-nums whitespace-nowrap">
+                    <TableCell className="px-3 py-2.5 text-[11px] text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
                       {formatDate(s.submittedAt, true)}
                     </TableCell>
                   </TableRow>
@@ -440,9 +440,9 @@ export function Grading() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
-            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 rounded-lg border border-[#1F2937] bg-[#0F1421] px-3.5 py-2 text-[12px] font-medium text-[#E5E5E5] shadow-xl"
+            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] px-3.5 py-2 text-[12px] font-medium text-[var(--text-primary)] shadow-xl"
           >
-            <Download className="h-3.5 w-3.5 text-[#10B981]" />
+            <Download className="h-3.5 w-3.5 text-[var(--accent)]" />
             {toast}
           </motion.div>
         )}
@@ -476,12 +476,12 @@ function SummaryCard({
     >
       <div className="flex items-center gap-1.5">
         <Icon className="h-3.5 w-3.5" style={{ color }} />
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#525252]">{label}</span>
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{label}</span>
       </div>
       <div className="mt-1 text-[22px] font-bold tabular-nums" style={{ color }}>
         {loading ? <Loader2 className="h-4 w-4 animate-spin inline" /> : value}
       </div>
-      {hint && <div className="mt-0.5 text-[9.5px] text-[#525252]">{hint}</div>}
+      {hint && <div className="mt-0.5 text-[9.5px] text-[var(--text-secondary)]">{hint}</div>}
     </div>
   );
 }

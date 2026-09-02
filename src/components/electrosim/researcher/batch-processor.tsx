@@ -32,20 +32,20 @@ import type { ExtractResponse } from "@/lib/electrosim-types";
 
 /* ══ Palette ══════════════════════════════════════════════════════════════════ */
 const C = {
-  bg: "#0A0E1A",
-  surface: "#0F1421",
-  surfaceAlt: "#161B2C",
-  border: "#1F2937",
-  borderAlt: "#2A3447",
-  text: "#E5E5E5",
-  textSec: "#A3A3A3",
-  textMuted: "#737373",
-  textDim: "#525252",
-  accent: "#06B6D4",
-  accent2: "#8B5CF6",
-  accent3: "#10B981",
-  warning: "#F59E0B",
-  danger: "#EF4444",
+  bg: "var(--bg)",
+  surface: "var(--bg-subtle)",
+  surfaceAlt: "var(--bg-subtle)",
+  border: "var(--border)",
+  borderAlt: "var(--border)",
+  text: "var(--text-primary)",
+  textSec: "var(--text-secondary)",
+  textMuted: "var(--text-secondary)",
+  textDim: "var(--text-secondary)",
+  accent: "var(--accent)",
+  accent2: "var(--accent)",
+  accent3: "var(--accent)",
+  warning: "var(--warning)",
+  danger: "var(--danger)",
 };
 
 /* ══ Types ════════════════════════════════════════════════════════════════════ */
@@ -320,17 +320,17 @@ export function BatchProcessor() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0E1A] text-[#E5E5E5]">
+    <div className="min-h-full bg-[var(--bg)] text-[var(--text-primary)]">
       {/* Header */}
-      <header className="border-b border-[#1F2937] bg-gradient-to-r from-[#10B981]/10 via-transparent to-[#06B6D4]/10 px-4 lg:px-8 py-5">
+      <header className="border-b border-[var(--border)] bg-gradient-to-r from-[var(--accent)]/10 via-transparent to-[var(--accent)]/10 px-4 lg:px-8 py-5">
         <div className="mx-auto max-w-7xl">
           <div className="flex items-center gap-2.5 mb-1.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#10B981]/15 border border-[#10B981]/30">
-              <Layers className="h-4.5 w-4.5 text-[#10B981]" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--accent)]/15 border border-[var(--accent)]/30">
+              <Layers className="h-4.5 w-4.5 text-[var(--accent)]" />
             </div>
             <h1 className="text-xl font-bold tracking-tight">Batch Processing</h1>
           </div>
-          <p className="text-[13px] text-[#737373] ml-11">
+          <p className="text-[13px] text-[var(--text-secondary)] ml-11">
             Drag-and-drop multiple CV files · extract mechanism + kinetic parameters in one pass · export as CSV
           </p>
         </div>
@@ -352,10 +352,10 @@ export function BatchProcessor() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.04 }}
-                className="rounded-xl border border-[#1F2937] bg-[#0F1421] px-4 py-3"
+                className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-3"
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                     {s.label}
                   </span>
                   <Icon className="h-3.5 w-3.5" style={{ color: s.color }} />
@@ -380,8 +380,8 @@ export function BatchProcessor() {
               className={cn(
                 "relative cursor-pointer rounded-2xl border-2 border-dashed p-8 lg:p-10 text-center transition-all",
                 dragging
-                  ? "border-[#10B981] bg-[#10B981]/8 scale-[1.01]"
-                  : "border-[#1F2937] bg-[#0F1421] hover:border-[#10B981]/50 hover:bg-[#0F1421]/80"
+                  ? "border-[var(--accent)] bg-[var(--accent)]/8 scale-[1.01]"
+                  : "border-[var(--border)] bg-[var(--bg-subtle)] hover:border-[var(--accent)]/50 hover:bg-[var(--bg-subtle)]/80"
               )}
             >
               <input
@@ -394,23 +394,23 @@ export function BatchProcessor() {
               />
               <motion.div
                 animate={dragging ? { y: -4 } : { y: 0 }}
-                className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-xl bg-[#10B981]/15 border border-[#10B981]/30"
+                className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-xl bg-[var(--accent)]/15 border border-[var(--accent)]/30"
               >
-                <UploadCloud className="h-7 w-7 text-[#10B981]" />
+                <UploadCloud className="h-7 w-7 text-[var(--accent)]" />
               </motion.div>
-              <div className="text-[14px] font-semibold text-[#E5E5E5]">
+              <div className="text-[14px] font-semibold text-[var(--text-primary)]">
                 Drop CV files here, or click to browse
               </div>
-              <div className="mt-1 text-[11.5px] text-[#737373]">
-                Accepts <code className="text-[#A3A3A3]">.csv</code> / <code className="text-[#A3A3A3]">.txt</code> · format: <code className="text-[#A3A3A3]">potential,current</code> with header row · multiple files supported
+              <div className="mt-1 text-[11.5px] text-[var(--text-secondary)]">
+                Accepts <code className="text-[var(--text-secondary)]">.csv</code> / <code className="text-[var(--text-secondary)]">.txt</code> · format: <code className="text-[var(--text-secondary)]">potential,current</code> with header row · multiple files supported
               </div>
             </div>
           </div>
 
           {/* Right column: scan-rate + actions */}
-          <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5 flex flex-col gap-4">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-5 flex flex-col gap-4">
             <div>
-              <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[#525252] mb-2 block">
+              <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2 block">
                 Scan Rate (mV/s)
               </label>
               <div className="flex items-center gap-2">
@@ -420,11 +420,11 @@ export function BatchProcessor() {
                   max={10000}
                   value={scanRate}
                   onChange={(e) => setScanRate(Math.max(1, Number(e.target.value) || 0))}
-                  className="bg-[#0A0E1A] border-[#2A3447] text-[#E5E5E5] font-mono tabular-nums"
+                  className="bg-[var(--bg)] border-[var(--border)] text-[var(--text-primary)] font-mono tabular-nums"
                 />
-                <Gauge className="h-4 w-4 text-[#525252] shrink-0" />
+                <Gauge className="h-4 w-4 text-[var(--text-secondary)] shrink-0" />
               </div>
-              <p className="mt-1.5 text-[10.5px] text-[#525252]">
+              <p className="mt-1.5 text-[10.5px] text-[var(--text-secondary)]">
                 Single scan rate applied to all files
               </p>
             </div>
@@ -433,7 +433,7 @@ export function BatchProcessor() {
               <Button
                 onClick={runBatch}
                 disabled={running || stats.pending === 0}
-                className="bg-[#10B981] hover:bg-[#10B981]/90 text-white font-semibold"
+                className="bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-white font-semibold"
               >
                 {running ? (
                   <>
@@ -451,7 +451,7 @@ export function BatchProcessor() {
                 onClick={exportCsv}
                 disabled={running || stats.total === 0}
                 variant="outline"
-                className="border-[#2A3447] bg-[#0A0E1A] text-[#E5E5E5] hover:bg-[#161B2C]"
+                className="border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
               >
                 <Download className="h-4 w-4" />
                 Export CSV
@@ -460,7 +460,7 @@ export function BatchProcessor() {
                 onClick={clearAll}
                 disabled={running || stats.total === 0}
                 variant="ghost"
-                className="text-[#737373] hover:text-[#EF4444] hover:bg-[#EF4444]/10"
+                className="text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--danger)]/10"
               >
                 <Trash2 className="h-4 w-4" />
                 Clear All
@@ -471,49 +471,49 @@ export function BatchProcessor() {
 
         {/* Progress bar */}
         {running && (
-          <div className="rounded-xl border border-[#1F2937] bg-[#0F1421] p-4">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[12px] font-medium text-[#A3A3A3]">Batch progress</span>
-              <span className="text-[12px] font-mono tabular-nums text-[#10B981]">{progress}%</span>
+              <span className="text-[12px] font-medium text-[var(--text-secondary)]">Batch progress</span>
+              <span className="text-[12px] font-mono tabular-nums text-[var(--accent)]">{progress}%</span>
             </div>
-            <Progress value={progress} className="h-2 bg-[#0A0E1A]" />
+            <Progress value={progress} className="h-2 bg-[var(--bg)]" />
           </div>
         )}
 
         {/* Global error */}
         {globalError && (
-          <div className="rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/8 px-4 py-3 flex items-start gap-2">
-            <AlertCircle className="h-4 w-4 text-[#EF4444] mt-0.5 shrink-0" />
-            <div className="text-[12.5px] text-[#E5E5E5]">{globalError}</div>
+          <div className="rounded-xl border border-[var(--danger)]/30 bg-[var(--danger)]/8 px-4 py-3 flex items-start gap-2">
+            <AlertCircle className="h-4 w-4 text-[var(--danger)] mt-0.5 shrink-0" />
+            <div className="text-[12.5px] text-[var(--text-primary)]">{globalError}</div>
           </div>
         )}
 
         {/* File list (uploaded files) */}
         {files.length > 0 && (
-          <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-4">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-[13px] font-semibold text-[#E5E5E5]">Uploaded Files</h3>
-              <span className="text-[11px] text-[#737373]">{files.length} file{files.length !== 1 ? "s" : ""}</span>
+              <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">Uploaded Files</h3>
+              <span className="text-[11px] text-[var(--text-secondary)]">{files.length} file{files.length !== 1 ? "s" : ""}</span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
               {files.map((f) => (
                 <div
                   key={f.id}
-                  className="rounded-lg border border-[#1F2937] bg-[#0A0E1A] px-3 py-2 flex items-center gap-2.5"
+                  className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 flex items-center gap-2.5"
                 >
-                  <FileText className="h-3.5 w-3.5 text-[#525252] shrink-0" />
+                  <FileText className="h-3.5 w-3.5 text-[var(--text-secondary)] shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[12px] font-medium text-[#E5E5E5] truncate" title={f.name}>
+                    <div className="text-[12px] font-medium text-[var(--text-primary)] truncate" title={f.name}>
                       {f.name}
                     </div>
-                    <div className="text-[10.5px] text-[#737373]">
+                    <div className="text-[10.5px] text-[var(--text-secondary)]">
                       {f.points.length > 0 ? `${f.points.length} pts` : (f.parseError ? "parse failed" : "—")}
                     </div>
                   </div>
                   <button
                     onClick={() => removeFile(f.id)}
                     disabled={running}
-                    className="text-[#525252] hover:text-[#EF4444] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="text-[var(--text-secondary)] hover:text-[var(--danger)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     title="Remove file"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -525,42 +525,42 @@ export function BatchProcessor() {
         )}
 
         {/* Results table */}
-        <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#1F2937] flex items-center justify-between">
-            <h3 className="text-[13px] font-semibold text-[#E5E5E5]">Results</h3>
-            <span className="text-[11px] text-[#737373] font-mono">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] overflow-hidden">
+          <div className="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
+            <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">Results</h3>
+            <span className="text-[11px] text-[var(--text-secondary)] font-mono">
               {stats.done} analyzed · {stats.errors} errors
             </span>
           </div>
           {files.length === 0 ? (
-            <div className="px-4 py-16 text-center text-[12.5px] text-[#525252]">
+            <div className="px-4 py-16 text-center text-[12.5px] text-[var(--text-secondary)]">
               No files yet. Drop CV CSV files above to start.
             </div>
           ) : (
             <Table>
               <TableHeader>
-                <TableRow className="border-[#1F2937] hover:bg-transparent">
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">File</TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">Mechanism</TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[#525252] text-right">Conf.</TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">E° (mV)</TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">k₀ (cm/s)</TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">α</TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">D (cm²/s)</TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[#525252] text-right">Status</TableHead>
+                <TableRow className="border-[var(--border)] hover:bg-transparent">
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">File</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Mechanism</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] text-right">Conf.</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">E° (mV)</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">k₀ (cm/s)</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">α</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">D (cm²/s)</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] text-right">Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {files.map((f) => (
-                  <TableRow key={f.id} className="border-[#1F2937]">
+                  <TableRow key={f.id} className="border-[var(--border)]">
                     <TableCell className="max-w-[200px]">
                       <div className="flex items-center gap-2">
-                        <FileText className="h-3.5 w-3.5 text-[#525252] shrink-0" />
+                        <FileText className="h-3.5 w-3.5 text-[var(--text-secondary)] shrink-0" />
                         <div className="min-w-0">
-                          <div className="text-[12px] font-medium text-[#E5E5E5] truncate" title={f.name}>
+                          <div className="text-[12px] font-medium text-[var(--text-primary)] truncate" title={f.name}>
                             {f.name}
                           </div>
-                          <div className="text-[10.5px] text-[#525252] font-mono">
+                          <div className="text-[10.5px] text-[var(--text-secondary)] font-mono">
                             {f.points.length > 0 ? `${f.points.length} pts` : "—"}
                           </div>
                         </div>
@@ -583,7 +583,7 @@ export function BatchProcessor() {
                           {f.result.mechanism}
                         </span>
                       ) : (
-                        <span className="text-[12px] text-[#525252]">—</span>
+                        <span className="text-[12px] text-[var(--text-secondary)]">—</span>
                       )}
                     </TableCell>
                     <TableCell className="text-right">
@@ -594,13 +594,13 @@ export function BatchProcessor() {
                           {f.result.confidence.toFixed(1)}%
                         </span>
                       ) : (
-                        <span className="text-[12px] text-[#525252]">—</span>
+                        <span className="text-[12px] text-[var(--text-secondary)]">—</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-[12px] font-mono tabular-nums text-[#A3A3A3]">{f.result?.E0 ?? "—"}</TableCell>
-                    <TableCell className="text-[12px] font-mono tabular-nums text-[#A3A3A3]">{f.result?.k0 ?? "—"}</TableCell>
-                    <TableCell className="text-[12px] font-mono tabular-nums text-[#A3A3A3]">{f.result?.alpha ?? "—"}</TableCell>
-                    <TableCell className="text-[12px] font-mono tabular-nums text-[#A3A3A3]">{f.result?.D ?? "—"}</TableCell>
+                    <TableCell className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">{f.result?.E0 ?? "—"}</TableCell>
+                    <TableCell className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">{f.result?.k0 ?? "—"}</TableCell>
+                    <TableCell className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">{f.result?.alpha ?? "—"}</TableCell>
+                    <TableCell className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">{f.result?.D ?? "—"}</TableCell>
                     <TableCell className="text-right">
                       <StatusPill status={f.status} error={f.result?.error ?? f.parseError} />
                     </TableCell>
@@ -612,11 +612,11 @@ export function BatchProcessor() {
         </div>
 
         {/* Help footer */}
-        <div className="rounded-xl border border-[#1F2937] bg-[#0F1421] px-4 py-3">
-          <div className="text-[11.5px] text-[#737373] flex items-start gap-2">
-            <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0 text-[#525252]" />
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-3">
+          <div className="text-[11.5px] text-[var(--text-secondary)] flex items-start gap-2">
+            <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0 text-[var(--text-secondary)]" />
             <div>
-              <span className="text-[#A3A3A3] font-medium">CSV format:</span>{" "}
+              <span className="text-[var(--text-secondary)] font-medium">CSV format:</span>{" "}
               Two columns separated by comma, semicolon, tab, or whitespace. First row is treated as a header and skipped.
               Each file must contain at least 10 valid data rows. Files that fail to parse are still listed but marked as parse-error.
             </div>
@@ -631,7 +631,7 @@ export function BatchProcessor() {
 function StatusPill({ status, error }: { status: FileStatus; error?: string }) {
   if (status === "analyzing") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md bg-[#06B6D4]/15 px-2 py-0.5 text-[10.5px] font-semibold text-[#06B6D4]">
+      <span className="inline-flex items-center gap-1 rounded-md bg-[var(--accent)]/15 px-2 py-0.5 text-[10.5px] font-semibold text-[var(--accent)]">
         <Loader2 className="h-3 w-3 animate-spin" />
         analyzing
       </span>
@@ -639,7 +639,7 @@ function StatusPill({ status, error }: { status: FileStatus; error?: string }) {
   }
   if (status === "done") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md bg-[#10B981]/15 px-2 py-0.5 text-[10.5px] font-semibold text-[#10B981]">
+      <span className="inline-flex items-center gap-1 rounded-md bg-[var(--accent)]/15 px-2 py-0.5 text-[10.5px] font-semibold text-[var(--accent)]">
         <CheckCircle2 className="h-3 w-3" />
         done
       </span>
@@ -648,7 +648,7 @@ function StatusPill({ status, error }: { status: FileStatus; error?: string }) {
   if (status === "error") {
     return (
       <span
-        className="inline-flex items-center gap-1 rounded-md bg-[#EF4444]/15 px-2 py-0.5 text-[10.5px] font-semibold text-[#EF4444]"
+        className="inline-flex items-center gap-1 rounded-md bg-[var(--danger)]/15 px-2 py-0.5 text-[10.5px] font-semibold text-[var(--danger)]"
         title={error}
       >
         <AlertCircle className="h-3 w-3" />
@@ -657,7 +657,7 @@ function StatusPill({ status, error }: { status: FileStatus; error?: string }) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-[#1F2937] px-2 py-0.5 text-[10.5px] font-semibold text-[#737373]">
+    <span className="inline-flex items-center gap-1 rounded-md bg-[var(--border)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--text-secondary)]">
       pending
     </span>
   );

@@ -327,19 +327,19 @@ export function LectureMode() {
   }, [data, annState, isCat, Epa, Epc]);
 
   return (
-    <div className="h-screen flex flex-col bg-[#0A0E1A] overflow-hidden">
+    <div className="h-screen flex flex-col bg-[var(--bg)] overflow-hidden">
       {/* Top control bar */}
-      <header className="shrink-0 border-b border-[#1F2937] bg-[#0F1421]/80 backdrop-blur-xl">
+      <header className="shrink-0 border-b border-[var(--border)] bg-[var(--bg-subtle)]/80 backdrop-blur-xl">
         <div className="px-4 lg:px-6 py-2.5 flex items-center gap-4 flex-wrap">
           <div className="flex items-center gap-1.5">
-            <Monitor className="h-4 w-4 text-[#06B6D4]" />
-            <span className="text-[12.5px] font-semibold text-[#E5E5E5]">Lecture Mode</span>
+            <Monitor className="h-4 w-4 text-[var(--accent)]" />
+            <span className="text-[12.5px] font-semibold text-[var(--text-primary)]">Lecture Mode</span>
             {isStale && (
               <motion.span
                 initial={{ opacity: 0 }}
                 animate={{ opacity: [0.4, 1, 0.4] }}
                 transition={{ duration: 1, repeat: Infinity }}
-                className="ml-1 text-[9.5px] font-semibold uppercase tracking-wider text-[#F59E0B]"
+                className="ml-1 text-[9.5px] font-semibold uppercase tracking-wider text-[var(--warning)]"
               >
                 updating…
               </motion.span>
@@ -373,8 +373,8 @@ export function LectureMode() {
 
             {/* Solver selector */}
             <div className="flex items-center gap-1.5 shrink-0">
-              <Cpu className="h-3.5 w-3.5 text-[#525252]" />
-              <div className="flex items-center gap-0.5 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-0.5">
+              <Cpu className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+              <div className="flex items-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5">
                 {SOLVERS.map((s) => {
                   const active = solver === s.id;
                   return (
@@ -398,8 +398,8 @@ export function LectureMode() {
 
             {/* nElectrons */}
             <div className="flex items-center gap-1.5 shrink-0">
-              <Zap className="h-3.5 w-3.5 text-[#525252]" />
-              <div className="flex items-center gap-0.5 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-0.5">
+              <Zap className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+              <div className="flex items-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5">
                 {([1, 2, 3] as const).map((n) => {
                   const active = nElectrons === n;
                   return (
@@ -439,21 +439,21 @@ export function LectureMode() {
             >
               {regime ?? "—"}
             </span>
-            <span className="text-[10.5px] text-[#737373]">
+            <span className="text-[10.5px] text-[var(--text-secondary)]">
               λ = {lambda != null ? lambda.toFixed(3) : "—"}
             </span>
           </div>
 
           <button
             onClick={reset}
-            className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0A0E1A] px-2 py-1.5 text-[11px] font-medium text-[#A3A3A3] hover:text-[#E5E5E5] hover:border-[#06B6D4]/40 transition-colors"
+            className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)]/40 transition-colors"
             title="Reset parameters"
           >
             <RotateCcw className="h-3 w-3" />
           </button>
           <button
             onClick={() => setShowHelp((s) => !s)}
-            className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[#1F2937] bg-[#0A0E1A] px-2 py-1.5 text-[11px] font-medium text-[#A3A3A3] hover:text-[#E5E5E5] hover:border-[#06B6D4]/40 transition-colors"
+            className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent)]/40 transition-colors"
             title="Keyboard shortcuts (?)"
           >
             <Keyboard className="h-3 w-3" />
@@ -478,7 +478,7 @@ export function LectureMode() {
             </div>
 
             {error && (
-              <div className="shrink-0 flex items-start gap-2 rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/10 px-3 py-2 text-[11.5px] text-[#EF4444]">
+              <div className="shrink-0 flex items-start gap-2 rounded-lg border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-3 py-2 text-[11.5px] text-[var(--danger)]">
                 <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" /> {error}
               </div>
             )}
@@ -486,13 +486,13 @@ export function LectureMode() {
         </div>
 
         {/* Right sidebar: annotation toggles + quick readouts */}
-        <aside className="hidden lg:flex w-[260px] shrink-0 flex-col border-l border-[#1F2937] bg-[#0F1421]/60 backdrop-blur-sm">
-          <div className="border-b border-[#1F2937] px-4 py-2.5">
+        <aside className="hidden lg:flex w-[260px] shrink-0 flex-col border-l border-[var(--border)] bg-[var(--bg-subtle)]/60 backdrop-blur-sm">
+          <div className="border-b border-[var(--border)] px-4 py-2.5">
             <div className="flex items-center gap-1.5">
-              <Eye className="h-3.5 w-3.5 text-[#06B6D4]" />
-              <h3 className="text-[12px] font-semibold text-[#E5E5E5]">Annotations</h3>
+              <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <h3 className="text-[12px] font-semibold text-[var(--text-primary)]">Annotations</h3>
             </div>
-            <p className="text-[10.5px] text-[#525252] mt-0.5">Toggle peak pins on the chart</p>
+            <p className="text-[10.5px] text-[var(--text-secondary)] mt-0.5">Toggle peak pins on the chart</p>
           </div>
 
           <div className="flex-1 overflow-y-auto custom-scroll p-2 space-y-1">
@@ -505,7 +505,7 @@ export function LectureMode() {
                   className="w-full flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-all"
                   style={{
                     borderColor: on ? `${t.color}50` : C.border,
-                    background: on ? `${t.color}10` : "#0A0E1A",
+                    background: on ? `${t.color}10` : "var(--bg)",
                   }}
                 >
                   <span
@@ -516,12 +516,12 @@ export function LectureMode() {
                     <span className="block text-[11.5px] font-semibold" style={{ color: on ? t.color : C.textSec }}>
                       {t.label}
                     </span>
-                    <span className="block text-[10px] text-[#525252]">{t.desc}</span>
+                    <span className="block text-[10px] text-[var(--text-secondary)]">{t.desc}</span>
                   </span>
                   {on ? (
                     <Eye className="h-3.5 w-3.5" style={{ color: t.color }} />
                   ) : (
-                    <EyeOff className="h-3.5 w-3.5 text-[#525252]" />
+                    <EyeOff className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
                   )}
                 </button>
               );
@@ -529,7 +529,7 @@ export function LectureMode() {
           </div>
 
           {/* Quick readouts */}
-          <div className="border-t border-[#1F2937] p-3 space-y-1.5">
+          <div className="border-t border-[var(--border)] p-3 space-y-1.5">
             <ReadoutRow label="i_pc" value={ipc != null ? `${ipc.toFixed(2)} µA` : "—"} color={C.primary} />
             <ReadoutRow label="i_pa" value={ipa != null ? `${ipa.toFixed(2)} µA` : "—"} color={C.secondary} />
             <ReadoutRow label="E_pc" value={Epc != null ? `${Epc.toFixed(0)} mV` : "—"} color={C.primary} />
@@ -540,7 +540,7 @@ export function LectureMode() {
       </div>
 
       {/* Bottom validation panel */}
-      <footer className="shrink-0 border-t border-[#1F2937] bg-[#0F1421]/80 backdrop-blur-xl">
+      <footer className="shrink-0 border-t border-[var(--border)] bg-[var(--bg-subtle)]/80 backdrop-blur-xl">
         <div className="px-4 lg:px-6 py-2.5">
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5">
             <ValidationChip
@@ -587,11 +587,11 @@ export function LectureMode() {
             initial={{ scale: 0.95, y: 8 }}
             animate={{ scale: 1, y: 0 }}
             onClick={(e) => e.stopPropagation()}
-            className="max-w-md w-full rounded-xl border border-[#1F2937] bg-[#0F1421] p-5 shadow-2xl"
+            className="max-w-md w-full rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-5 shadow-2xl"
           >
             <div className="flex items-center gap-2 mb-3">
-              <Keyboard className="h-4 w-4 text-[#06B6D4]" />
-              <h3 className="text-[14px] font-semibold text-[#E5E5E5]">Keyboard Shortcuts</h3>
+              <Keyboard className="h-4 w-4 text-[var(--accent)]" />
+              <h3 className="text-[14px] font-semibold text-[var(--text-primary)]">Keyboard Shortcuts</h3>
             </div>
             <div className="space-y-2 text-[12.5px]">
               <ShortcutRow keys={["←", "→"]} desc="Adjust scan rate (±10 mV/s, snapped to 5)" />
@@ -599,7 +599,7 @@ export function LectureMode() {
               <ShortcutRow keys={["?"]} desc="Toggle this help overlay" />
               <ShortcutRow keys={["Esc"]} desc="Close this overlay" />
             </div>
-            <div className="mt-4 text-[10.5px] text-[#525252] border-t border-[#1F2937] pt-3">
+            <div className="mt-4 text-[10.5px] text-[var(--text-secondary)] border-t border-[var(--border)] pt-3">
               Shortcuts are disabled while typing in form inputs. Simulations are debounced 300 ms.
             </div>
           </motion.div>
@@ -636,10 +636,10 @@ function CompactSlider({
   const fillPct = ((value - min) / (max - min)) * 100;
   return (
     <div className="flex items-center gap-2 min-w-[180px] flex-1 max-w-[280px]">
-      <label className="text-[11px] font-medium text-[#A3A3A3] whitespace-nowrap font-mono">
+      <label className="text-[11px] font-medium text-[var(--text-secondary)] whitespace-nowrap font-mono">
         {label}
         {hint && (
-          <span className="ml-1 text-[9px] text-[#525252]" title={`Keyboard: ${hint}`}>
+          <span className="ml-1 text-[9px] text-[var(--text-secondary)]" title={`Keyboard: ${hint}`}>
             {hint}
           </span>
         )}
@@ -657,9 +657,9 @@ function CompactSlider({
           accentColor: color,
         }}
       />
-      <span className="text-[11.5px] font-semibold tabular-nums text-[#E5E5E5] whitespace-nowrap min-w-[64px] text-right">
+      <span className="text-[11.5px] font-semibold tabular-nums text-[var(--text-primary)] whitespace-nowrap min-w-[64px] text-right">
         {value}
-        {unit && <span className="ml-0.5 text-[9.5px] text-[#737373]">{unit}</span>}
+        {unit && <span className="ml-0.5 text-[9.5px] text-[var(--text-secondary)]">{unit}</span>}
       </span>
     </div>
   );
@@ -668,7 +668,7 @@ function CompactSlider({
 function ReadoutRow({ label, value, color }: { label: string; value: string; color: string }) {
   return (
     <div className="flex items-center justify-between">
-      <span className="text-[11px] font-mono text-[#737373]">{label}</span>
+      <span className="text-[11px] font-mono text-[var(--text-secondary)]">{label}</span>
       <span className="text-[11.5px] font-semibold tabular-nums" style={{ color }}>{value}</span>
     </div>
   );
@@ -694,12 +694,12 @@ function ValidationChip({
     >
       <div className="flex items-center gap-1.5">
         <Icon className="h-3 w-3" style={{ color }} />
-        <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#525252]">{label}</span>
+        <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{label}</span>
       </div>
       <div className="mt-0.5 text-[13px] font-bold tabular-nums truncate" style={{ color }}>
         {value}
       </div>
-      {hint && <div className="text-[9.5px] text-[#525252] truncate">{hint}</div>}
+      {hint && <div className="text-[9.5px] text-[var(--text-secondary)] truncate">{hint}</div>}
     </div>
   );
 }
@@ -711,13 +711,13 @@ function ShortcutRow({ keys, desc }: { keys: string[]; desc: string }) {
         {keys.map((k) => (
           <kbd
             key={k}
-            className="inline-flex h-6 min-w-6 items-center justify-center rounded border border-[#1F2937] bg-[#0A0E1A] px-1.5 font-mono text-[11px] font-semibold text-[#E5E5E5] shadow-[0_2px_0_#1F2937]"
+            className="inline-flex h-6 min-w-6 items-center justify-center rounded border border-[var(--border)] bg-[var(--bg)] px-1.5 font-mono text-[11px] font-semibold text-[var(--text-primary)] shadow-[0_2px_0_var(--border)]"
           >
             {k}
           </kbd>
         ))}
       </div>
-      <span className="text-[#A3A3A3]">{desc}</span>
+      <span className="text-[var(--text-secondary)]">{desc}</span>
     </div>
   );
 }

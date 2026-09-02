@@ -149,7 +149,7 @@ const MECHANISMS: MechanismPreset[] = [
     hints: ["Duck shape preserved", "ΔE_p > 59 mV (often 80–150 mV)", "Peak heights slightly asymmetric", "Worsens as scan rate ↑"],
     shapeExplanation:
       "The electron-transfer rate constant k⁰ is comparable to the scan rate, so the Nernst equilibrium can't keep up. This widens the peak separation beyond 59 mV and introduces slight asymmetry between forward and reverse peaks.",
-    color: "#06B6D4",
+    color: "#06B6D4",  // categorical: Quasi-E mechanism
     source: "synthetic",
     generate: () => generateQuasiE(),
   },

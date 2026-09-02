@@ -218,11 +218,11 @@ function MultiCvChart({ series, height = 360 }: MultiCvChartProps) {
             {/* Faint grid */}
             {xTicks.map((t, i) => {
               const px = layout.x(t);
-              return <line key={`xg-${i}`} x1={px} y1={PAD_T} x2={px} y2={H - PAD_B} stroke="#141A28" strokeWidth={1} />;
+              return <line key={`xg-${i}`} x1={px} y1={PAD_T} x2={px} y2={H - PAD_B} stroke="var(--border)" strokeWidth={1} />;
             })}
             {yTicks.map((t, i) => {
               const py = layout.y(t);
-              return <line key={`yg-${i}`} x1={PAD_L} y1={py} x2={W - PAD_R} y2={py} stroke="#141A28" strokeWidth={1} />;
+              return <line key={`yg-${i}`} x1={PAD_L} y1={py} x2={W - PAD_R} y2={py} stroke="var(--border)" strokeWidth={1} />;
             })}
 
             {/* Zero axes (dashed) */}
@@ -374,11 +374,11 @@ function IpVsSqrtVPlot({
             {/* grid */}
             {xTicks.map((t, i) => {
               const px = layout.x(t);
-              return <line key={`xg-${i}`} x1={px} y1={PAD_T} x2={px} y2={H - PAD_B} stroke="#141A28" strokeWidth={1} />;
+              return <line key={`xg-${i}`} x1={px} y1={PAD_T} x2={px} y2={H - PAD_B} stroke="var(--border)" strokeWidth={1} />;
             })}
             {yTicks.map((t, i) => {
               const py = layout.y(t);
-              return <line key={`yg-${i}`} x1={PAD_L} y1={py} x2={W - PAD_R} y2={py} stroke="#141A28" strokeWidth={1} />;
+              return <line key={`yg-${i}`} x1={PAD_L} y1={py} x2={W - PAD_R} y2={py} stroke="var(--border)" strokeWidth={1} />;
             })}
             {/* axes */}
             <line x1={PAD_L} y1={PAD_T} x2={PAD_L} y2={H - PAD_B} stroke={C.border} strokeWidth={1.5} />
