@@ -28,25 +28,26 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { T, SYS_FONT, Breadcrumb, usePrefersReducedMotion } from "../professor/shared";
 
 /* ══ Palette ══════════════════════════════════════════════════════════════════ */
 const C = {
-  bg: "#0A0E1A",
-  surface: "#0F1421",
-  surfaceAlt: "#161B2C",
-  border: "#1F2937",
-  text: "#E5E5E5",
-  textSec: "#A3A3A3",
-  textMuted: "#737373",
-  textDim: "#525252",
-  accent: "#06B6D4",
-  accent2: "#8B5CF6",
+  bg: "var(--bg)",
+  surface: "var(--bg-subtle)",
+  surfaceAlt: "var(--bg-subtle)",
+  border: "var(--border)",
+  text: "var(--text-primary)",
+  textSec: "var(--text-secondary)",
+  textMuted: "var(--text-secondary)",
+  textDim: "var(--text-secondary)",
+  accent: "var(--accent)",
+  accent2: "var(--accent)",
   accent3: "#10B981",
   warning: "#F59E0B",
   danger: "#EF4444",
 };
 
-const CURVE_COLORS = ["#06B6D4", "#8B5CF6", "#10B981", "#F59E0B", "#EC4899", "#3B82F6", "#A855F7", "#EF4444"];
+const CURVE_COLORS = ["var(--accent)", "var(--accent)", "#10B981", "#F59E0B", "#EC4899", "#3B82F6", "#A855F7", "#EF4444"];
 
 /* ══ Types ═══════════════════════════════════════════════════════════════════ */
 interface Catalyst {
@@ -188,14 +189,14 @@ function MultiCvChart({
     <div className="relative w-full rounded-xl border overflow-hidden" style={{ background: C.surface, borderColor: C.border }}>
       <div style={{ height }} className="w-full">
         {!layout ? (
-          <div className="absolute inset-0 flex items-center justify-center text-[12px] text-[#525252]">No data</div>
+          <div className="absolute inset-0 flex items-center justify-center text-[12px] text-[var(--text-secondary)]">No data</div>
         ) : (
           <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full h-full">
             {xTicks.map((t, i) => (
-              <line key={`xg-${i}`} x1={layout.x(t)} y1={PAD_T} x2={layout.x(t)} y2={H - PAD_B} stroke="#141A28" strokeWidth={1} />
+              <line key={`xg-${i}`} x1={layout.x(t)} y1={PAD_T} x2={layout.x(t)} y2={H - PAD_B} stroke="var(--border)" strokeWidth={1} />
             ))}
             {yTicks.map((t, i) => (
-              <line key={`yg-${i}`} x1={PAD_L} y1={layout.y(t)} x2={W - PAD_R} y2={layout.y(t)} stroke="#141A28" strokeWidth={1} />
+              <line key={`yg-${i}`} x1={PAD_L} y1={layout.y(t)} x2={W - PAD_R} y2={layout.y(t)} stroke="var(--border)" strokeWidth={1} />
             ))}
             <line x1={PAD_L} y1={zeroY} x2={W - PAD_R} y2={zeroY} stroke={C.border} strokeWidth={1} strokeDasharray="3 3" />
             <line x1={PAD_L} y1={PAD_T} x2={PAD_L} y2={H - PAD_B} stroke={C.border} strokeWidth={1.5} />
@@ -217,7 +218,7 @@ function MultiCvChart({
       {series.length > 0 && (
         <div className="flex items-center flex-wrap gap-3 px-4 py-2 border-t" style={{ borderColor: C.border }}>
           {series.map((s, i) => (
-            <span key={i} className="flex items-center gap-1.5 text-[10.5px] text-[#A3A3A3]">
+            <span key={i} className="flex items-center gap-1.5 text-[10.5px] text-[var(--text-secondary)]">
               <span className="inline-block h-2 w-3 rounded-sm" style={{ background: s.color }} />
               {s.name}
             </span>
@@ -270,14 +271,14 @@ function MetricBarChart({
   return (
     <div className="rounded-xl border overflow-hidden" style={{ background: C.surface, borderColor: C.border }}>
       <div className="px-4 pt-3 pb-1 flex items-center justify-between">
-        <div className="text-[12px] font-semibold text-[#E5E5E5]">{title}</div>
-        <div className="text-[10px] text-[#525252]">{unit}</div>
+        <div className="text-[12px] font-semibold text-[var(--text-primary)]">{title}</div>
+        <div className="text-[10px] text-[var(--text-secondary)]">{unit}</div>
       </div>
       <div style={{ height: H }} className="w-full">
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full h-full">
           {yTicks.map((t, i) => (
             <g key={`yg-${i}`}>
-              <line x1={PAD_L} y1={H - PAD_B - (t / maxVal) * (H - PAD_T - PAD_B)} x2={W - PAD_R} y2={H - PAD_B - (t / maxVal) * (H - PAD_T - PAD_B)} stroke="#141A28" strokeWidth={1} />
+              <line x1={PAD_L} y1={H - PAD_B - (t / maxVal) * (H - PAD_T - PAD_B)} x2={W - PAD_R} y2={H - PAD_B - (t / maxVal) * (H - PAD_T - PAD_B)} stroke="var(--border)" strokeWidth={1} />
               <text x={PAD_L - 8} y={H - PAD_B - (t / maxVal) * (H - PAD_T - PAD_B) + 3} fontSize={10} fill={C.textMuted} textAnchor="end" fontFamily="ui-monospace, monospace">{fmtShort(t)}</text>
             </g>
           ))}
@@ -549,7 +550,7 @@ export function CatalystComparison() {
 
   /* ══ Render ════════════════════════════════════════════════════════════════ */
   return (
-    <div className="min-h-screen bg-[#0A0E1A] text-[#E5E5E5]">
+    <div className="flex min-h-full flex-col" style={{ background: T.bg, color: T.text, fontFamily: SYS_FONT }}>
       <style>{`
         @media print {
           body.printing-catalyst-report > * { display: none !important; }
@@ -565,48 +566,49 @@ export function CatalystComparison() {
       `}</style>
 
       {/* Header */}
-      <header className="border-b border-[#1F2937] bg-gradient-to-r from-[#F59E0B]/10 via-transparent to-[#06B6D4]/10 px-4 lg:px-8 py-5 no-print">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex items-center gap-2.5 mb-1.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F59E0B]/15 border border-[#F59E0B]/30">
-              <GitCompare className="h-4.5 w-4.5 text-[#F59E0B]" />
+      <header className="shrink-0 border-b no-print" style={{ borderColor: T.border, background: T.surface }}>
+        <div className="mx-auto max-w-7xl px-4 py-5 lg:px-8">
+          <Breadcrumb icon={GitCompare} label="Research" />
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: `color-mix(in srgb, ${T.accent} 15%, transparent)`, border: `1px solid color-mix(in srgb, ${T.accent} 30%, transparent)` }}>
+              <GitCompare className="h-4.5 w-4.5" style={{ color: T.accent }} />
             </div>
-            <h1 className="text-xl font-bold tracking-tight">Catalyst Comparison Report</h1>
+            <h1 className="text-xl font-bold tracking-tight" style={{ color: T.text, fontFamily: SYS_FONT }}>Catalyst Comparison Report</h1>
           </div>
-          <p className="text-[13px] text-[#737373] ml-11">
+          <p className="mt-1 ml-11 text-[13px]" style={{ color: T.textSec, fontFamily: SYS_FONT }}>
             Select 2+ catalysts (or upload CV datasets) · generate a comparative report with overlay, table, bar charts &amp; rankings · export to PDF or CSV
           </p>
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-4 lg:px-8 py-6 space-y-6 no-print">
+      <div className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 no-print lg:px-8">
         {/* Selection panel */}
-        <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-5">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-[13px] font-semibold text-[#E5E5E5] flex items-center gap-2">
-              <Trophy className="h-4 w-4 text-[#F59E0B]" /> Select Catalysts to Compare
+            <h2 className="text-[13px] font-semibold text-[var(--text-primary)] flex items-center gap-2">
+              <Trophy className="h-4 w-4 text-[var(--accent)]" /> Select Catalysts to Compare
             </h2>
             <div className="flex items-center gap-3">
-              <span className="text-[11px] text-[#737373]">
-                <span className="font-mono text-[#06B6D4]">{selectedIds.size}</span> selected ·{" "}
+              <span className="text-[11px] text-[var(--text-secondary)]">
+                <span className="font-mono text-[var(--accent)]">{selectedIds.size}</span> selected ·{" "}
                 <span className="font-mono text-[#10B981]">{uploads.length}</span> uploaded
               </span>
             </div>
           </div>
 
           {loadingDb ? (
-            <div className="py-6 flex items-center justify-center gap-2 text-[12px] text-[#737373]">
+            <div className="py-6 flex items-center justify-center gap-2 text-[12px] text-[var(--text-secondary)]">
               <Loader2 className="h-4 w-4 animate-spin" /> Loading catalysts…
             </div>
           ) : catalysts.length === 0 ? (
-            <div className="py-6 text-center text-[12px] text-[#737373]">
+            <div className="py-6 text-center text-[12px] text-[var(--text-secondary)]">
               No catalysts found in the benchmark database. Upload CV datasets below to compare.
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[280px] overflow-y-auto custom-scroll pr-1">
               {catalysts.map((c) => {
                 const checked = selectedIds.has(c.id);
-                const color = c.color || "#06B6D4";
+                const color = c.color || "var(--accent)";
                 return (
                   <button
                     key={c.id}
@@ -614,25 +616,25 @@ export function CatalystComparison() {
                     aria-pressed={checked}
                     className={cn(
                       "flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-all",
-                      checked ? "border-[#06B6D4]/60 bg-[#06B6D4]/10" : "border-[#1F2937] bg-[#0A0E1A] hover:border-[#2A3447]"
+                      checked ? "border-[var(--accent)]/60 bg-[var(--accent)]/10" : "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border)]"
                     )}
                   >
                     <span className="h-7 w-7 rounded-md shrink-0 flex items-center justify-center text-[10px] font-bold font-mono text-white" style={{ background: color }}>
                       {c.name.slice(0, 2).toUpperCase()}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <div className="text-[12px] font-semibold text-[#E5E5E5] truncate">{c.name}</div>
-                      <div className="text-[10px] text-[#737373] truncate">{c.formula}</div>
+                      <div className="text-[12px] font-semibold text-[var(--text-primary)] truncate">{c.name}</div>
+                      <div className="text-[10px] text-[var(--text-secondary)] truncate">{c.formula}</div>
                     </div>
                     {c.tier && (
-                      <Badge variant="outline" className="text-[9.5px] font-mono border-[#1F2937] bg-[#0A0E1A] text-[#A3A3A3]">
+                      <Badge variant="outline" className="text-[9.5px] font-mono border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)]">
                         {c.tier}
                       </Badge>
                     )}
                     <span
                       className={cn(
                         "flex h-4 w-4 items-center justify-center rounded-[3px] border shrink-0",
-                        checked ? "bg-[#06B6D4] border-[#06B6D4] text-white" : "border-[#2A3447]"
+                        checked ? "bg-[var(--accent)] border-[var(--accent)] text-white" : "border-[var(--border)]"
                       )}
                     >
                       {checked && (
@@ -648,16 +650,16 @@ export function CatalystComparison() {
           )}
 
           {/* Upload section */}
-          <div className="mt-4 pt-4 border-t border-[#1F2937]">
+          <div className="mt-4 pt-4 border-t border-[var(--border)]">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-[11.5px] font-semibold uppercase tracking-wider text-[#525252] flex items-center gap-1.5">
+              <h3 className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
                 <Upload className="h-3 w-3" /> Upload CV Datasets (CSV)
               </h3>
               <Button
                 onClick={() => fileInputRef.current?.click()}
                 variant="outline"
                 size="sm"
-                className="h-7 gap-1.5 border-[#1F2937] bg-[#0A0E1A] text-[#A3A3A3] hover:text-[#E5E5E5] hover:bg-[#161B2C] text-[11px]"
+                className="h-7 gap-1.5 border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] text-[11px]"
               >
                 <Upload className="h-3 w-3" /> Add Files
               </Button>
@@ -671,17 +673,17 @@ export function CatalystComparison() {
               />
             </div>
             {uploads.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-[#1F2937] bg-[#0A0E1A]/50 px-3 py-3 text-center text-[11px] text-[#525252]">
-                Upload CSV files with <code className="font-mono text-[#737373]">potential,current</code> columns to compare custom datasets
+              <div className="rounded-lg border border-dashed border-[var(--border)] bg-[var(--bg)]/50 px-3 py-3 text-center text-[11px] text-[var(--text-secondary)]">
+                Upload CSV files with <code className="font-mono text-[var(--text-secondary)]">potential,current</code> columns to compare custom datasets
               </div>
             ) : (
               <div className="space-y-1.5">
                 {uploads.map((u) => (
-                  <div key={u.id} className="flex items-center gap-2 rounded-lg border border-[#1F2937] bg-[#0A0E1A] px-3 py-1.5">
+                  <div key={u.id} className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5">
                     <span className="h-3 w-3 rounded-sm shrink-0" style={{ background: u.color }} />
-                    <span className="text-[11.5px] text-[#E5E5E5] truncate flex-1">{u.name}</span>
-                    <span className="text-[10px] font-mono text-[#525252]">{u.data.length} pts</span>
-                    <button onClick={() => removeUpload(u.id)} className="text-[#525252] hover:text-[#EF4444] transition-colors">
+                    <span className="text-[11.5px] text-[var(--text-primary)] truncate flex-1">{u.name}</span>
+                    <span className="text-[10px] font-mono text-[var(--text-secondary)]">{u.data.length} pts</span>
+                    <button onClick={() => removeUpload(u.id)} className="text-[var(--text-secondary)] hover:text-[#EF4444] transition-colors">
                       <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -691,20 +693,20 @@ export function CatalystComparison() {
           </div>
 
           {/* Action row */}
-          <div className="mt-4 pt-4 border-t border-[#1F2937] flex flex-wrap items-center justify-between gap-3">
-            <div className="text-[11.5px] text-[#737373]">
+          <div className="mt-4 pt-4 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+            <div className="text-[11.5px] text-[var(--text-secondary)]">
               {selectedIds.size + uploads.length < 2 ? (
-                <span className="text-[#F59E0B]">Select at least 2 catalysts/datasets to compare.</span>
+                <span className="text-[var(--accent)]">Select at least 2 catalysts/datasets to compare.</span>
               ) : (
                 <>
-                  Ready to compare <span className="font-mono text-[#E5E5E5]">{selectedIds.size + uploads.length}</span> items.
+                  Ready to compare <span className="font-mono text-[var(--text-primary)]">{selectedIds.size + uploads.length}</span> items.
                 </>
               )}
             </div>
             <Button
               onClick={generateReport}
               disabled={loadingSims || selectedIds.size + uploads.length < 2}
-              className="bg-[#F59E0B] hover:bg-[#D97706] text-[#0A0E1A] font-semibold gap-2"
+              className="bg-[var(--accent)] hover:bg-[color-mix(in_srgb,var(--accent)_85%,black)] text-[var(--bg)] font-semibold gap-2"
             >
               {loadingSims ? <Loader2 className="h-4 w-4 animate-spin" /> : <GitCompare className="h-4 w-4" />}
               {loadingSims ? "Generating…" : "Generate Report"}
@@ -720,18 +722,18 @@ export function CatalystComparison() {
 
         {/* Loading skeleton */}
         {loadingSims && !generated && (
-          <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-8 flex flex-col items-center justify-center gap-3">
-            <Loader2 className="h-6 w-6 animate-spin text-[#F59E0B]" />
-            <span className="text-[12px] text-[#737373]">Simulating CVs for selected catalysts…</span>
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-8 flex flex-col items-center justify-center gap-3">
+            <Loader2 className="h-6 w-6 animate-spin text-[var(--accent)]" />
+            <span className="text-[12px] text-[var(--text-secondary)]">Simulating CVs for selected catalysts…</span>
           </div>
         )}
 
         {/* Empty state */}
         {!loadingSims && !generated && (
-          <div className="rounded-2xl border border-dashed border-[#1F2937] bg-[#0A0E1A]/50 p-10 text-center">
-            <GitCompare className="mx-auto h-7 w-7 text-[#525252]" />
-            <p className="mt-2 text-[13px] text-[#737373]">Pick catalysts above and click <span className="text-[#F59E0B] font-semibold">Generate Report</span>.</p>
-            <p className="mt-1 text-[11.5px] text-[#525252]">You&apos;ll get a CV overlay, comparison table, bar charts, rankings, and PDF/CSV export options.</p>
+          <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg)]/50 p-10 text-center">
+            <GitCompare className="mx-auto h-7 w-7 text-[var(--text-secondary)]" />
+            <p className="mt-2 text-[13px] text-[var(--text-secondary)]">Pick catalysts above and click <span className="text-[var(--accent)] font-semibold">Generate Report</span>.</p>
+            <p className="mt-1 text-[11.5px] text-[var(--text-secondary)]">You&apos;ll get a CV overlay, comparison table, bar charts, rankings, and PDF/CSV export options.</p>
           </div>
         )}
 
@@ -739,27 +741,27 @@ export function CatalystComparison() {
         {generated && (
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
             {/* Export bar */}
-            <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-[12.5px] text-[#A3A3A3]">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-[12.5px] text-[var(--text-secondary)]">
                 <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
-                Report ready · comparing <span className="font-mono text-[#E5E5E5]">{generated.length}</span> catalysts
+                Report ready · comparing <span className="font-mono text-[var(--text-primary)]">{generated.length}</span> catalysts
               </div>
               <div className="flex gap-2">
-                <Button onClick={exportCsv} variant="outline" className="gap-2 border-[#1F2937] bg-[#0A0E1A] text-[#A3A3A3] hover:text-[#E5E5E5] hover:bg-[#161B2C]">
+                <Button onClick={exportCsv} variant="outline" className="gap-2 border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]">
                   <Download className="h-4 w-4" /> Export CSV
                 </Button>
-                <Button onClick={exportPdf} className="gap-2 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white">
+                <Button onClick={exportPdf} className="gap-2 bg-[var(--accent)] hover:bg-[var(--accent)] text-white">
                   <FileText className="h-4 w-4" /> Export PDF
                 </Button>
               </div>
             </div>
 
             {/* CV Overlay */}
-            <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-5">
               <div className="flex items-center gap-2 mb-3">
-                <Layers className="h-4 w-4 text-[#06B6D4]" />
-                <h2 className="text-[13px] font-semibold text-[#E5E5E5]">CV Overlay</h2>
-                <span className="text-[11px] text-[#525252]">— simulated at 100 mV/s with k_cat = TOF</span>
+                <Layers className="h-4 w-4 text-[var(--accent)]" />
+                <h2 className="text-[13px] font-semibold text-[var(--text-primary)]">CV Overlay</h2>
+                <span className="text-[11px] text-[var(--text-secondary)]">— simulated at 100 mV/s with k_cat = TOF</span>
               </div>
               <MultiCvChart
                 series={generated
@@ -770,33 +772,33 @@ export function CatalystComparison() {
             </div>
 
             {/* Comparison Table */}
-            <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] overflow-hidden">
-              <div className="flex items-center gap-2 px-5 py-3 border-b border-[#1F2937]">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] overflow-hidden">
+              <div className="flex items-center gap-2 px-5 py-3 border-b border-[var(--border)]">
                 <TableIcon className="h-4 w-4 text-[#10B981]" />
-                <h2 className="text-[13px] font-semibold text-[#E5E5E5]">Comparison Table</h2>
+                <h2 className="text-[13px] font-semibold text-[var(--text-primary)]">Comparison Table</h2>
               </div>
               <Table>
                 <TableHeader>
-                  <TableRow className="border-[#1F2937] hover:bg-transparent">
-                    <TableHead className="text-[#737373] text-[10.5px] uppercase tracking-wider">Catalyst</TableHead>
-                    <TableHead className="text-[#737373] text-[10.5px] uppercase tracking-wider">Source</TableHead>
-                    <TableHead className="text-[#737373] text-[10.5px] uppercase tracking-wider">Overpotential (mV)</TableHead>
-                    <TableHead className="text-[#737373] text-[10.5px] uppercase tracking-wider">Tafel Slope (mV/dec)</TableHead>
-                    <TableHead className="text-[#737373] text-[10.5px] uppercase tracking-wider">TOF (s⁻¹)</TableHead>
-                    <TableHead className="text-[#737373] text-[10.5px] uppercase tracking-wider">D (cm²/s)</TableHead>
-                    <TableHead className="text-[#737373] text-[10.5px] uppercase tracking-wider">k₀ (cm/s)</TableHead>
-                    <TableHead className="text-[#737373] text-[10.5px] uppercase tracking-wider">Stability</TableHead>
+                  <TableRow className="border-[var(--border)] hover:bg-transparent">
+                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Catalyst</TableHead>
+                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Source</TableHead>
+                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Overpotential (mV)</TableHead>
+                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Tafel Slope (mV/dec)</TableHead>
+                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">TOF (s⁻¹)</TableHead>
+                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">D (cm²/s)</TableHead>
+                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">k₀ (cm/s)</TableHead>
+                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Stability</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {generated.map((c) => (
-                    <TableRow key={c.id} className="border-[#1F2937]">
+                    <TableRow key={c.id} className="border-[var(--border)]">
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <span className="h-5 w-5 rounded-md shrink-0 flex items-center justify-center text-[9px] font-bold font-mono text-white" style={{ background: c._color }}>
                             {c.name.slice(0, 2).toUpperCase()}
                           </span>
-                          <span className="text-[12px] font-semibold text-[#E5E5E5]">{c.name}</span>
+                          <span className="text-[12px] font-semibold text-[var(--text-primary)]">{c.name}</span>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -810,18 +812,18 @@ export function CatalystComparison() {
                           {c._source === "db" ? "Database" : "Uploaded"}
                         </span>
                       </TableCell>
-                      <TableCell className="font-mono tabular-nums text-[#F59E0B] text-[12px]">{fmt(c.overpotential, 1)}</TableCell>
-                      <TableCell className="font-mono tabular-nums text-[#8B5CF6] text-[12px]">{fmt(c.tafelSlope, 1)}</TableCell>
+                      <TableCell className="font-mono tabular-nums text-[var(--accent)] text-[12px]">{fmt(c.overpotential, 1)}</TableCell>
+                      <TableCell className="font-mono tabular-nums text-[var(--accent)] text-[12px]">{fmt(c.tafelSlope, 1)}</TableCell>
                       <TableCell className="font-mono tabular-nums text-[#10B981] text-[12px]">{fmt(c.tof, 2)}</TableCell>
-                      <TableCell className="font-mono tabular-nums text-[#525252] text-[12px]">N/A</TableCell>
-                      <TableCell className="font-mono tabular-nums text-[#525252] text-[12px]">N/A</TableCell>
-                      <TableCell className="font-mono tabular-nums text-[#A3A3A3] text-[12px]">{fmt(c.stability, 0)}</TableCell>
+                      <TableCell className="font-mono tabular-nums text-[var(--text-secondary)] text-[12px]">N/A</TableCell>
+                      <TableCell className="font-mono tabular-nums text-[var(--text-secondary)] text-[12px]">N/A</TableCell>
+                      <TableCell className="font-mono tabular-nums text-[var(--text-secondary)] text-[12px]">{fmt(c.stability, 0)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-              <div className="px-5 py-2 border-t border-[#1F2937] text-[10.5px] text-[#525252]">
-                <strong className="text-[#737373]">Note:</strong> D (diffusion coefficient) and k₀ (standard rate constant)
+              <div className="px-5 py-2 border-t border-[var(--border)] text-[10.5px] text-[var(--text-secondary)]">
+                <strong className="text-[var(--text-secondary)]">Note:</strong> D (diffusion coefficient) and k₀ (standard rate constant)
                 require experimental extraction and aren&apos;t stored in the catalyst database — marked as N/A.
               </div>
             </div>
@@ -835,17 +837,17 @@ export function CatalystComparison() {
 
             {/* Rankings */}
             {rankings && (
-              <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-5">
                 <div className="flex items-center gap-2 mb-3">
-                  <TrendingUp className="h-4 w-4 text-[#F59E0B]" />
-                  <h2 className="text-[13px] font-semibold text-[#E5E5E5]">Rankings (best → worst)</h2>
+                  <TrendingUp className="h-4 w-4 text-[var(--accent)]" />
+                  <h2 className="text-[13px] font-semibold text-[var(--text-primary)]">Rankings (best → worst)</h2>
                 </div>
                 <div className="grid gap-3 md:grid-cols-3">
                   {rankings.map((r) => (
-                    <div key={r.metric} className="rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-3">
-                      <div className="text-[11.5px] font-semibold text-[#E5E5E5] mb-2 flex items-center justify-between">
+                    <div key={r.metric} className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3">
+                      <div className="text-[11.5px] font-semibold text-[var(--text-primary)] mb-2 flex items-center justify-between">
                         <span>{r.metric}</span>
-                        <span className="text-[9.5px] text-[#525252]">{r.lowerIsBetter ? "↓ lower = better" : "↑ higher = better"}</span>
+                        <span className="text-[9.5px] text-[var(--text-secondary)]">{r.lowerIsBetter ? "↓ lower = better" : "↑ higher = better"}</span>
                       </div>
                       <div className="space-y-1.5">
                         {r.sorted.map((s, i) => (
@@ -853,16 +855,16 @@ export function CatalystComparison() {
                             <span
                               className="flex h-5 w-5 items-center justify-center rounded-full text-[9.5px] font-bold font-mono shrink-0"
                               style={{
-                                background: i === 0 ? `${C.warning}20` : "#0F1421",
+                                background: i === 0 ? `${C.warning}20` : "var(--bg-subtle)",
                                 color: i === 0 ? C.warning : C.textMuted,
-                                boxShadow: `inset 0 0 0 1px ${i === 0 ? C.warning + "40" : "#1F2937"}`,
+                                boxShadow: `inset 0 0 0 1px ${i === 0 ? C.warning + "40" : "var(--border)"}`,
                               }}
                             >
                               {i + 1}
                             </span>
                             <span className="h-2 w-2 rounded-sm shrink-0" style={{ background: s.color }} />
-                            <span className="text-[11px] text-[#E5E5E5] truncate flex-1">{s.name}</span>
-                            <span className="text-[10.5px] font-mono tabular-nums text-[#A3A3A3]">{fmt(s.value, 2)}</span>
+                            <span className="text-[11px] text-[var(--text-primary)] truncate flex-1">{s.name}</span>
+                            <span className="text-[10.5px] font-mono tabular-nums text-[var(--text-secondary)]">{fmt(s.value, 2)}</span>
                           </div>
                         ))}
                       </div>

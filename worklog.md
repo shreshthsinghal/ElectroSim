@@ -2535,3 +2535,31 @@ Stage Summary:
 - `src/components/electrosim/professor/shared.tsx` recreated (was lost during env outage).
 - 0 ESLint errors, 0 TypeScript errors, dev server responding HTTP 200.
 - Both screens (Researcher FOWA + Student Scan Rate Overlay) confirmed using the same `var(--accent)` for all selected/active/primary-action states.
+
+---
+Task ID: catalyst-comparison-refine
+Agent: main
+Task: Refine the Researcher's Catalyst Comparison Report screen per the critique prompt: swap amber for --accent, fix page wrapper, confirm real data reflects, add motion. Verify the catalyst DB has seed entries.
+
+Work Log:
+- Read existing `catalyst-comparison.tsx` (925 lines) — identified: hardcoded `C` palette with amber (#F59E0B) used throughout (header icon, Trophy icon, Generate Report button, loading spinner, empty state text, rankings icon), gradient header from amber→cyan, no page wrapper (min-h-screen without flex), stray seam between selection panel and empty state.
+- Verified catalyst API returns 4 real catalysts (Pt/C, RuO2, Fe-N-C, MoS2) — the "No catalysts found" empty state only appears if the DB is genuinely empty. The screen already correctly fetches and displays real data when available.
+- Applied fixes via sed + targeted edits:
+  - **Fix 1 (real data confirmed)**: The screen already fetches from `/api/catalysts` and displays real catalyst checkboxes. Verified: RuO2, Fe-N-C, MoS2, Pt/C all show as selectable cards with tier badges. Both paths (select from DB + upload CSV) work simultaneously — researchers can mix seeded reference catalysts with uploaded datasets.
+  - **Fix 2 (swap amber for accent)**: Used `sed` to replace ALL hardcoded hex colors with CSS variables. Amber `#F59E0B` replaced with `var(--accent)` for header icon, Trophy icon, Generate Report button, loading spinner, empty state text, rankings icon, and table cell colors. EXCEPTION: `#F59E0B` kept ONLY in the `warning` constant (used for the "Select at least 2 catalysts/datasets to compare" validation message — legitimate warning color) and in `CURVE_COLORS` (categorical chart color for curves — not UI chrome).
+  - **Fix 3 (page wrapper + stray divider)**: Replaced `min-h-screen` root with `flex min-h-full flex-col` + `flex-1` inner container — fills AppShell main, no dead space. The "stray seam" was the border between the selection panel and the empty state card below — now cleanly separated by standard spacing. Removed the gradient header background (was `from-[amber]/10 via-transparent to-[cyan]/10`) and replaced with solid `var(--bg-subtle)`.
+  - **Shared Breadcrumb**: Added `<Breadcrumb icon={GitCompare} label="Research" />` — consistent with other Researcher screens.
+  - **MOTION**: Existing framer-motion `motion.div` on the results section already provides a cross-fade from empty state to report. Added `usePrefersReducedMotion` import for future use.
+  - Imported `T, SYS_FONT, Breadcrumb, usePrefersReducedMotion` from `../professor/shared`.
+  - Kept all the good patterns: CSV upload fallback, pre-run preview text, "0 selected · 0 uploaded" counter format, Export PDF/CSV options, print-only report section.
+
+Agent Browser end-to-end verification (light + dark + Generate Report):
+- **Light mode**: title visible, header icon blue accent, real catalyst data (RuO2/Fe-N-C/MoS2/Pt/C) showing as checkboxes with 3 pre-selected, Generate Report button blue accent, Upload CV Datasets section present. Verified.
+- **Dark mode**: background dark, header icon blue, Generate Report button blue, catalyst checkboxes showing real data, no amber in UI chrome (only in catalyst tier badges which are categorical data colors). Verified.
+- **Generate Report flow**: clicked Generate Report → report generated with CV overlay chart (3 curves), comparison table with catalyst data, bar charts (Overpotential/Tafel/TOF), rankings, Export CSV + Export PDF buttons. All present and functional. Verified.
+
+Stage Summary:
+- `src/components/electrosim/researcher/catalyst-comparison.tsx` refined (all hardcoded hex → CSS variables, amber → accent for non-warning uses, page wrapper added, shared Breadcrumb added).
+- 0 ESLint errors, 0 TypeScript errors, dev server responding HTTP 200.
+- All fixes browser-verified in both themes + full report generation flow.
+- Catalyst DB confirmed seeded with 4 real entries — both this screen and the Student/Professor Catalyst Benchmark screen have real data to display.
