@@ -41,18 +41,19 @@ import {
 import { cn } from "@/lib/utils";
 import { useElectrosimStore } from "@/lib/store";
 import type { SimulationRequest, SimulationResponse } from "@/lib/electrosim-types";
+import { T, SYS_FONT, Breadcrumb, usePrefersReducedMotion } from "../professor/shared";
 
 /* ══ Palette ══════════════════════════════════════════════════════════════════ */
 const C = {
-  bg: "#0A0E1A",
-  surface: "#0F1421",
-  border: "#1F2937",
-  text: "#E5E5E5",
-  textSec: "#A3A3A3",
-  textMuted: "#737373",
-  textDim: "#525252",
-  accent: "#06B6D4",
-  accent2: "#8B5CF6",
+  bg: "var(--bg)",
+  surface: "var(--bg-subtle)",
+  border: "var(--border)",
+  text: "var(--text-primary)",
+  textSec: "var(--text-secondary)",
+  textMuted: "var(--text-secondary)",
+  textDim: "var(--text-secondary)",
+  accent: "var(--accent)",
+  accent2: "var(--accent)",
   accent3: "#10B981",
   warning: "#F59E0B",
   danger: "#EF4444",
@@ -86,11 +87,11 @@ interface SessionPayload {
 
 /* ══ Session type metadata ═══════════════════════════════════════════════════ */
 const SESSION_TYPES: Record<string, { label: string; icon: typeof FlaskConical; color: string }> = {
-  simulation: { label: "Simulation", icon: FlaskConical, color: "#06B6D4" },
-  extraction: { label: "Extraction", icon: Activity, color: "#8B5CF6" },
+  simulation: { label: "Simulation", icon: FlaskConical, color: "var(--accent)" },
+  extraction: { label: "Extraction", icon: Activity, color: "var(--accent)" },
   fowa: { label: "FOWA", icon: Activity, color: "#10B981" },
   comparison: { label: "Comparison", icon: Database, color: "#F59E0B" },
-  default: { label: "Session", icon: FileText, color: "#A3A3A3" },
+  default: { label: "Session", icon: FileText, color: "var(--text-secondary)" },
 };
 
 function getSessionTypeMeta(t: string) {
@@ -157,6 +158,8 @@ export function Workspace() {
   const [deleteTarget, setDeleteTarget] = useState<SavedSession | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const reduced = usePrefersReducedMotion();
+
   /* Fetch sessions list */
   const fetchSessions = useCallback(async () => {
     setLoadingList(true);
@@ -165,12 +168,16 @@ export function Workspace() {
       const resp = await fetch(`/api/workspace?userId=${encodeURIComponent(DEFAULT_USER_ID)}`, { cache: "no-store" });
       if (!resp.ok) {
         const t = await resp.text().catch(() => "");
-        throw new Error(`Failed to load sessions (${resp.status}): ${t.slice(0, 200)}`);
+        // Log the full technical error to console (monitoring), not the UI.
+        console.error("[workspace] fetch sessions failed", resp.status, t);
+        throw new Error("load-failed");
       }
       const json = (await resp.json()) as { sessions: SavedSession[] };
       setSessions(json.sessions || []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      // Log the actual error; show a generic, actionable message to the user.
+      console.error("[workspace] fetch error", e);
+      setError("load-failed");
     } finally {
       setLoadingList(false);
     }
@@ -314,49 +321,50 @@ export function Workspace() {
 
   /* ══ Render ════════════════════════════════════════════════════════════════ */
   return (
-    <div className="min-h-screen bg-[#0A0E1A] text-[#E5E5E5]">
+    <div className="flex min-h-full flex-col" style={{ background: T.bg, color: T.text, fontFamily: SYS_FONT }}>
       {/* Header */}
-      <header className="border-b border-[#1F2937] bg-gradient-to-r from-[#10B981]/10 via-transparent to-[#06B6D4]/10 px-4 lg:px-8 py-5">
-        <div className="mx-auto max-w-6xl">
-          <div className="flex items-center gap-2.5 mb-1.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#10B981]/15 border border-[#10B981]/30">
-              <Save className="h-4.5 w-4.5 text-[#10B981]" />
+      <header className="shrink-0 border-b" style={{ borderColor: T.border, background: T.surface }}>
+        <div className="mx-auto max-w-6xl px-4 py-5 lg:px-8">
+          <Breadcrumb icon={Save} label="Research" />
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: `color-mix(in srgb, ${T.accent} 15%, transparent)`, border: `1px solid color-mix(in srgb, ${T.accent} 30%, transparent)` }}>
+              <Save className="h-4.5 w-4.5" style={{ color: T.accent }} />
             </div>
-            <h1 className="text-xl font-bold tracking-tight">Workspace</h1>
+            <h1 className="text-xl font-bold tracking-tight" style={{ color: T.text, fontFamily: SYS_FONT }}>Workspace</h1>
           </div>
-          <p className="text-[13px] text-[#737373] ml-11">
+          <p className="mt-1 ml-11 text-[13px]" style={{ color: T.textSec, fontFamily: SYS_FONT }}>
             Save and reload analysis sessions · persist CV data, parameters, and results to the database · restore into the Simulation Studio
           </p>
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-4 lg:px-8 py-6 space-y-6">
+      <div className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 lg:px-8">
         {/* Current state + actions */}
-        <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-5">
           <div className="grid lg:grid-cols-2 gap-4">
             {/* Current session status */}
             <div>
-              <div className="text-[11.5px] font-semibold uppercase tracking-wider text-[#525252] mb-2">
+              <div className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
                 Current Session State
               </div>
-              <div className="rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-3.5 space-y-2">
+              <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3.5 space-y-2">
                 <div className="flex items-center justify-between text-[12px]">
-                  <span className="text-[#737373]">Simulation parameters:</span>
-                  <span className="font-mono tabular-nums text-[#E5E5E5]">
+                  <span className="text-[var(--text-secondary)]">Simulation parameters:</span>
+                  <span className="font-mono tabular-nums text-[var(--text-primary)]">
                     {store.simRequest
                       ? `v=${store.simRequest.scanRate} · kcat=${store.simRequest.kcat} · ${store.simRequest.solver}`
                       : "—"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-[12px]">
-                  <span className="text-[#737373]">CV data:</span>
-                  <span className="font-mono tabular-nums text-[#E5E5E5]">
+                  <span className="text-[var(--text-secondary)]">CV data:</span>
+                  <span className="font-mono tabular-nums text-[var(--text-primary)]">
                     {store.simResult ? `${store.simResult.curveData?.length ?? 0} points` : "—"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-[12px]">
-                  <span className="text-[#737373]">Regime / λ:</span>
-                  <span className="font-mono tabular-nums text-[#E5E5E5]">
+                  <span className="text-[var(--text-secondary)]">Regime / λ:</span>
+                  <span className="font-mono tabular-nums text-[var(--text-primary)]">
                     {store.simResult ? `${store.simResult.regime} · λ=${store.simResult.lambda?.toFixed(2)}` : "—"}
                   </span>
                 </div>
@@ -365,27 +373,27 @@ export function Workspace() {
 
             {/* Actions */}
             <div className="flex flex-col gap-3">
-              <div className="text-[11.5px] font-semibold uppercase tracking-wider text-[#525252]">
+              <div className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 Actions
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
                   onClick={openSaveDialog}
                   disabled={!canSave}
-                  className="gap-2 bg-[#10B981] hover:bg-[#059669] text-white"
+                  className="gap-2 bg-[var(--accent)] hover:bg-[var(--accent)] text-white"
                 >
                   <Save className="h-4 w-4" /> Save Current Session
                 </Button>
                 <Button
                   onClick={fetchSessions}
                   variant="outline"
-                  className="gap-2 border-[#1F2937] bg-[#0A0E1A] text-[#A3A3A3] hover:text-[#E5E5E5] hover:bg-[#161B2C]"
+                  className="gap-2 border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                 >
                   <RotateCcw className="h-4 w-4" /> Refresh
                 </Button>
               </div>
               {!canSave && (
-                <div className="rounded-lg border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-3 py-2 text-[11px] text-[#F59E0B] flex items-start gap-2">
+                <div className="rounded-lg border border-[var(--warning)]/30 bg-[var(--warning)]/10 px-3 py-2 text-[11px] text-[var(--warning)] flex items-start gap-2">
                   <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                   Run a simulation in the Simulation Studio first — there&apos;s nothing to save yet.
                 </div>
@@ -394,65 +402,93 @@ export function Workspace() {
           </div>
         </div>
 
-        {/* Error toast */}
+        {/* Error toast — Fix 1: user-friendly error with Retry */}
         <AnimatePresence>
           {error && (
             <motion.div
-              initial={{ opacity: 0, y: -8 }}
+              initial={reduced ? false : { opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              className="rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/10 px-3 py-2 text-[11.5px] text-[#EF4444] flex items-start gap-2"
+              exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              className="rounded-xl p-6 text-center"
+              style={{
+                background: T.surface,
+                border: `1px solid ${T.danger}40`,
+                fontFamily: SYS_FONT,
+              }}
             >
-              <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-              <div className="flex-1">{error}</div>
-              <button onClick={() => setError(null)} className="text-[#EF4444]/70 hover:text-[#EF4444]">
-                <X className="h-3.5 w-3.5" />
+              <div
+                className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full"
+                style={{
+                  background: `${T.danger}15`,
+                  border: `1px solid ${T.danger}40`,
+                }}
+              >
+                <AlertCircle className="h-5 w-5" style={{ color: T.danger }} />
+              </div>
+              <p className="text-[14px] font-semibold" style={{ color: T.text, fontFamily: SYS_FONT }}>
+                We couldn&apos;t load your saved sessions right now.
+              </p>
+              <p className="mx-auto mt-1.5 max-w-sm text-[12.5px]" style={{ color: T.textSec, fontFamily: SYS_FONT }}>
+                Your sessions are still on the server — this is a temporary connection issue.
+              </p>
+              <button
+                type="button"
+                onClick={fetchSessions}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                style={{
+                  background: T.accent,
+                  color: T.accentContrast,
+                  fontFamily: SYS_FONT,
+                }}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Retry
               </button>
             </motion.div>
           )}
         </AnimatePresence>
 
         {/* Sessions list */}
-        <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-3 border-b border-[#1F2937]">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border)]">
             <div className="flex items-center gap-2">
-              <FolderOpen className="h-4 w-4 text-[#06B6D4]" />
-              <h2 className="text-[13px] font-semibold text-[#E5E5E5]">Saved Sessions</h2>
-              <span className="text-[11px] text-[#737373]">
-                <span className="font-mono text-[#06B6D4]">{sessions.length}</span> stored
+              <FolderOpen className="h-4 w-4 text-[var(--accent)]" />
+              <h2 className="text-[13px] font-semibold text-[var(--text-primary)]">Saved Sessions</h2>
+              <span className="text-[11px] text-[var(--text-secondary)]">
+                <span className="font-mono text-[var(--accent)]">{error ? "—" : sessions.length}</span> stored
               </span>
             </div>
             <Button
               onClick={openSaveDialog}
               disabled={!canSave}
               size="sm"
-              className="h-7 gap-1.5 bg-[#10B981]/15 hover:bg-[#10B981]/25 text-[#10B981] border border-[#10B981]/40 text-[11px] font-semibold"
+              className="h-7 gap-1.5 bg-[var(--accent)]/15 hover:bg-[var(--accent)]/25 text-[var(--accent)] border border-[var(--accent)]/40 text-[11px] font-semibold"
             >
               <Plus className="h-3 w-3" /> New
             </Button>
           </div>
 
           {loadingList ? (
-            <div className="py-10 flex items-center justify-center gap-2 text-[12px] text-[#737373]">
+            <div className="py-10 flex items-center justify-center gap-2 text-[12px] text-[var(--text-secondary)]">
               <Loader2 className="h-4 w-4 animate-spin" /> Loading sessions…
             </div>
           ) : sessions.length === 0 ? (
             <div className="py-10 px-5 text-center">
-              <Database className="mx-auto h-7 w-7 text-[#525252]" />
-              <p className="mt-2 text-[13px] text-[#737373]">No saved sessions yet.</p>
-              <p className="mt-1 text-[11.5px] text-[#525252]">
-                Run a simulation in the studio, then come back here and click <span className="text-[#10B981] font-semibold">Save Current Session</span>.
+              <Database className="mx-auto h-7 w-7 text-[var(--text-secondary)]" />
+              <p className="mt-2 text-[13px] text-[var(--text-secondary)]">No saved sessions yet.</p>
+              <p className="mt-1 text-[11.5px] text-[var(--text-secondary)]">
+                Run a simulation in the studio, then come back here and click <span className="text-[var(--accent)] font-semibold">Save Current Session</span>.
               </p>
             </div>
           ) : (
             <Table>
               <TableHeader>
-                <TableRow className="border-[#1F2937] hover:bg-transparent">
-                  <TableHead className="text-[#737373] text-[10.5px] uppercase tracking-wider">Name</TableHead>
-                  <TableHead className="text-[#737373] text-[10.5px] uppercase tracking-wider">Type</TableHead>
-                  <TableHead className="text-[#737373] text-[10.5px] uppercase tracking-wider">Summary</TableHead>
-                  <TableHead className="text-[#737373] text-[10.5px] uppercase tracking-wider">Created</TableHead>
-                  <TableHead className="text-[#737373] text-[10.5px] uppercase tracking-wider text-right">Actions</TableHead>
+                <TableRow className="border-[var(--border)] hover:bg-transparent">
+                  <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Name</TableHead>
+                  <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Type</TableHead>
+                  <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Summary</TableHead>
+                  <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Created</TableHead>
+                  <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -461,13 +497,13 @@ export function Workspace() {
                   const Icon = meta.icon;
                   const isLoading = loadingId === s.id;
                   return (
-                    <TableRow key={s.id} className="border-[#1F2937]">
+                    <TableRow key={s.id} className="border-[var(--border)]">
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <span className="flex h-7 w-7 items-center justify-center rounded-md shrink-0" style={{ background: `${meta.color}15`, color: meta.color }}>
                             <Icon className="h-3.5 w-3.5" />
                           </span>
-                          <span className="text-[12.5px] font-semibold text-[#E5E5E5] truncate max-w-[200px]">{s.name}</span>
+                          <span className="text-[12.5px] font-semibold text-[var(--text-primary)] truncate max-w-[200px]">{s.name}</span>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -479,7 +515,7 @@ export function Workspace() {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <div className="text-[11px] font-mono tabular-nums text-[#A3A3A3] space-y-0.5">
+                        <div className="text-[11px] font-mono tabular-nums text-[var(--text-secondary)] space-y-0.5">
                           {s.summary.cvPoints != null && (
                             <div>{s.summary.cvPoints} CV pts</div>
                           )}
@@ -490,13 +526,13 @@ export function Workspace() {
                             <div>mech: {s.summary.mechanism}</div>
                           )}
                           {!s.summary.cvPoints && s.summary.scanRate == null && s.summary.mechanism == null && (
-                            <div className="text-[#525252]">—</div>
+                            <div className="text-[var(--text-secondary)]">—</div>
                           )}
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="text-[11px] text-[#A3A3A3]">{fmtDate(s.createdAt)}</div>
-                        <div className="text-[10px] text-[#525252]">{fmtTimeAgo(s.createdAt)}</div>
+                        <div className="text-[11px] text-[var(--text-secondary)]">{fmtDate(s.createdAt)}</div>
+                        <div className="text-[10px] text-[var(--text-secondary)]">{fmtTimeAgo(s.createdAt)}</div>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
@@ -505,7 +541,7 @@ export function Workspace() {
                             disabled={isLoading}
                             size="sm"
                             variant="outline"
-                            className="h-7 gap-1.5 border-[#1F2937] bg-[#0A0E1A] text-[#06B6D4] hover:bg-[#06B6D4]/10 hover:text-[#22D3EE] text-[10.5px] font-semibold"
+                            className="h-7 gap-1.5 border-[var(--border)] bg-[var(--bg)] text-[var(--accent)] hover:bg-[var(--accent)]/10 hover:text-[var(--accent)] text-[10.5px] font-semibold"
                           >
                             {isLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
                             Load
@@ -514,7 +550,7 @@ export function Workspace() {
                             onClick={() => setDeleteTarget(s)}
                             size="sm"
                             variant="outline"
-                            className="h-7 gap-1.5 border-[#1F2937] bg-[#0A0E1A] text-[#737373] hover:text-[#EF4444] hover:border-[#EF4444]/40 text-[10.5px] font-semibold"
+                            className="h-7 gap-1.5 border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] hover:text-[var(--danger)] hover:border-[var(--danger)]/40 text-[10.5px] font-semibold"
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
@@ -529,37 +565,36 @@ export function Workspace() {
         </div>
 
         {/* Help card */}
-        <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
-          <h3 className="text-[12.5px] font-semibold text-[#E5E5E5] flex items-center gap-2 mb-2">
-            <Activity className="h-4 w-4 text-[#06B6D4]" /> How workspaces work
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-5">
+          <h3 className="text-[12.5px] font-semibold text-[var(--text-primary)] flex items-center gap-2 mb-2">
+            <Activity className="h-4 w-4 text-[var(--accent)]" /> How workspaces work
           </h3>
-          <ul className="text-[11.5px] text-[#A3A3A3] space-y-1.5 leading-relaxed">
+          <ul className="text-[11.5px] text-[var(--text-secondary)] space-y-1.5 leading-relaxed">
             <li className="flex items-start gap-2">
-              <span className="inline-block h-1 w-1 rounded-full bg-[#06B6D4] mt-1.5 shrink-0" />
+              <span className="inline-block h-1 w-1 rounded-full bg-[var(--accent)] mt-1.5 shrink-0" />
               <span>
-                <strong className="text-[#E5E5E5]">Save</strong> captures the current Simulation Studio state
+                <strong className="text-[var(--text-primary)]">Save</strong> captures the current Simulation Studio state
                 (CV curve, parameters, and analysis results) to the database.
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="inline-block h-1 w-1 rounded-full bg-[#10B981] mt-1.5 shrink-0" />
+              <span className="inline-block h-1 w-1 rounded-full bg-[var(--accent)] mt-1.5 shrink-0" />
               <span>
-                <strong className="text-[#E5E5E5]">Load</strong> restores a saved session into the store and
+                <strong className="text-[var(--text-primary)]">Load</strong> restores a saved session into the store and
                 opens the Simulation Studio with the data pre-populated.
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="inline-block h-1 w-1 rounded-full bg-[#EF4444] mt-1.5 shrink-0" />
+              <span className="inline-block h-1 w-1 rounded-full bg-[var(--danger)] mt-1.5 shrink-0" />
               <span>
-                <strong className="text-[#E5E5E5]">Delete</strong> permanently removes a session. The action
+                <strong className="text-[var(--text-primary)]">Delete</strong> permanently removes a session. The action
                 asks for confirmation first.
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="inline-block h-1 w-1 rounded-full bg-[#8B5CF6] mt-1.5 shrink-0" />
+              <span className="inline-block h-1 w-1 rounded-full bg-[var(--accent)] mt-1.5 shrink-0" />
               <span>
-                All sessions are scoped to user <code className="font-mono text-[#A3A3A3]">default-researcher</code> for now.
-                Multi-user scoping lands with the auth integration in a later phase.
+                Note: session saving is currently shared across all users of this preview — everyone sees the same saved sessions. Individual accounts are planned.
               </span>
             </li>
           </ul>
@@ -568,19 +603,19 @@ export function Workspace() {
 
       {/* Save Dialog */}
       <Dialog open={saveOpen} onOpenChange={setSaveOpen}>
-        <DialogContent className="bg-[#0F1421] border-[#1F2937] text-[#E5E5E5] sm:max-w-[480px]">
+        <DialogContent className="bg-[var(--bg-subtle)] border-[var(--border)] text-[var(--text-primary)] sm:max-w-[480px]">
           <DialogHeader>
-            <DialogTitle className="text-[#E5E5E5] flex items-center gap-2">
-              <Save className="h-4 w-4 text-[#10B981]" /> Save Current Session
+            <DialogTitle className="text-[var(--text-primary)] flex items-center gap-2">
+              <Save className="h-4 w-4 text-[var(--accent)]" /> Save Current Session
             </DialogTitle>
-            <DialogDescription className="text-[#737373] text-[12px]">
+            <DialogDescription className="text-[var(--text-secondary)] text-[12px]">
               Pick a name and choose what to include. Saved sessions are stored in the database and can be reloaded later.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="session-name" className="text-[11px] uppercase tracking-wider text-[#525252]">
+              <Label htmlFor="session-name" className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
                 Session name
               </Label>
               <Input
@@ -588,13 +623,13 @@ export function Workspace() {
                 value={sessionName}
                 onChange={(e) => setSessionName(e.target.value)}
                 placeholder="e.g. EC' kcat=50 v=100 baseline"
-                className="bg-[#0A0E1A] border-[#2A3447] text-[#E5E5E5] font-mono text-[12.5px]"
+                className="bg-[var(--bg)] border-[var(--border)] text-[var(--text-primary)] font-mono text-[12.5px]"
                 autoFocus
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-[11px] uppercase tracking-wider text-[#525252]">Session type</Label>
+              <Label className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">Session type</Label>
               <div className="grid grid-cols-2 gap-1.5">
                 {Object.entries(SESSION_TYPES).filter(([k]) => k !== "default").map(([k, m]) => {
                   const Icon = m.icon;
@@ -605,7 +640,7 @@ export function Workspace() {
                       onClick={() => setSessionType(k)}
                       className={cn(
                         "flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11.5px] font-medium transition-all",
-                        active ? "border-[#10B981]/60 bg-[#10B981]/10 text-[#10B981]" : "border-[#1F2937] bg-[#0A0E1A] text-[#737373] hover:text-[#A3A3A3]"
+                        active ? "border-[var(--accent)]/60 bg-[var(--accent)]/10 text-[var(--accent)]" : "border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] hover:text-[var(--text-secondary)]"
                       )}
                     >
                       <Icon className="h-3.5 w-3.5" /> {m.label}
@@ -616,7 +651,7 @@ export function Workspace() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-[11px] uppercase tracking-wider text-[#525252]">Include in save</Label>
+              <Label className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">Include in save</Label>
               <div className="space-y-1.5">
                 <IncludeCheckbox
                   checked={includeCv}
@@ -647,14 +682,14 @@ export function Workspace() {
             <Button
               onClick={() => setSaveOpen(false)}
               variant="outline"
-              className="border-[#1F2937] bg-transparent text-[#737373] hover:text-[#E5E5E5] hover:bg-[#161B2C]"
+              className="border-[var(--border)] bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Cancel
             </Button>
             <Button
               onClick={handleSave}
               disabled={saving || !sessionName.trim()}
-              className="bg-[#10B981] hover:bg-[#059669] text-white gap-2"
+              className="bg-[var(--accent)] hover:bg-[var(--accent)] text-white gap-2"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               {saving ? "Saving…" : "Save Session"}
@@ -665,28 +700,28 @@ export function Workspace() {
 
       {/* Delete confirm dialog */}
       <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
-        <DialogContent className="bg-[#0F1421] border-[#1F2937] text-[#E5E5E5] sm:max-w-[420px]">
+        <DialogContent className="bg-[var(--bg-subtle)] border-[var(--border)] text-[var(--text-primary)] sm:max-w-[420px]">
           <DialogHeader>
-            <DialogTitle className="text-[#E5E5E5] flex items-center gap-2">
-              <Trash2 className="h-4 w-4 text-[#EF4444]" /> Delete Session?
+            <DialogTitle className="text-[var(--text-primary)] flex items-center gap-2">
+              <Trash2 className="h-4 w-4 text-[var(--danger)]" /> Delete Session?
             </DialogTitle>
-            <DialogDescription className="text-[#737373] text-[12px]">
+            <DialogDescription className="text-[var(--text-secondary)] text-[12px]">
               You&apos;re about to permanently delete{" "}
-              <span className="font-semibold text-[#E5E5E5]">&quot;{deleteTarget?.name}&quot;</span>. This action cannot be undone.
+              <span className="font-semibold text-[var(--text-primary)]">&quot;{deleteTarget?.name}&quot;</span>. This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">
             <Button
               onClick={() => setDeleteTarget(null)}
               variant="outline"
-              className="border-[#1F2937] bg-transparent text-[#737373] hover:text-[#E5E5E5] hover:bg-[#161B2C]"
+              className="border-[var(--border)] bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Cancel
             </Button>
             <Button
               onClick={handleDelete}
               disabled={deleting}
-              className="bg-[#EF4444] hover:bg-[#DC2626] text-white gap-2"
+              className="bg-[var(--danger)] hover:bg-[var(--danger)] text-white gap-2"
             >
               {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
               {deleting ? "Deleting…" : "Delete"}
@@ -740,16 +775,16 @@ function IncludeCheckbox({
       className={cn(
         "w-full flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-all",
         disabled
-          ? "border-[#1F2937] bg-[#0A0E1A]/50 opacity-50 cursor-not-allowed"
+          ? "border-[var(--border)] bg-[var(--bg)]/50 opacity-50 cursor-not-allowed"
           : checked
-          ? "border-[#10B981]/50 bg-[#10B981]/10"
-          : "border-[#1F2937] bg-[#0A0E1A] hover:border-[#2A3447]"
+          ? "border-[var(--accent)]/50 bg-[var(--accent)]/10"
+          : "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border)]"
       )}
     >
       <span
         className={cn(
           "flex h-4 w-4 items-center justify-center rounded-[3px] border shrink-0",
-          checked ? "bg-[#10B981] border-[#10B981] text-white" : "border-[#2A3447]"
+          checked ? "bg-[var(--accent)] border-[var(--accent)] text-white" : "border-[var(--border)]"
         )}
       >
         {checked && (
@@ -759,8 +794,8 @@ function IncludeCheckbox({
         )}
       </span>
       <div className="flex-1 min-w-0">
-        <div className="text-[12px] font-semibold text-[#E5E5E5]">{label}</div>
-        <div className="text-[10.5px] text-[#737373] truncate">{detail}</div>
+        <div className="text-[12px] font-semibold text-[var(--text-primary)]">{label}</div>
+        <div className="text-[10.5px] text-[var(--text-secondary)] truncate">{detail}</div>
       </div>
     </button>
   );
