@@ -30,20 +30,30 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { SolverId } from "@/lib/electrosim-types";
+import { T, SYS_FONT, Breadcrumb, usePrefersReducedMotion } from "../professor/shared";
 
-/* ══ Palette ══════════════════════════════════════════════════════════════════ */
+/* ══ Semantic colors (categorical, kept as hex) ════════════════════════ */
+const SEMANTIC = {
+  success: "#10B981",
+  danger: "#EF4444",
+  warning: "#F59E0B",
+};
+
+const EASE = [0.25, 1, 0.5, 1] as const;
+
+/* ══ Backwards-compatible aliases — map old C.xxx references to CSS vars ═ */
 const C = {
-  bg: "#0A0E1A",
-  surface: "#0F1421",
-  surfaceAlt: "#161B2C",
-  border: "#1F2937",
-  borderAlt: "#2A3447",
-  text: "#E5E5E5",
-  textSec: "#A3A3A3",
-  textMuted: "#737373",
-  textDim: "#525252",
-  accent: "#06B6D4",
-  accent2: "#8B5CF6",
+  bg: "var(--bg)",
+  surface: "var(--bg-subtle)",
+  surfaceAlt: "var(--bg-subtle)",
+  border: "var(--border)",
+  borderAlt: "var(--border)",
+  text: "var(--text-primary)",
+  textSec: "var(--text-secondary)",
+  textMuted: "var(--text-secondary)",
+  textDim: "var(--text-secondary)",
+  accent: "var(--accent)",
+  accent2: "var(--accent)",
   accent3: "#10B981",
   warning: "#F59E0B",
   danger: "#EF4444",
@@ -61,8 +71,8 @@ const SCAN_RATES = [10, 25, 50, 100, 200, 500, 1000];
 
 /* ══ Curve color palette for multi-scan overlay ══════════════════════════════ */
 const CURVE_COLORS = [
-  "#06B6D4", // cyan
-  "#8B5CF6", // violet
+  "var(--accent)", // cyan
+  "var(--accent)", // violet
   "#10B981", // emerald
   "#F59E0B", // amber
   "#EC4899", // pink
@@ -200,7 +210,7 @@ function MultiCvChart({ series, height = 360 }: MultiCvChartProps) {
     >
       <div style={{ height }} className="w-full">
         {!layout ? (
-          <div className="absolute inset-0 flex items-center justify-center text-[12px] text-[#525252]">
+          <div className="absolute inset-0 flex items-center justify-center text-[12px] text-[var(--text-secondary)]">
             No data
           </div>
         ) : (
@@ -297,7 +307,7 @@ function MultiCvChart({ series, height = 360 }: MultiCvChartProps) {
       {series.length > 0 && (
         <div className="flex items-center flex-wrap gap-3 px-4 py-2 border-t" style={{ borderColor: C.border }}>
           {series.map((s, i) => (
-            <span key={i} className="flex items-center gap-1.5 text-[10.5px] text-[#A3A3A3]">
+            <span key={i} className="flex items-center gap-1.5 text-[10.5px] text-[var(--text-secondary)]">
               <span className="inline-block h-2 w-3 rounded-sm" style={{ background: s.color }} />
               {s.scanRate} mV/s
             </span>
@@ -358,7 +368,7 @@ function IpVsSqrtVPlot({
     >
       <div style={{ height: H }} className="w-full">
         {!layout ? (
-          <div className="absolute inset-0 flex items-center justify-center text-[12px] text-[#525252]">No data</div>
+          <div className="absolute inset-0 flex items-center justify-center text-[12px] text-[var(--text-secondary)]">No data</div>
         ) : (
           <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full h-full">
             {/* grid */}
@@ -430,9 +440,9 @@ function IpVsSqrtVPlot({
       {/* R² + diffusion badge */}
       <div className="flex items-center justify-between gap-2 px-4 py-2 border-t" style={{ borderColor: C.border }}>
         <div className="flex items-center gap-3">
-          <span className="text-[10.5px] text-[#A3A3A3]">Linear fit (Randles-Ševčík)</span>
+          <span className="text-[10.5px] text-[var(--text-secondary)]">Linear fit (Randles-Ševčík)</span>
           {fit && (
-            <span className="text-[11px] font-mono tabular-nums text-[#E5E5E5]">
+            <span className="text-[11px] font-mono tabular-nums text-[var(--text-primary)]">
               R² = <span style={{ color: fit.r2 > 0.95 ? C.accent3 : C.warning }}>{fit.r2.toFixed(4)}</span>
             </span>
           )}
@@ -571,34 +581,39 @@ export function MultiScanFowa() {
   }, [data]);
 
   /* ══ Render ════════════════════════════════════════════════════════════════ */
+  const reduced = usePrefersReducedMotion();
+  // Fix 2: use the solver's short label (e.g. "FIRM-BDF" not "bdf") for casing consistency
+  const solverShort = SOLVERS.find((s) => s.id === solver)?.short ?? solver;
+
   return (
-    <div className="min-h-screen bg-[#0A0E1A] text-[#E5E5E5]">
+    <div className="flex min-h-full flex-col" style={{ background: T.bg, color: T.text, fontFamily: SYS_FONT }}>
       {/* Header */}
-      <header className="border-b border-[#1F2937] bg-gradient-to-r from-[#06B6D4]/10 via-transparent to-[#8B5CF6]/10 px-4 lg:px-8 py-5">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex items-center gap-2.5 mb-1.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#06B6D4]/15 border border-[#06B6D4]/30">
-              <Activity className="h-4.5 w-4.5 text-[#06B6D4]" />
+      <header className="shrink-0 border-b" style={{ borderColor: T.border, background: T.surface }}>
+        <div className="mx-auto max-w-7xl px-4 py-5 lg:px-8">
+          <Breadcrumb icon={Activity} label="Research" />
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: `color-mix(in srgb, ${T.accent} 15%, transparent)`, border: `1px solid color-mix(in srgb, ${T.accent} 30%, transparent)` }}>
+              <Activity className="h-4.5 w-4.5" style={{ color: T.accent }} />
             </div>
-            <h1 className="text-xl font-bold tracking-tight">Multi-Scan FOWA Analysis</h1>
+            <h1 className="text-xl font-bold tracking-tight" style={{ color: T.text, fontFamily: SYS_FONT }}>Multi-Scan FOWA Analysis</h1>
           </div>
-          <p className="text-[13px] text-[#737373] ml-11">
+          <p className="mt-1 ml-11 text-[13px]" style={{ color: T.textSec, fontFamily: SYS_FONT }}>
             Run FOWA across multiple scan rates · verify k_cat scan-rate-independence · confirm diffusion control via Randles-Ševčík linearity
           </p>
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-4 lg:px-8 py-6 space-y-6">
+      <div className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 lg:px-8">
         {/* Parameter panel */}
-        <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-5">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* kcat slider */}
             <div className="lg:col-span-4">
               <div className="flex items-center justify-between mb-2">
-                <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[#525252]">
+                <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                   k_cat (s⁻¹)
                 </label>
-                <span className="text-[13px] font-mono tabular-nums text-[#E5E5E5]">{kcat}</span>
+                <span className="text-[13px] font-mono tabular-nums text-[var(--text-primary)]">{kcat}</span>
               </div>
               <input
                 type="range"
@@ -614,22 +629,22 @@ export function MultiScanFowa() {
                   background: `linear-gradient(90deg, ${C.accent} ${(kcat / 500) * 100}%, ${C.border} ${(kcat / 500) * 100}%)`,
                 }}
               />
-              <div className="flex justify-between mt-1 text-[10px] text-[#525252] font-mono">
+              <div className="flex justify-between mt-1 text-[10px] text-[var(--text-secondary)] font-mono">
                 <span>0</span>
                 <span>250</span>
                 <span>500</span>
               </div>
-              <p className="mt-1.5 text-[10.5px] text-[#525252]">
+              <p className="mt-1.5 text-[10.5px] text-[var(--text-secondary)]">
                 Higher k_cat → catalytic regime (EC'); lower → reversible
               </p>
             </div>
 
             {/* Solver */}
             <div className="lg:col-span-3">
-              <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[#525252] mb-2 block">
+              <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2 block">
                 Solver
               </label>
-              <div className="flex items-center gap-0.5 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-0.5">
+              <div className="flex items-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5">
                 {SOLVERS.map((s) => {
                   const active = solver === s.id;
                   return (
@@ -649,7 +664,7 @@ export function MultiScanFowa() {
                   );
                 })}
               </div>
-              <div className="mt-1.5 flex items-center gap-1 text-[10.5px] text-[#525252]">
+              <div className="mt-1.5 flex items-center gap-1 text-[10.5px] text-[var(--text-secondary)]">
                 <Cpu className="h-3 w-3" />
                 {SOLVERS.find((s) => s.id === solver)?.label}
               </div>
@@ -657,10 +672,10 @@ export function MultiScanFowa() {
 
             {/* nElectrons */}
             <div className="lg:col-span-2">
-              <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[#525252] mb-2 block">
+              <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2 block">
                 n Electrons
               </label>
-              <div className="flex items-center gap-0.5 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-0.5">
+              <div className="flex items-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5">
                 {([1, 2, 3] as const).map((n) => {
                   const active = nElectrons === n;
                   return (
@@ -669,9 +684,9 @@ export function MultiScanFowa() {
                       onClick={() => setNElectrons(n)}
                       className="flex-1 rounded-md px-2 py-1.5 text-[11px] font-semibold transition-all"
                       style={{
-                        background: active ? `${C.accent2}20` : "transparent",
-                        color: active ? C.accent2 : C.textMuted,
-                        boxShadow: active ? `inset 0 0 0 1px ${C.accent2}50` : "none",
+                        background: active ? `${C.accent}20` : "transparent",
+                        color: active ? C.accent : C.textMuted,
+                        boxShadow: active ? `inset 0 0 0 1px ${C.accent}50` : "none",
                       }}
                     >
                       {n}e⁻
@@ -680,14 +695,14 @@ export function MultiScanFowa() {
                 })}
               </div>
               <div className="mt-1.5 flex items-center gap-1 text-[10.5px] text-[#525373]">
-                <Zap className="h-3 w-3 text-[#525252]" />
+                <Zap className="h-3 w-3 text-[var(--text-secondary)]" />
                 Multi-electron transfer
               </div>
             </div>
 
             {/* Catalyst conc */}
             <div className="lg:col-span-3">
-              <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[#525252] mb-2 block">
+              <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2 block">
                 [Catalyst] (mM)
               </label>
               <div className="flex items-center gap-2">
@@ -697,36 +712,36 @@ export function MultiScanFowa() {
                   step={0.1}
                   value={catalystConc}
                   onChange={(e) => setCatalystConc(Math.max(0, Number(e.target.value) || 0))}
-                  className="bg-[#0A0E1A] border-[#2A3447] text-[#E5E5E5] font-mono tabular-nums"
+                  className="bg-[var(--bg)] border-[var(--border)] text-[var(--text-primary)] font-mono tabular-nums"
                 />
-                <FlaskConical className="h-4 w-4 text-[#525252] shrink-0" />
+                <FlaskConical className="h-4 w-4 text-[var(--text-secondary)] shrink-0" />
               </div>
-              <p className="mt-1.5 text-[10.5px] text-[#525252]">
+              <p className="mt-1.5 text-[10.5px] text-[var(--text-secondary)]">
                 Used for TOF calculation
               </p>
             </div>
           </div>
 
           {/* Scan rate checkboxes */}
-          <div className="mt-5 pt-5 border-t border-[#1F2937]">
+          <div className="mt-5 pt-5 border-t border-[var(--border)]">
             <div className="flex items-center justify-between mb-3">
-              <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[#525252]">
+              <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 Scan Rates (select ≥3)
               </label>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-[#737373]">
+                <span className="text-[11px] text-[var(--text-secondary)]">
                   {selectedRates.length} selected
                 </span>
                 <button
                   onClick={() => setSelectedRates(SCAN_RATES)}
-                  className="text-[10.5px] text-[#06B6D4] hover:text-[#22D3EE] font-medium transition-colors"
+                  className="text-[10.5px] text-[var(--accent)] hover:text-[color-mix(in srgb, var(--accent) 80%, white)] font-medium transition-colors"
                 >
                   All
                 </button>
-                <span className="text-[#525252]">·</span>
+                <span className="text-[var(--text-secondary)]">·</span>
                 <button
                   onClick={() => setSelectedRates([])}
-                  className="text-[10.5px] text-[#737373] hover:text-[#A3A3A3] font-medium transition-colors"
+                  className="text-[10.5px] text-[var(--text-secondary)] hover:text-[var(--text-secondary)] font-medium transition-colors"
                 >
                   None
                 </button>
@@ -744,16 +759,16 @@ export function MultiScanFowa() {
                     className={cn(
                       "rounded-lg border px-3 py-2 text-[12.5px] font-mono tabular-nums transition-all flex items-center justify-center gap-1.5 cursor-pointer",
                       checked
-                        ? "border-[#06B6D4] bg-[#06B6D4]/10 text-[#06B6D4]"
-                        : "border-[#1F2937] bg-[#0A0E1A] text-[#737373] hover:border-[#2A3447] hover:text-[#A3A3A3]"
+                        ? "border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]"
+                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] hover:border-[var(--border)] hover:text-[var(--text-secondary)]"
                     )}
                   >
                     <span
                       className={cn(
                         "flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border transition-colors",
                         checked
-                          ? "bg-[#06B6D4] border-[#06B6D4] text-white"
-                          : "border-[#2A3447] bg-transparent"
+                          ? "bg-[var(--accent)] border-[var(--accent)] text-white"
+                          : "border-[var(--border)] bg-transparent"
                       )}
                     >
                       {checked && (
@@ -770,21 +785,21 @@ export function MultiScanFowa() {
           </div>
 
           {/* Run button */}
-          <div className="mt-5 pt-5 border-t border-[#1F2937] flex items-center justify-between gap-3 flex-wrap">
-            <div className="text-[11.5px] text-[#737373] flex items-center gap-2">
-              <Sigma className="h-3.5 w-3.5 text-[#525252]" />
+          <div className="mt-5 pt-5 border-t border-[var(--border)] flex items-center justify-between gap-3 flex-wrap">
+            <div className="text-[11.5px] text-[var(--text-secondary)] flex items-center gap-2">
+              <Sigma className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
               {selectedRates.length < 3 ? (
                 <span className="text-[#F59E0B]">Select at least 3 scan rates</span>
               ) : (
                 <span>
-                  Will run <span className="text-[#06B6D4] font-semibold">{selectedRates.length} simulations</span> at k_cat={kcat}, solver={solver}, n={nElectrons}e⁻
+                  Will run <span className="text-[var(--accent)] font-semibold">{selectedRates.length} simulations</span> at k_cat={kcat}, solver={solverShort}, n={nElectrons}e⁻
                 </span>
               )}
             </div>
             <Button
               onClick={runAnalysis}
               disabled={loading || selectedRates.length < 3}
-              className="bg-[#06B6D4] hover:bg-[#06B6D4]/90 text-white font-semibold"
+              className="bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-white font-semibold"
             >
               {loading ? (
                 <>
@@ -805,24 +820,24 @@ export function MultiScanFowa() {
         {error && (
           <div className="rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/8 px-4 py-3 flex items-start gap-2">
             <AlertCircle className="h-4 w-4 text-[#EF4444] mt-0.5 shrink-0" />
-            <div className="text-[12.5px] text-[#E5E5E5]">{error}</div>
+            <div className="text-[12.5px] text-[var(--text-primary)]">{error}</div>
           </div>
         )}
 
         {/* Loading skeleton */}
         {loading && (
-          <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-6">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-6">
             <div className="flex items-center gap-3 mb-4">
-              <Loader2 className="h-5 w-5 animate-spin text-[#06B6D4]" />
-              <span className="text-[13px] font-medium text-[#A3A3A3]">
+              <Loader2 className="h-5 w-5 animate-spin text-[var(--accent)]" />
+              <span className="text-[13px] font-medium text-[var(--text-secondary)]">
                 Running {selectedRates.length} simulations sequentially…
               </span>
             </div>
             <div className="space-y-2">
               {selectedRates.map((r) => (
                 <div key={r} className="flex items-center gap-3">
-                  <div className="h-2 w-2 rounded-full bg-[#06B6D4] animate-pulse" />
-                  <span className="text-[11.5px] text-[#737373] font-mono">{r} mV/s</span>
+                  <div className="h-2 w-2 rounded-full bg-[var(--accent)] animate-pulse" />
+                  <span className="text-[11.5px] text-[var(--text-secondary)] font-mono">{r} mV/s</span>
                   <div className="flex-1 h-1 skeleton-shimmer rounded-full" />
                 </div>
               ))}
@@ -842,23 +857,23 @@ export function MultiScanFowa() {
             <SummaryCard data={data} />
 
             {/* CV overlay chart */}
-            <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-4">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <Layers className="h-4 w-4 text-[#06B6D4]" />
-                  <h3 className="text-[13px] font-semibold text-[#E5E5E5]">CV Overlay</h3>
+                  <Layers className="h-4 w-4 text-[var(--accent)]" />
+                  <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">CV Overlay</h3>
                 </div>
-                <span className="text-[11px] text-[#737373]">{series.length} curves overlaid</span>
+                <span className="text-[11px] text-[var(--text-secondary)]">{series.length} curves overlaid</span>
               </div>
               <MultiCvChart series={series} height={380} />
             </div>
 
             {/* iₚ vs √v plot + FOWA consistency table (2-col) */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-4">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
                 <div className="flex items-center gap-2 mb-3">
                   <TrendingUp className="h-4 w-4 text-[#F59E0B]" />
-                  <h3 className="text-[13px] font-semibold text-[#E5E5E5]">i_pc vs √v (Randles-Ševčík)</h3>
+                  <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">i_pc vs √v (Randles-Ševčík)</h3>
                 </div>
                 <IpVsSqrtVPlot
                   points={data.ipVsSqrtV}
@@ -867,16 +882,16 @@ export function MultiScanFowa() {
                 />
                 {data.linearFit && (
                   <div className="mt-3 grid grid-cols-3 gap-2 text-[11px]">
-                    <div className="rounded-lg border border-[#1F2937] bg-[#0A0E1A] px-3 py-2">
-                      <div className="text-[#525252] uppercase text-[9.5px] tracking-wider mb-0.5">Slope</div>
-                      <div className="font-mono tabular-nums text-[#E5E5E5]">{data.linearFit.slope.toFixed(4)}</div>
+                    <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2">
+                      <div className="text-[var(--text-secondary)] uppercase text-[9.5px] tracking-wider mb-0.5">Slope</div>
+                      <div className="font-mono tabular-nums text-[var(--text-primary)]">{data.linearFit.slope.toFixed(4)}</div>
                     </div>
-                    <div className="rounded-lg border border-[#1F2937] bg-[#0A0E1A] px-3 py-2">
-                      <div className="text-[#525252] uppercase text-[9.5px] tracking-wider mb-0.5">Intercept</div>
-                      <div className="font-mono tabular-nums text-[#E5E5E5]">{data.linearFit.intercept.toFixed(4)}</div>
+                    <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2">
+                      <div className="text-[var(--text-secondary)] uppercase text-[9.5px] tracking-wider mb-0.5">Intercept</div>
+                      <div className="font-mono tabular-nums text-[var(--text-primary)]">{data.linearFit.intercept.toFixed(4)}</div>
                     </div>
-                    <div className="rounded-lg border border-[#1F2937] bg-[#0A0E1A] px-3 py-2">
-                      <div className="text-[#525252] uppercase text-[9.5px] tracking-wider mb-0.5">R²</div>
+                    <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2">
+                      <div className="text-[var(--text-secondary)] uppercase text-[9.5px] tracking-wider mb-0.5">R²</div>
                       <div className="font-mono tabular-nums" style={{ color: data.linearFit.r2 > 0.95 ? C.accent3 : C.warning }}>
                         {data.linearFit.r2.toFixed(4)}
                       </div>
@@ -886,11 +901,11 @@ export function MultiScanFowa() {
               </div>
 
               {/* FOWA consistency */}
-              <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-4">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <Gauge className="h-4 w-4 text-[#8B5CF6]" />
-                    <h3 className="text-[13px] font-semibold text-[#E5E5E5]">FOWA Consistency</h3>
+                    <Gauge className="h-4 w-4 text-[var(--accent)]" />
+                    <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">FOWA Consistency</h3>
                   </div>
                   {data.fowaConsistency && (
                     <span
@@ -910,10 +925,10 @@ export function MultiScanFowa() {
             </div>
 
             {/* Tafel summary */}
-            <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-4">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
               <div className="flex items-center gap-2 mb-3">
                 <Activity className="h-4 w-4 text-[#10B981]" />
-                <h3 className="text-[13px] font-semibold text-[#E5E5E5]">Tafel Summary</h3>
+                <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">Tafel Summary</h3>
               </div>
               {data.tafelSummary ? (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -929,19 +944,19 @@ export function MultiScanFowa() {
                   <div className="col-span-2 md:col-span-4 mt-2">
                     <Table>
                       <TableHeader>
-                        <TableRow className="border-[#1F2937] hover:bg-transparent">
-                          <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">Scan rate (mV/s)</TableHead>
-                          <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">Tafel slope (mV/dec)</TableHead>
-                          <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">Deviation</TableHead>
+                        <TableRow className="border-[var(--border)] hover:bg-transparent">
+                          <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Scan rate (mV/s)</TableHead>
+                          <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Tafel slope (mV/dec)</TableHead>
+                          <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Deviation</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {data.tafelSummary.slopes.map((s, i) => {
                           const dev = ((s.slope - data.tafelSummary!.meanSlope) / data.tafelSummary!.meanSlope) * 100;
                           return (
-                            <TableRow key={i} className="border-[#1F2937]">
-                              <TableCell className="text-[12px] font-mono tabular-nums text-[#E5E5E5]">{s.scanRate}</TableCell>
-                              <TableCell className="text-[12px] font-mono tabular-nums text-[#A3A3A3]">{s.slope.toFixed(2)}</TableCell>
+                            <TableRow key={i} className="border-[var(--border)]">
+                              <TableCell className="text-[12px] font-mono tabular-nums text-[var(--text-primary)]">{s.scanRate}</TableCell>
+                              <TableCell className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">{s.slope.toFixed(2)}</TableCell>
                               <TableCell className="text-[12px] font-mono tabular-nums" style={{ color: Math.abs(dev) < 10 ? C.accent3 : C.warning }}>
                                 {fmtSigned(dev, 2)}
                               </TableCell>
@@ -953,7 +968,7 @@ export function MultiScanFowa() {
                   </div>
                 </div>
               ) : (
-                <div className="text-[12px] text-[#525252] py-6 text-center">
+                <div className="text-[12px] text-[var(--text-secondary)] py-6 text-center">
                   No Tafel data available (need catalytic regime with k_cat &gt; 0 at multiple scan rates).
                 </div>
               )}
@@ -963,13 +978,13 @@ export function MultiScanFowa() {
 
         {/* Empty state */}
         {!data && !loading && !error && (
-          <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-12 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-[#06B6D4]/10 border border-[#06B6D4]/30">
-              <Activity className="h-7 w-7 text-[#06B6D4]" />
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-12 text-center">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-[var(--accent)]/10 border border-[var(--accent)]/30">
+              <Activity className="h-7 w-7 text-[var(--accent)]" />
             </div>
-            <h3 className="text-[14px] font-semibold text-[#E5E5E5] mb-1.5">Ready to analyze</h3>
-            <p className="text-[12px] text-[#737373] max-w-md mx-auto">
-              Pick your scan rates above and click <span className="text-[#06B6D4]">Run Multi-Scan Analysis</span> to overlay CV curves, test Randles-Ševčík linearity, and check k_cat consistency.
+            <h3 className="text-[14px] font-semibold text-[var(--text-primary)] mb-1.5">Ready to analyze</h3>
+            <p className="text-[12px] text-[var(--text-secondary)] max-w-md mx-auto">
+              Pick your scan rates above and click <span className="text-[var(--accent)]">Run Multi-Scan Analysis</span> to overlay CV curves, test Randles-Ševčík linearity, and check k_cat consistency.
             </p>
           </div>
         )}
@@ -982,10 +997,10 @@ export function MultiScanFowa() {
 function SummaryCard({ data }: { data: MultiScanResponse }) {
   const s = data.summary;
   return (
-    <div className="rounded-2xl border border-[#1F2937] bg-gradient-to-br from-[#0F1421] via-[#0F1421] to-[#0A0E1A] p-5">
+    <div className="rounded-2xl border border-[var(--border)] bg-gradient-to-br from-[var(--bg-subtle)] via-[var(--bg-subtle)] to-[var(--bg)] p-5">
       <div className="flex items-center gap-2 mb-4">
         <Sigma className="h-4 w-4 text-[#10B981]" />
-        <h3 className="text-[13px] font-semibold text-[#E5E5E5]">Summary</h3>
+        <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">Summary</h3>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         <SummaryItem label="Total scans" value={String(s.totalScans)} color={C.text} />
@@ -1018,8 +1033,8 @@ function SummaryCard({ data }: { data: MultiScanResponse }) {
 
 function SummaryItem({ label, value, color, icon: Icon }: { label: string; value: string; color: string; icon?: typeof CheckCircle2 }) {
   return (
-    <div className="rounded-lg border border-[#1F2937] bg-[#0A0E1A] px-3 py-2.5">
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#525252] mb-1">{label}</div>
+    <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5">
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1">{label}</div>
       <div className="flex items-center gap-1.5">
         {Icon && <Icon className="h-3.5 w-3.5 shrink-0" style={{ color }} />}
         <span className="text-[14px] font-bold tabular-nums" style={{ color }}>
@@ -1032,8 +1047,8 @@ function SummaryItem({ label, value, color, icon: Icon }: { label: string; value
 
 function StatBox({ label, value, color }: { label: string; value: string; color: string }) {
   return (
-    <div className="rounded-lg border border-[#1F2937] bg-[#0A0E1A] px-3 py-2">
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#525252] mb-0.5">{label}</div>
+    <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2">
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-0.5">{label}</div>
       <div className="text-[13px] font-mono tabular-nums font-bold" style={{ color }}>
         {value}
       </div>
@@ -1050,7 +1065,7 @@ function FowaConsistencyView({
 }) {
   if (!consistency) {
     return (
-      <div className="text-[12px] text-[#525252] py-6 text-center">
+      <div className="text-[12px] text-[var(--text-secondary)] py-6 text-center">
         No FOWA consistency data — need ≥2 catalytic scans with extracted k_cat &gt; 0. Try a higher k_cat value.
       </div>
     );
@@ -1070,19 +1085,19 @@ function FowaConsistencyView({
     <div className="space-y-3">
       <Table>
         <TableHeader>
-          <TableRow className="border-[#1F2937] hover:bg-transparent">
-            <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[#525252]">v (mV/s)</TableHead>
-            <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[#525252]">λ</TableHead>
-            <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[#525252]">k_cat (s⁻¹)</TableHead>
-            <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[#525252] text-right">Dev.</TableHead>
+          <TableRow className="border-[var(--border)] hover:bg-transparent">
+            <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">v (mV/s)</TableHead>
+            <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">λ</TableHead>
+            <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">k_cat (s⁻¹)</TableHead>
+            <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] text-right">Dev.</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {rows.map((r, i) => (
-            <TableRow key={i} className="border-[#1F2937]">
-              <TableCell className="text-[11.5px] font-mono tabular-nums text-[#E5E5E5]">{r.scanRate}</TableCell>
-              <TableCell className="text-[11.5px] font-mono tabular-nums text-[#A3A3A3]">{fmt(r.lambda, 2)}</TableCell>
-              <TableCell className="text-[11.5px] font-mono tabular-nums text-[#A3A3A3]">
+            <TableRow key={i} className="border-[var(--border)]">
+              <TableCell className="text-[11.5px] font-mono tabular-nums text-[var(--text-primary)]">{r.scanRate}</TableCell>
+              <TableCell className="text-[11.5px] font-mono tabular-nums text-[var(--text-secondary)]">{fmt(r.lambda, 2)}</TableCell>
+              <TableCell className="text-[11.5px] font-mono tabular-nums text-[var(--text-secondary)]">
                 {r.kCat != null ? fmt(r.kCat, 2) : "—"}
               </TableCell>
               <TableCell className="text-[11.5px] font-mono tabular-nums text-right" style={{
@@ -1104,7 +1119,7 @@ function FowaConsistencyView({
           color={cvColor(consistency.cvPercent)}
         />
       </div>
-      <div className="text-[10.5px] text-[#525252] flex items-start gap-1.5">
+      <div className="text-[10.5px] text-[var(--text-secondary)] flex items-start gap-1.5">
         <AlertCircle className="h-3 w-3 mt-0.5 shrink-0" />
         <span>
           <span className="text-[#10B981]">CV &lt; 10%</span> = strong scan-rate-independence (good FOWA).

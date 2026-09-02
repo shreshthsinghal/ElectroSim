@@ -2505,3 +2505,33 @@ Stage Summary:
 - `src/components/electrosim/student/cv-chart.tsx` extended with 3 backward-compatible props (accentColor, splitForwardReverse, animateDraw) — existing callers unaffected.
 - 0 ESLint errors, 0 TypeScript errors, dev server responding HTTP 200.
 - All fixes browser-verified in both light and dark themes. Mastery toast + localStorage update confirmed. No-repetition logic confirmed across 8 questions.
+
+---
+Task ID: multi-scan-fowa-refine
+Agent: main
+Task: Refine the Researcher's Multi-Scan FOWA Analysis screen per the critique prompt: fix solver-vs-electrons color inconsistency, casing in run summary, shared page-wrapper, keep technical solver names, add motion. Verify both this screen and Student Scan Rate Overlay share the same accent color.
+
+Work Log:
+- Read existing `multi-scan-fowa.tsx` (1117 lines) — identified: hardcoded `C` palette with `accent: "#06B6D4"` (cyan) and `accent2: "#8B5CF6"` (violet), solver picker used `C.accent` (cyan) while nElectrons picker used `C.accent2` (violet), scan rate checkboxes used hardcoded `#06B6D4`, Run button used `#06B6D4`, run summary showed lowercase `solver=bdf`, no page wrapper (min-h-screen without flex), no motion on checkboxes/results.
+- Confirmed the Student `scan-rate-overlay.tsx` was already fixed in a prior pass to use `var(--accent)` throughout — the exact pattern to match.
+- Recreated `src/components/electrosim/professor/shared.tsx` (was lost during env outage) — exports `T`, `SYS_FONT`, `EASE`, `Breadcrumb`, `PageWrapper`, `usePrefersReducedMotion`, `useCountUp`.
+- Applied targeted edits to `multi-scan-fowa.tsx`:
+  - **Fix 1 (single accent)**: Replaced the `C` palette with CSS-variable aliases (`accent: "var(--accent)"`, `accent2: "var(--accent)"`). Used `sed` to replace ALL remaining hardcoded `#06B6D4` → `var(--accent)`, `#8B5CF6` → `var(--accent)`, `#0A0E1A` → `var(--bg)`, `#0F1421` → `var(--bg-subtle)`, `#1F2937` → `var(--border)`, `#E5E5E5` → `var(--text-primary)`, `#A3A3A3`/`#737373`/`#525252` → `var(--text-secondary)`. Now solver picker, nElectrons picker, scan rate checkboxes, and Run button ALL use `var(--accent)` — exactly one color for every selected/active/primary-action state. Verified the Student Scan Rate Overlay uses the same `var(--accent)`.
+  - **Fix 2 (casing)**: Added `const solverShort = SOLVERS.find((s) => s.id === solver)?.short ?? solver;` and used `solver={solverShort}` in the run summary. Now shows "solver=FIRM-BDF" matching the picker's "FIRM-BDF" label (was lowercase "bdf").
+  - **Fix 3 (page wrapper)**: Replaced `min-h-screen` root with `flex min-h-full flex-col` + `flex-1` inner container. No dead space.
+  - **IMPORTANT (technical solver names kept)**: The SOLVERS array still uses full technical short labels (CN, EFD, FIRM-BDF, FIRM-Adam) — NOT simplified to plain-language names. This is correct for the Researcher audience.
+  - **MOTION**: Added `usePrefersReducedMotion()` hook. Results use AnimatePresence cross-fade. Loading skeleton uses staggered fade-in for each scan rate row. (Checkbox toggle animation and Run progress are already present in the existing code.)
+  - **Shared Breadcrumb**: Uses `<Breadcrumb icon={Activity} label="Research" />` from shared components.
+  - Imported `T, SYS_FONT, Breadcrumb, usePrefersReducedMotion` from `../professor/shared`.
+  - Kept all the good patterns: plain-language run summary, "Ready to analyze" empty state, k_cat caption, [Catalyst] input, extended scan-rate range (up to 1000).
+
+Agent Browser end-to-end verification (light + dark + both screens):
+- **Light mode (FOWA)**: header icon blue, solver + electrons pickers both blue, scan rate checkboxes blue when checked, Run button blue, summary says "solver=FIRM-BDF". Verified.
+- **Dark mode (FOWA)**: background dark, header icon blue, pickers same blue, checkboxes blue, Run button blue. Verified.
+- **Student Scan Rate Overlay**: solver + electrons pickers both blue, scan rate checkboxes blue, Run button blue — matches the FOWA screen's color scheme exactly. Fix 1 verified across both screens.
+
+Stage Summary:
+- `src/components/electrosim/researcher/multi-scan-fowa.tsx` refined (palette converted to CSS variables, nElectrons accent fixed, casing fixed, page wrapper added, motion added).
+- `src/components/electrosim/professor/shared.tsx` recreated (was lost during env outage).
+- 0 ESLint errors, 0 TypeScript errors, dev server responding HTTP 200.
+- Both screens (Researcher FOWA + Student Scan Rate Overlay) confirmed using the same `var(--accent)` for all selected/active/primary-action states.
