@@ -11,7 +11,7 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle2,
-  Sparkles,
+  Sliders,
   FlaskConical,
   Palette,
   TrendingUp,
@@ -22,23 +22,24 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useElectrosimStore } from "@/lib/store";
 import type { SimulationResponse, SolverId } from "@/lib/electrosim-types";
+import { T, SYS_FONT, Breadcrumb, usePrefersReducedMotion } from "../professor/shared";
 
 /* ══ Palette ══════════════════════════════════════════════════════════════════ */
 const C = {
-  bg: "#0A0E1A",
-  surface: "#0F1421",
-  surfaceAlt: "#161B2C",
-  border: "#1F2937",
-  borderAlt: "#2A3447",
-  text: "#E5E5E5",
-  textSec: "#A3A3A3",
-  textMuted: "#737373",
-  textDim: "#525252",
-  accent: "#06B6D4",
-  accent2: "#8B5CF6",
-  accent3: "#10B981",
-  warning: "#F59E0B",
-  danger: "#EF4444",
+  bg: "var(--bg)",
+  surface: "var(--bg-subtle)",
+  surfaceAlt: "var(--bg-subtle)",
+  border: "var(--border)",
+  borderAlt: "var(--border)",
+  text: "var(--text-primary)",
+  textSec: "var(--text-secondary)",
+  textMuted: "var(--text-secondary)",
+  textDim: "var(--text-secondary)",
+  accent: "var(--accent)",
+  accent2: "var(--accent)",
+  accent3: "var(--accent)",
+  warning: "var(--warning)",
+  danger: "var(--danger)",
 };
 
 /* ══ Journal presets ═════════════════════════════════════════════════════════ */
@@ -259,7 +260,7 @@ function PublicationFigure({
   const bg = forExport ? preset.bg : C.surface;
   const textColor = forExport ? preset.textColor : C.textSec;
   const axisColor = forExport ? preset.axisColor : C.border;
-  const gridColor = forExport ? "#CCCCCC" : "#141A28";
+  const gridColor = forExport ? "#CCCCCC" : "var(--border)";
 
   return (
     <div
@@ -702,23 +703,24 @@ export function PublicationExport() {
 
   /* ══ Render ════════════════════════════════════════════════════════════════ */
   return (
-    <div className="min-h-screen bg-[#0A0E1A] text-[#E5E5E5]">
+    <div className="flex min-h-full flex-col" style={{ background: T.bg, color: T.text, fontFamily: SYS_FONT }}>
       {/* Header */}
-      <header className="border-b border-[#1F2937] bg-gradient-to-r from-[#8B5CF6]/10 via-transparent to-[#06B6D4]/10 px-4 lg:px-8 py-5">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex items-center gap-2.5 mb-1.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#8B5CF6]/15 border border-[#8B5CF6]/30">
-              <Download className="h-4.5 w-4.5 text-[#8B5CF6]" />
+      <header className="shrink-0 border-b" style={{ borderColor: T.border, background: T.surface }}>
+        <div className="mx-auto max-w-7xl px-4 py-5 lg:px-8">
+          <Breadcrumb icon={Download} label="Research" />
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: `color-mix(in srgb, ${T.accent} 15%, transparent)`, border: `1px solid color-mix(in srgb, ${T.accent} 30%, transparent)` }}>
+              <Download className="h-4.5 w-4.5" style={{ color: T.accent }} />
             </div>
-            <h1 className="text-xl font-bold tracking-tight">Publication Export</h1>
+            <h1 className="text-xl font-bold tracking-tight" style={{ color: T.text, fontFamily: SYS_FONT }}>Publication Export</h1>
           </div>
-          <p className="text-[13px] text-[#737373] ml-11">
+          <p className="mt-1 ml-11 text-[13px]" style={{ color: T.textSec, fontFamily: SYS_FONT }}>
             Render publication-ready CV + Tafel figures with journal-specific presets · export as PNG (300 DPI), SVG, or CSV
           </p>
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-4 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:px-8">
         {/* Left: controls */}
         <div className="lg:col-span-5 space-y-5">
           {/* Data source */}
@@ -737,35 +739,35 @@ export function PublicationExport() {
                     className={cn(
                       "rounded-lg border px-3 py-2 text-left transition-all",
                       active
-                        ? "border-[#8B5CF6] bg-[#8B5CF6]/10"
-                        : "border-[#1F2937] bg-[#0A0E1A] hover:border-[#2A3447]"
+                        ? "border-[var(--accent)] bg-[var(--accent)]/10"
+                        : "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border)]"
                     )}
                   >
-                    <div className={cn("text-[12px] font-semibold", active ? "text-[#8B5CF6]" : "text-[#A3A3A3]")}>
+                    <div className={cn("text-[12px] font-semibold", active ? "text-[var(--accent)]" : "text-[var(--text-secondary)]")}>
                       {s.label}
                     </div>
-                    <div className="text-[10px] text-[#525252] mt-0.5">{s.desc}</div>
+                    <div className="text-[10px] text-[var(--text-secondary)] mt-0.5">{s.desc}</div>
                   </button>
                 );
               })}
             </div>
 
             {dataSource === "last-sim" && (
-              <div className="rounded-lg border border-[#1F2937] bg-[#0A0E1A] px-3 py-2.5">
+              <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5">
                 {store.simResult ? (
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-[#10B981] shrink-0" />
+                    <CheckCircle2 className="h-4 w-4 text-[var(--accent)] shrink-0" />
                     <div className="text-[11.5px]">
-                      <div className="text-[#E5E5E5] font-medium">
+                      <div className="text-[var(--text-primary)] font-medium">
                         {store.simResult.curveData.length} points · {store.simResult.regime}
                       </div>
-                      <div className="text-[#525252]">
+                      <div className="text-[var(--text-secondary)]">
                         λ = {store.simResult.lambda?.toFixed(2) ?? "—"}
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2 text-[11.5px] text-[#F59E0B]">
+                  <div className="flex items-center gap-2 text-[11.5px] text-[var(--warning)]">
                     <AlertCircle className="h-4 w-4 shrink-0" />
                     No simulation in store yet. Run one in the Simulation Studio, or pick "New sim" / "Paste CSV".
                   </div>
@@ -777,32 +779,32 @@ export function PublicationExport() {
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <Label className="text-[10.5px] uppercase tracking-wider text-[#525252] mb-1 block">Scan rate (mV/s)</Label>
+                    <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">Scan rate (mV/s)</Label>
                     <Input
                       type="number"
                       min={1}
                       max={10000}
                       value={simScanRate}
                       onChange={(e) => setSimScanRate(Math.max(1, Number(e.target.value) || 0))}
-                      className="bg-[#0A0E1A] border-[#2A3447] text-[#E5E5E5] font-mono tabular-nums"
+                      className="bg-[var(--bg)] border-[var(--border)] text-[var(--text-primary)] font-mono tabular-nums"
                     />
                   </div>
                   <div>
-                    <Label className="text-[10.5px] uppercase tracking-wider text-[#525252] mb-1 block">k_cat (s⁻¹)</Label>
+                    <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">k_cat (s⁻¹)</Label>
                     <Input
                       type="number"
                       min={0}
                       max={500}
                       value={simKcat}
                       onChange={(e) => setSimKcat(Math.max(0, Number(e.target.value) || 0))}
-                      className="bg-[#0A0E1A] border-[#2A3447] text-[#E5E5E5] font-mono tabular-nums"
+                      className="bg-[var(--bg)] border-[var(--border)] text-[var(--text-primary)] font-mono tabular-nums"
                     />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label className="text-[10.5px] uppercase tracking-wider text-[#525252] mb-1 block">Solver</Label>
-                    <div className="flex items-center gap-0.5 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-0.5">
+                    <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">Solver</Label>
+                    <div className="flex items-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5">
                       {SOLVERS.map((s) => {
                         const active = simSolver === s.id;
                         return (
@@ -824,8 +826,8 @@ export function PublicationExport() {
                     </div>
                   </div>
                   <div>
-                    <Label className="text-[10.5px] uppercase tracking-wider text-[#525252] mb-1 block">n e⁻</Label>
-                    <div className="flex items-center gap-0.5 rounded-lg border border-[#1F2937] bg-[#0A0E1A] p-0.5">
+                    <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">n e⁻</Label>
+                    <div className="flex items-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5">
                       {([1, 2, 3] as const).map((n) => {
                         const active = simNElectrons === n;
                         return (
@@ -850,7 +852,7 @@ export function PublicationExport() {
                   onClick={runNewSim}
                   disabled={simLoading}
                   size="sm"
-                  className="bg-[#06B6D4] hover:bg-[#06B6D4]/90 text-white font-semibold w-full"
+                  className="bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-white font-semibold w-full"
                 >
                   {simLoading ? (
                     <>
@@ -865,8 +867,8 @@ export function PublicationExport() {
                   )}
                 </Button>
                 {simError && (
-                  <div className="rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/8 px-3 py-2 text-[11.5px] text-[#E5E5E5] flex items-start gap-1.5">
-                    <AlertCircle className="h-3.5 w-3.5 text-[#EF4444] mt-0.5 shrink-0" />
+                  <div className="rounded-lg border border-[var(--danger)]/30 bg-[var(--danger)]/8 px-3 py-2 text-[11.5px] text-[var(--text-primary)] flex items-start gap-1.5">
+                    <AlertCircle className="h-3.5 w-3.5 text-[var(--danger)] mt-0.5 shrink-0" />
                     {simError}
                   </div>
                 )}
@@ -884,17 +886,17 @@ export function PublicationExport() {
 0.3,-0.085
 ...`}
                   rows={6}
-                  className="w-full rounded-lg border border-[#2A3447] bg-[#0A0E1A] px-3 py-2 text-[11.5px] font-mono text-[#E5E5E5] placeholder:text-[#3F4756] resize-y custom-scroll"
+                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[11.5px] font-mono text-[var(--text-primary)] placeholder:text-[var(--border)] resize-y custom-scroll"
                   style={{ tabSize: 4 }}
                 />
                 {csvError && (
-                  <div className="mt-2 rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/8 px-3 py-2 text-[11px] text-[#E5E5E5] flex items-start gap-1.5">
-                    <AlertCircle className="h-3.5 w-3.5 text-[#EF4444] mt-0.5 shrink-0" />
+                  <div className="mt-2 rounded-lg border border-[var(--danger)]/30 bg-[var(--danger)]/8 px-3 py-2 text-[11px] text-[var(--text-primary)] flex items-start gap-1.5">
+                    <AlertCircle className="h-3.5 w-3.5 text-[var(--danger)] mt-0.5 shrink-0" />
                     {csvError}
                   </div>
                 )}
                 {csvData && (
-                  <div className="mt-2 flex items-center gap-2 text-[11px] text-[#10B981]">
+                  <div className="mt-2 flex items-center gap-2 text-[11px] text-[var(--accent)]">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     Parsed {csvData.length} data points
                   </div>
@@ -915,12 +917,12 @@ export function PublicationExport() {
                     className={cn(
                       "rounded-lg border px-3 py-2.5 text-left transition-all",
                       active
-                        ? "border-[#8B5CF6] bg-[#8B5CF6]/10"
-                        : "border-[#1F2937] bg-[#0A0E1A] hover:border-[#2A3447]"
+                        ? "border-[var(--accent)] bg-[var(--accent)]/10"
+                        : "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border)]"
                     )}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className={cn("text-[12px] font-semibold", active ? "text-[#8B5CF6]" : "text-[#E5E5E5]")}>
+                      <span className={cn("text-[12px] font-semibold", active ? "text-[var(--accent)]" : "text-[var(--text-primary)]")}>
                         {p.name}
                       </span>
                       <span
@@ -928,7 +930,7 @@ export function PublicationExport() {
                         style={{ background: p.curveColor, borderColor: p.curveColor === "#FFFFFF" ? "#888" : "transparent" }}
                       />
                     </div>
-                    <div className="text-[10px] text-[#525252] font-mono">
+                    <div className="text-[10px] text-[var(--text-secondary)] font-mono">
                       {p.widthIn}" · {p.fontSize}pt · {p.grid === "none" ? "no grid" : `${p.grid} grid`}
                     </div>
                   </button>
@@ -938,27 +940,27 @@ export function PublicationExport() {
           </Section>
 
           {/* Figure options */}
-          <Section title="Figure Options" icon={Sparkles}>
+          <Section title="Figure Options" icon={Sliders}>
             <div className="space-y-3">
               <div>
-                <Label className="text-[10.5px] uppercase tracking-wider text-[#525252] mb-1 block">X-axis label</Label>
+                <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">X-axis label</Label>
                 <Input
                   value={options.xLabel}
                   onChange={(e) => setOptions((o) => ({ ...o, xLabel: e.target.value }))}
-                  className="bg-[#0A0E1A] border-[#2A3447] text-[#E5E5E5]"
+                  className="bg-[var(--bg)] border-[var(--border)] text-[var(--text-primary)]"
                 />
               </div>
               <div>
-                <Label className="text-[10.5px] uppercase tracking-wider text-[#525252] mb-1 block">Y-axis label</Label>
+                <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">Y-axis label</Label>
                 <Input
                   value={options.yLabel}
                   onChange={(e) => setOptions((o) => ({ ...o, yLabel: e.target.value }))}
-                  className="bg-[#0A0E1A] border-[#2A3447] text-[#E5E5E5]"
+                  className="bg-[var(--bg)] border-[var(--border)] text-[var(--text-primary)]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-[10.5px] uppercase tracking-wider text-[#525252] mb-1 block">Width (in)</Label>
+                  <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">Width (in)</Label>
                   <Input
                     type="number"
                     min={3}
@@ -966,11 +968,11 @@ export function PublicationExport() {
                     step={0.05}
                     value={options.widthIn}
                     onChange={(e) => setOptions((o) => ({ ...o, widthIn: Math.min(7, Math.max(3, Number(e.target.value) || 3)) }))}
-                    className="bg-[#0A0E1A] border-[#2A3447] text-[#E5E5E5] font-mono tabular-nums"
+                    className="bg-[var(--bg)] border-[var(--border)] text-[var(--text-primary)] font-mono tabular-nums"
                   />
                 </div>
                 <div>
-                  <Label className="text-[10.5px] uppercase tracking-wider text-[#525252] mb-1 block">Font (pt)</Label>
+                  <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">Font (pt)</Label>
                   <Input
                     type="number"
                     min={7}
@@ -978,23 +980,23 @@ export function PublicationExport() {
                     step={0.5}
                     value={options.fontSize}
                     onChange={(e) => setOptions((o) => ({ ...o, fontSize: Math.min(12, Math.max(7, Number(e.target.value) || 7)) }))}
-                    className="bg-[#0A0E1A] border-[#2A3447] text-[#E5E5E5] font-mono tabular-nums"
+                    className="bg-[var(--bg)] border-[var(--border)] text-[var(--text-primary)] font-mono tabular-nums"
                   />
                 </div>
               </div>
               <div>
-                <Label className="text-[10.5px] uppercase tracking-wider text-[#525252] mb-1 block">Curve color</Label>
+                <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">Curve color</Label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
                     value={options.curveColor}
                     onChange={(e) => setOptions((o) => ({ ...o, curveColor: e.target.value }))}
-                    className="h-9 w-12 rounded-md border border-[#2A3447] bg-[#0A0E1A] cursor-pointer"
+                    className="h-9 w-12 rounded-md border border-[var(--border)] bg-[var(--bg)] cursor-pointer"
                   />
                   <Input
                     value={options.curveColor}
                     onChange={(e) => setOptions((o) => ({ ...o, curveColor: e.target.value }))}
-                    className="bg-[#0A0E1A] border-[#2A3447] text-[#E5E5E5] font-mono"
+                    className="bg-[var(--bg)] border-[var(--border)] text-[var(--text-primary)] font-mono"
                   />
                 </div>
               </div>
@@ -1019,10 +1021,10 @@ export function PublicationExport() {
         <div className="lg:col-span-7 space-y-5">
           <Section title="Live Preview" icon={ImageIcon}>
             {!activeData?.length ? (
-              <div className="rounded-xl border border-[#1F2937] bg-[#0F1421] p-12 text-center">
-                <ImageIcon className="h-8 w-8 text-[#525252] mx-auto mb-2" />
-                <div className="text-[12.5px] text-[#737373]">No CV data to preview</div>
-                <div className="text-[11px] text-[#525252] mt-1">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-12 text-center">
+                <ImageIcon className="h-8 w-8 text-[var(--text-secondary)] mx-auto mb-2" />
+                <div className="text-[12.5px] text-[var(--text-secondary)]">No CV data to preview</div>
+                <div className="text-[11px] text-[var(--text-secondary)] mt-1">
                   {dataSource === "last-sim" && "Run a simulation in the Studio first."}
                   {dataSource === "new-sim" && "Click Run Simulation above."}
                   {dataSource === "csv" && "Paste CSV data on the left."}
@@ -1030,7 +1032,7 @@ export function PublicationExport() {
               </div>
             ) : (
               <>
-                <div id="cv-preview" className="rounded-xl border border-[#1F2937] p-4 bg-[#0F1421]">
+                <div id="cv-preview" className="rounded-xl border border-[var(--border)] p-4 bg-[var(--bg-subtle)]">
                   <PublicationFigure
                     data={activeData}
                     refData={refData}
@@ -1039,7 +1041,7 @@ export function PublicationExport() {
                     heightPx={360}
                   />
                 </div>
-                <div className="mt-3 flex items-center justify-between text-[10.5px] text-[#525252]">
+                <div className="mt-3 flex items-center justify-between text-[10.5px] text-[var(--text-secondary)]">
                   <span>
                     Preview shown in dark mode. Exported files use the journal&apos;s white background.
                   </span>
@@ -1057,7 +1059,7 @@ export function PublicationExport() {
               <Button
                 onClick={() => exportPng(false)}
                 disabled={!activeData?.length}
-                className="bg-[#8B5CF6] hover:bg-[#8B5CF6]/90 text-white font-semibold"
+                className="bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-white font-semibold"
               >
                 <ImageIcon className="h-4 w-4" />
                 Export PNG
@@ -1067,7 +1069,7 @@ export function PublicationExport() {
                 onClick={() => exportSvg(false)}
                 disabled={!activeData?.length}
                 variant="outline"
-                className="border-[#2A3447] bg-[#0A0E1A] text-[#E5E5E5] hover:bg-[#161B2C]"
+                className="border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
               >
                 <FileCode className="h-4 w-4" />
                 Export SVG
@@ -1076,7 +1078,7 @@ export function PublicationExport() {
                 onClick={() => exportCsv(false)}
                 disabled={!activeData?.length}
                 variant="outline"
-                className="border-[#2A3447] bg-[#0A0E1A] text-[#E5E5E5] hover:bg-[#161B2C]"
+                className="border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
               >
                 <FileText className="h-4 w-4" />
                 Export CSV
@@ -1088,7 +1090,7 @@ export function PublicationExport() {
           <Section title="Tafel Plot Export" icon={TrendingUp}>
             {isCatalytic && tafelData?.length ? (
               <>
-                <div id="tafel-preview" className="rounded-xl border border-[#1F2937] p-4 bg-[#0F1421]">
+                <div id="tafel-preview" className="rounded-xl border border-[var(--border)] p-4 bg-[var(--bg-subtle)]">
                   <PublicationFigure
                     data={[]}
                     options={options}
@@ -1098,13 +1100,13 @@ export function PublicationExport() {
                     tafelData={tafelData}
                   />
                 </div>
-                <div className="mt-3 text-[10.5px] text-[#525252]">
+                <div className="mt-3 text-[10.5px] text-[var(--text-secondary)]">
                   log|i| vs η from the catalytic regime. {tafelData.length} data points.
                 </div>
                 <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <Button
                     onClick={() => exportPng(true)}
-                    className="bg-[#10B981] hover:bg-[#10B981]/90 text-white font-semibold"
+                    className="bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-white font-semibold"
                   >
                     <ImageIcon className="h-4 w-4" />
                     Tafel PNG
@@ -1112,7 +1114,7 @@ export function PublicationExport() {
                   <Button
                     onClick={() => exportSvg(true)}
                     variant="outline"
-                    className="border-[#2A3447] bg-[#0A0E1A] text-[#E5E5E5] hover:bg-[#161B2C]"
+                    className="border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                   >
                     <FileCode className="h-4 w-4" />
                     Tafel SVG
@@ -1120,7 +1122,7 @@ export function PublicationExport() {
                   <Button
                     onClick={() => exportCsv(true)}
                     variant="outline"
-                    className="border-[#2A3447] bg-[#0A0E1A] text-[#E5E5E5] hover:bg-[#161B2C]"
+                    className="border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                   >
                     <FileText className="h-4 w-4" />
                     Tafel CSV
@@ -1128,10 +1130,10 @@ export function PublicationExport() {
                 </div>
               </>
             ) : (
-              <div className="rounded-xl border border-[#1F2937] bg-[#0F1421] p-8 text-center">
-                <TrendingUp className="h-7 w-7 text-[#525252] mx-auto mb-2" />
-                <div className="text-[12.5px] text-[#737373] mb-1">Tafel plot not available</div>
-                <div className="text-[11px] text-[#525252]">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-8 text-center">
+                <TrendingUp className="h-7 w-7 text-[var(--text-secondary)] mx-auto mb-2" />
+                <div className="text-[12.5px] text-[var(--text-secondary)] mb-1">Tafel plot not available</div>
+                <div className="text-[11px] text-[var(--text-secondary)]">
                   {dataSource === "csv"
                     ? "Tafel data only available from simulation results. Switch to Last sim or New sim."
                     : "Run a catalytic simulation (k_cat &gt; 0) to generate Tafel data."}
@@ -1148,10 +1150,10 @@ export function PublicationExport() {
 /* ══ Sub-components ═══════════════════════════════════════════════════════════ */
 function Section({ title, icon: Icon, children }: { title: string; icon: typeof Download; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-[#1F2937] bg-[#0F1421] p-5">
+    <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-5">
       <div className="flex items-center gap-2 mb-4">
-        <Icon className="h-4 w-4 text-[#8B5CF6]" />
-        <h3 className="text-[13px] font-semibold text-[#E5E5E5]">{title}</h3>
+        <Icon className="h-4 w-4 text-[var(--accent)]" />
+        <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">{title}</h3>
       </div>
       {children}
     </div>
@@ -1178,14 +1180,14 @@ function Toggle({
       onClick={() => onChange(!checked)}
       className={cn(
         "flex items-center gap-2 text-[11.5px] transition-colors",
-        disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer hover:text-[#E5E5E5]"
+        disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer hover:text-[var(--text-primary)]"
       )}
       style={{ color: checked ? C.text : C.textMuted }}
     >
       <span
         className={cn(
           "relative inline-flex h-4 w-7 items-center rounded-full transition-colors",
-          checked ? "bg-[#8B5CF6]" : "bg-[#1F2937]"
+          checked ? "bg-[var(--accent)]" : "bg-[var(--border)]"
         )}
       >
         <span
