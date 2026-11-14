@@ -14,7 +14,7 @@ print(f"ensemble test acc {accuracy_score(yt,pred)*100:.2f}%")
 cm=confusion_matrix(yt,pred)
 pickle.dump({"models":models,"classes":classes},open("data/ensemble.pkl","wb"))
 def b64(a): return base64.b64encode(np.ascontiguousarray(a,dtype="<f4").tobytes()).decode()
-out={"version":"es-mech-v1","classes":classes,"grid":{"start":float(GRID[0]),"end":float(GRID[-1]),"n":len(GRID),"halfBin":HALF_BIN},
+out={"version":"es-mech-v1.1","classes":classes,"grid":{"start":float(GRID[0]),"end":float(GRID[-1]),"n":len(GRID),"halfBin":HALF_BIN},
      "rtfMv":RT_F_MV,"nFeatures":N_FEATURES,
      "models":[{"layers":[{"in":int(W.shape[0]),"out":int(W.shape[1]),"W":b64(W),"b":b64(b)} for W,b in zip(m.coefs_,m.intercepts_)]} for m in models],
      "syntheticTest":{"accuracy":float(accuracy_score(yt,pred)),"n":int(len(yt)),"confusion":cm.tolist()}}

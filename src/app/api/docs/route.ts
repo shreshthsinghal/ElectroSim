@@ -193,7 +193,7 @@ const endpoints: EndpointDoc[] = [
       mechanisms: "Array<{type, confidence, reasoning}> — ranked mechanism hypotheses",
       parameters: "Array<{name, value, uncertainty, confidence}> — extracted k₀, α, E°, D, Cₛ",
       confidence: "{overall, peakDetection, mechanismID, parameterFit, dataQuality}",
-      engineVersion: "'v5-trained (es-mech-v1)'",
+      engineVersion: "'v5-trained (es-mech-v1.1)'",
     },
     example: {
       request: { data: [{ potential: 200, current: 0 }, { potential: 100, current: -0.5 }, "..."], scanRate: 100 },
