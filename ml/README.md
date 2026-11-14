@@ -23,13 +23,14 @@ voltammograms. Everything needed to reproduce it lives here.
 | Quasi-E | A + e ⇌ B (slow ET, down to irreversible) | Λ 10⁻⁴–1.5 |
 | EC | + B → C | K 0.08–100 |
 | CE | Z ⇌ A, then A + e ⇌ B | K_eq 10⁻³–0.1, λ_CE = K_eq√(k_f+k_b) 0.08–1.5 |
-| EE | A + e ⇌ B, B + e ⇌ C | E₂ − E₁ = −90 to −360 mV |
+| EE | A + e ⇌ B, B + e ⇌ C | E₂ − E₁ = −150 to −360 mV (resolved waves only) |
 | ECE | + B → C, C + e ⇌ D | E₂ − E₁ = +50–260 mV or −90 to −310 mV |
 | EC′ | B + S → A (pseudo-first-order) | K 0.3–500 |
 | ECEC | B → C, C + e ⇌ D, D → A | K₁ 0.3–300, K₂ 0.1–100 |
 
 All classes: α 0.35–0.65, diffusion-coefficient ratios 0.3–3×, random windows.
-Augmentation: charging current (0–25 % of peak), sloping background, noise
+Augmentation: charging current (0–50 % of peak), onset of another process at
+the negative window edge, sloping background, noise
 (0–6 %), uncompensated iR (0–30 mV at peak), sampling density, arbitrary
 units/offsets, oxidation-first scans, US/IUPAC sign conventions.
 
@@ -47,11 +48,11 @@ units/offsets, oxidation-first scans, US/IUPAC sign conventions.
 
 ## Accuracy
 
-**Held-out simulated test set** (3,200 curves, unseen seeds, with artifacts): **96.3 %**.
+**Held-out simulated test set** (3,200 curves, unseen seeds, with artifacts): **95.7 %**.
 Main confusion: EC′ ↔ ECEC (both catalytic plateaus; a single CV rarely
-separates them). Every other class is ≥ 97 %.
+separates them).
 
-**Published experimental CVs** (Chen & Compton, `nmerovingian/ECINN`, GPL-3.0):
+### Real data 1 — E family (Chen & Compton, `nmerovingian/ECINN`, GPL-3.0; `eval_real.py`)
 
 | System | Expected | Correct |
 |---|---|---|
@@ -60,6 +61,24 @@ separates them). Every other class is ≥ 97 %.
 | Fe³⁺/Fe²⁺ / Pt, 1 M H₂SO₄, 10–200 mV/s | Quasi-E (ΔEp 78–115 mV) | 2 / 5 (rest → CE, flagged as a close call) |
 | **Total** | | **15 / 18** |
 
+### Real data 2 — EC (Sheng et al., *Nat. Commun.* 15, 2781 (2024), Zenodo 10587576; `eval_sheng.py`)
+
+Co(II/I)TPP in DMF with 0–20 mM n-BuBr, 6 scan rates per concentration (30 CVs).
+Labels come from the paper: its own multi-scan deep-learning model gives
+0, 0, 27, 65, 88 % EC propensity for 0, 5, 10, 15, 20 mM; per-curve
+i_pa/i_pc values are from its Fig. 2c.
+
+| Group | Correct |
+|---|---|
+| Per set (6 scan rates averaged), vs paper labels | **4 / 5** (miss: 10 mM, paper 27 % EC — borderline) |
+| No substrate (pure E) | 6 / 6 Reversible |
+| Clear EC (paper i_pa/i_pc ≤ 0.70) | 11 / 11 EC |
+| Transition zone (i_pa/i_pc 0.70–0.92) | mixed — EC-family (EC/ECE) or Reversible |
+
+Note: the window-edge onset and stronger charging augmentations, and the
+≥150 mV rule for EE, were added after first looking at this dataset, so
+these numbers are not a fully blind test.
+
 Known limits: one CV at one scan rate cannot always separate quasi-reversible
-E from CE, or EC′ from ECEC; the API says so when the top two are close.
-Real test data currently covers only the E family.
+E from CE, weak EC from ECE, or EC′ from ECEC; the API says so when the top
+two are close. No real test data yet for CE, ECE, EE, EC′ or ECEC.

@@ -150,9 +150,16 @@ def augment(theta, cur, rng):
         rho = rng.uniform(0, 30)
         E = E + rho * i / imax
     if rng.random() < 0.75:                                 # double-layer charging
-        c = rng.uniform(0, 0.25) * imax
+        c = rng.uniform(0, 0.5) * imax
         i[:half] -= c
         i[half:] += c
+    if rng.random() < 0.4:                                  # onset of another process
+        # (solvent/electrolyte or a second, unrelated reduction) at the
+        # negative edge of the window: an exponential rise toward the switch.
+        e_sw = E[half - 1]
+        w = rng.uniform(12, 60)
+        a = rng.uniform(0.05, 0.6) * imax
+        i -= a * np.exp(np.clip((e_sw - E) / w, -50, 0))
     if rng.random() < 0.5:                                  # sloping background
         i += rng.uniform(-0.06, 0.06) * imax * (E - E.mean()) / 100.0
     sigma = rng.uniform(0, 0.03) if rng.random() < 0.8 else rng.uniform(0.03, 0.06)
