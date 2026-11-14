@@ -248,21 +248,23 @@ export function AppShell() {
     }
   }, [view, setView, role]);
 
-  // Poll backend + DB health every 10 seconds
+  // Poll API + database health every 30 seconds
   useEffect(() => {
     const check = async () => {
       try {
         const r = await fetch("/api/health", { signal: AbortSignal.timeout(3000) });
-        const data = await r.json();
-        setApiOnline(data?.backend?.status === "ok");
-        setDbOnline(r.ok);
+        const data = await r.json().catch(() => null);
+        // Simulations run inside this app, so any answer from /api/health
+        // means the API is up; the database is reported separately.
+        setApiOnline(true);
+        setDbOnline(data?.database === "ok");
       } catch {
         setApiOnline(false);
         setDbOnline(false);
       }
     };
     check();
-    const interval = setInterval(check, 10000);
+    const interval = setInterval(check, 30000);
     return () => clearInterval(interval);
   }, []);
 

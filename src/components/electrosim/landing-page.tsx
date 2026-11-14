@@ -713,14 +713,29 @@ function Workflow() {
 }
 
 // ── Benchmark ───────────────────────────────────────────────────────────────
+type BenchmarkRow = { name: string; overpotential: number; tof: number };
+
 function Benchmark() {
-  const catalysts = [
-    { name: "Fe-porphyrin", overpotential: 420, tof: 1200 },
-    { name: "Co-bipyridine", overpotential: 510, tof: 850 },
-    { name: "Ni-cyclam", overpotential: 680, tof: 320 },
-    { name: "Mn-carbonyl", overpotential: 550, tof: 670 },
-    { name: "Cu-phenanthroline", overpotential: 480, tof: 950 },
-  ];
+  const [catalysts, setCatalysts] = useState<BenchmarkRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/catalysts", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((rows: BenchmarkRow[]) => {
+        if (cancelled) return;
+        setCatalysts(
+          [...rows]
+            .sort((a, b) => a.overpotential - b.overpotential)
+            .map((c) => ({ name: c.name, overpotential: c.overpotential, tof: c.tof }))
+        );
+      })
+      .catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <section id="benchmark" className="py-16 px-5" style={{ background: "var(--bg-subtle)" }}>
@@ -730,7 +745,7 @@ function Benchmark() {
             Compare catalysts at a glance.
           </h2>
           <p className="text-sm mb-8" style={{ color: "var(--text-secondary)" }}>
-            Community-submitted benchmark data — see methodology for details.
+            Sample values from the ElectroSim catalyst library, sorted by overpotential.
           </p>
         </Reveal>
 
@@ -745,7 +760,21 @@ function Benchmark() {
                 </tr>
               </thead>
               <tbody>
-                {catalysts.map((c, i) => (
+                {catalysts === null && !failed && (
+                  <tr style={{ borderTop: "1px solid var(--border)" }}>
+                    <td colSpan={3} className="px-4 py-6 text-center" style={{ color: "var(--text-secondary)" }}>
+                      Loading catalysts…
+                    </td>
+                  </tr>
+                )}
+                {(failed || (catalysts !== null && catalysts.length === 0)) && (
+                  <tr style={{ borderTop: "1px solid var(--border)" }}>
+                    <td colSpan={3} className="px-4 py-6 text-center" style={{ color: "var(--text-secondary)" }}>
+                      Catalyst data isn&apos;t available right now.
+                    </td>
+                  </tr>
+                )}
+                {(catalysts ?? []).map((c, i) => (
                   <motion.tr
                     key={c.name}
                     initial={{ opacity: 0, x: -20 }}

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { ensureUser } from "@/lib/ensure-user";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,11 +35,18 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
+    if (!body.title || typeof body.title !== "string") {
+      return NextResponse.json({ error: "Missing required field: title" }, { status: 400 });
+    }
+
+    const professorId: string = body.professorId || "default-professor";
+    await ensureUser(professorId, "professor");
+
     const assignment = await db.assignment.create({
       data: {
         title: body.title,
         description: body.description || "",
-        professorId: body.professorId || "default-professor",
+        professorId,
         cvData: JSON.stringify(body.cvData || []),
         expectedMechanism: body.expectedMechanism || "",
         expectedParams: body.expectedParams ? JSON.stringify(body.expectedParams) : null,

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { ensureUser } from "@/lib/ensure-user";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,10 +48,13 @@ export async function POST(
       ? `Correct! The mechanism is ${expected}.`
       : `Incorrect. The expected mechanism is ${expected}, but you identified ${detected}.`;
 
+    const studentId: string = body.studentId || "anonymous-student";
+    await ensureUser(studentId, "student");
+
     const submission = await db.submission.create({
       data: {
         assignmentId: id,
-        studentId: body.studentId || "anonymous-student",
+        studentId,
         detectedMechanism: detected,
         extractedParams: JSON.stringify(body.extractedParams || {}),
         notes: body.notes || null,
