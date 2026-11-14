@@ -183,7 +183,7 @@ const endpoints: EndpointDoc[] = [
     path: "/api/extract",
     method: "POST",
     description:
-      "AI mechanism detection engine. Identifies the electrochemical mechanism (Reversible, Quasi-E, EC, CE, ECE, EE, EC', ECEC) from raw CV data using multi-feature scoring (ΔEp, ipa/ipc ratio, FWHM, shoulder/dip detection, catalytic plateau). Also extracts kinetic parameters (k₀, α, E°, D, Cₛ).",
+        "Mechanism detection engine (v5, trained). Classifies a CV as Reversible, Quasi-E (quasi-reversible / irreversible), EC, CE, ECE, EE, EC' or ECEC using an ensemble of neural networks trained on ~24,000 simulated voltammograms with realistic lab artifacts (charging current, noise, iR drop, unequal diffusion). Accepts either scan direction and either current-sign convention, picks the main cycle of multi-cycle files, and returns ranked probabilities with evidence (ΔEp, peak ratio, Ep − Ep/2) plus classical kinetic estimates (k₀, α, E°, D).",
     parameters: {
       data: { type: "Array<{potential, current}>", required: true, description: "Raw CV data (mV, µA)" },
       scanRate: { type: "number", default: 100, description: "Scan rate in mV/s (used for D extraction)" },
@@ -193,7 +193,7 @@ const endpoints: EndpointDoc[] = [
       mechanisms: "Array<{type, confidence, reasoning}> — ranked mechanism hypotheses",
       parameters: "Array<{name, value, uncertainty, confidence}> — extracted k₀, α, E°, D, Cₛ",
       confidence: "{overall, peakDetection, mechanismID, parameterFit, dataQuality}",
-      engineVersion: "'v4-validated'",
+      engineVersion: "'v5-trained (es-mech-v1)'",
     },
     example: {
       request: { data: [{ potential: 200, current: 0 }, { potential: 100, current: -0.5 }, "..."], scanRate: 100 },

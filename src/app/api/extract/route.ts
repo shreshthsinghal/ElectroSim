@@ -1,32 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
+import { classify, MODEL_VERSION } from "@/lib/mechanism/model";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
  * ════════════════════════════════════════════════════════════════════════════
- * ElectroSim AI Mechanism Detection Engine v4
+ * ElectroSim Mechanism Detection Engine v5 (trained)
  * ════════════════════════════════════════════════════════════════════════════
  *
- * Validated against the "Validation Datasets for Cyclic Voltammetry Mechanisms"
- * suite (8 datasets covering E, EC', EE, EC, CE, ECE, Quasi-E, ECEC).
+ * Mechanism identification uses a trained classifier (src/lib/mechanism):
+ * an ensemble of 3 neural networks trained on ~24,000 CVs simulated with
+ * ml/sim.py across E (reversible, quasi-reversible/irreversible), EC, CE,
+ * ECE, EE, EC' and ECEC, with realistic lab artifacts (double-layer charging,
+ * sloping background, noise, uncompensated resistance, unequal diffusion
+ * coefficients, either scan direction and either current-sign convention).
  *
- * References:
- * [1] Nicholson & Shain (1964) Anal. Chem. 36, 706-723
- * [2] Bard & Faulkner, Electrochemical Methods (Wiley, 2001)
- * [3] Savéant & Costentin, Elements of Molecular and Biomolecular
- *     Electrochemistry (Wiley, 2006/2014) — FOWA, EC' and ECEC theory
- * [4] Matsuda & Ayabe (1955) Z. Elektrochem. 59, 494-503 — FWHM theory
+ * Held-out accuracy and the confusion matrix ship with the weights
+ * (model-weights.json → syntheticTest); see ml/README.md for real-data results.
  *
- * Mechanisms diagnosed (8 types):
- *  • E (Reversible)     — ΔEp≈59mV, ratio≈1.0, FWHM≈90mV, symmetric
- *  • Quasi-E            — ΔEp>59mV, ratio≈1.0 (sluggish ET, no consumption)
- *  • EC (E→C)          — ratio→0 (product consumed), moderate ΔEp
- *  • CE (C→E)          — drawn-out/flattened wave, lowered current
- *  • ECE (E→C→E)       — large ΔEp, ratio<<1, broad FWHM or double-wave
- *  • EE (consecutive)   — two distinct cathodic + two distinct anodic peaks
- *  • EC' (catalytic)    — sigmoidal plateau, no anodic return, moderate current
- *  • ECEC               — complex catalytic plateau, very high current
+ * Peak detection and parameter estimates (k₀, α, E°, D) are classical
+ * (Randles–Ševčík, Nicholson) and run on the same oriented sweep pair.
  * ════════════════════════════════════════════════════════════════════════════
  */
 
@@ -96,19 +90,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const potentials = data.map((d) => d.potential);
-    const currents = data.map((d) => d.current);
+    const potentials = data.map((d) => Number(d.potential));
+    const currents = data.map((d) => Number(d.current));
 
-    // Find the switching potential (minimum potential = most negative)
-    let switchIdx = 0;
-    for (let i = 1; i < potentials.length; i++) {
-      if (potentials[i] < potentials[switchIdx]) switchIdx = i;
+    // Trained classifier + the oriented forward/reverse sweep pair it used.
+    // Handles oxidation-first scans, either current-sign convention and
+    // multi-cycle files (picks the main cycle).
+    let classification;
+    try {
+      classification = classify(potentials, currents);
+    } catch (e) {
+      const why = e instanceof Error ? e.message : "Unreadable CV data.";
+      return NextResponse.json({ error: why }, { status: 400 });
     }
-
-    const fwdPot = potentials.slice(0, switchIdx + 1);
-    const fwdCur = currents.slice(0, switchIdx + 1);
-    const revPot = potentials.slice(switchIdx);
-    const revCur = currents.slice(switchIdx);
+    const cycle = classification.prepared.cycle;
+    const fwdPot = cycle.fwdE;
+    const fwdCur = cycle.fwdI;
+    const revPot = cycle.hasReverse ? cycle.revE : [];
+    const revCur = cycle.hasReverse ? cycle.revI : [];
+    // Name peaks by chemistry, not by sign: the first sweep is a reduction
+    // unless the scan starts toward positive potential.
+    const fwdPeakType = cycle.oxidationFirst ? "Anodic" : "Cathodic";
+    const revPeakType = cycle.oxidationFirst ? "Cathodic" : "Anodic";
 
     // ── Peak detection ──────────────────────────────────────────────────────
     // CRITICAL FIX: the anodic peak must be of OPPOSITE SIGN to the cathodic
@@ -133,7 +136,7 @@ export async function POST(req: NextRequest) {
       const prominence = med > 0 ? Math.abs(ipc) / med : 1;
       const ipcConf = Math.min(98.5, 78.0 + Math.min(20.0, prominence * 3.0));
       peaks.push({
-        type: "Cathodic",
+        type: fwdPeakType,
         potential: Math.round(Epc * 100) / 100,
         current: Math.round(ipc * 10000) / 10000,
         confidence: Math.round(ipcConf * 10) / 10,
@@ -163,7 +166,7 @@ export async function POST(req: NextRequest) {
         const prominence = med > 0 ? ipaAbs / med : 1;
         const ipaConf = Math.min(97.5, 75.0 + Math.min(20.0, prominence * 3.0));
         peaks.push({
-          type: "Anodic",
+          type: revPeakType,
           potential: Math.round(Epa * 100) / 100,
           current: Math.round(ipa * 10000) / 10000,
           confidence: Math.round(ipaConf * 10) / 10,
@@ -178,340 +181,64 @@ export async function POST(req: NextRequest) {
     const deltaE = ipaAbs > 0 && ipcAbs > 0 ? Math.abs(Epa - Epc) : 0;
     const hasAnodicPeak = ipaAbs > 0.02 * ipcAbs; // meaningful anodic return
 
-    // ── FWHM of the cathodic peak ───────────────────────────────────────────
+    // ── Ep − Ep/2 of the forward peak ───────────────────────────────────────
+    // Standard Nicholson–Shain width: 56.5/n mV reversible, 47.7/(αn) mV
+    // irreversible. Measured from the forward sweep's starting current so
+    // charging current does not inflate it.
     let fwhm = 0;
     if (fwdCur.length > 4 && ipcAbs > 0) {
-      const absFwd = fwdCur.map(Math.abs);
-      let mainIdx = 0;
-      for (let i = 1; i < absFwd.length; i++) {
-        if (absFwd[i] > absFwd[mainIdx]) mainIdx = i;
-      }
-      const half = ipcAbs / 2.0;
-      const rising = findCrossing(fwdPot, absFwd, half, mainIdx, 0);
-      const falling = findCrossing(fwdPot, absFwd, half, mainIdx, absFwd.length - 1);
-      if (rising !== null && falling !== null) {
-        fwhm = Math.abs(falling - rising);
-      }
+      const base = fwdCur[0];
+      const rel = fwdCur.map((c) => Math.abs(c - base));
+      let pk = 0;
+      for (let i = 1; i < rel.length; i++) if (rel[i] > rel[pk]) pk = i;
+      const halfPotential = findCrossing(fwdPot, rel, rel[pk] / 2.0, pk, 0);
+      if (halfPotential !== null) fwhm = Math.abs(fwdPot[pk] - halfPotential);
     }
 
-    // ── Shoulder + dip detection (ECE double-wave) ──────────────────────────
-    let preWave = false, preWaveRatio = 0, hasDipAfterShoulder = false;
-    if (fwdCur.length > 6 && ipcAbs > 0) {
-      const absFwd = fwdCur.map(Math.abs);
-      let mainIdx = 0;
-      for (let i = 1; i < absFwd.length; i++) {
-        if (absFwd[i] > absFwd[mainIdx]) mainIdx = i;
-      }
-      if (mainIdx >= 3) {
-        let shoulderIdx = -1, shoulderVal = 0;
-        for (let k = 1; k < mainIdx - 1; k++) {
-          if (absFwd[k] > absFwd[k - 1] && absFwd[k] > absFwd[k + 1]) {
-            if (absFwd[k] > shoulderVal) { shoulderVal = absFwd[k]; shoulderIdx = k; }
-          }
-        }
-        if (shoulderIdx >= 0 && shoulderVal > 0.2 * ipcAbs && shoulderVal < 0.95 * ipcAbs) {
-          preWave = true;
-          preWaveRatio = shoulderVal / ipcAbs;
-          let minBetween = shoulderVal;
-          for (let k = shoulderIdx + 1; k < mainIdx; k++) {
-            if (absFwd[k] < minBetween) minBetween = absFwd[k];
-          }
-          const dipDepth = shoulderVal - minBetween;
-          if (dipDepth > 0.03 * ipcAbs && minBetween < shoulderVal * 0.95) {
-            hasDipAfterShoulder = true;
-          }
-        }
-      }
+    // ── Mechanism identification (trained classifier) ──────────────────────
+    const fmt = (v: number, digits = 0) => v.toFixed(digits);
+    const evidence: string[] = [];
+    if (ipcAbs > 0 && ipaAbs > 0 && hasAnodicPeak) {
+      evidence.push(`ΔEp = ${fmt(deltaE)} mV`, `|i_rev/i_fwd| = ${fmt(ratio, 2)}`);
+    } else {
+      evidence.push("no return peak on the reverse sweep");
     }
+    if (fwhm > 0) evidence.push(`Ep − Ep/2 = ${fmt(fwhm)} mV`);
 
-    // ── Slow-foot detection (CE kinetic control) ────────────────────────────
-    let slowFoot = false;
-    if (fwdCur.length > 6 && ipcAbs > 0) {
-      const absFwd = fwdCur.map(Math.abs);
-      let mainIdx = 0;
-      for (let i = 1; i < absFwd.length; i++) {
-        if (absFwd[i] > absFwd[mainIdx]) mainIdx = i;
-      }
-      if (mainIdx >= 4) {
-        const footEnd = Math.floor(mainIdx / 2);
-        let footMax = 0;
-        for (let k = 0; k <= footEnd; k++) {
-          if (absFwd[k] > footMax) footMax = absFwd[k];
-        }
-        if (footMax > 0 && footMax < 0.25 * ipcAbs) slowFoot = true;
-      }
-    }
-
-    // ── Catalytic plateau detection (EC' / ECEC) ────────────────────────────
-    // A true catalytic plateau: the forward current stays high (>60% of peak)
-    // at the switching potential AND the reverse scan sustains high current
-    // (doesn't return to baseline). We require BOTH conditions to distinguish
-    // from CE (which can also have high current at the switching point due to
-    // a flat wave, but the reverse scan DOES return to baseline).
-    let catalyticPlateau = false;
-    let highAtSwitch = false;
-    let sustainedReverse = false;
-    if (fwdCur.length > 4 && ipcAbs > 0) {
-      const switchCurrent = Math.abs(fwdCur[fwdCur.length - 1]);
-      highAtSwitch = switchCurrent > 0.6 * ipcAbs;
-      const absRev = revCur.slice(1).map(Math.abs);
-      const revAvg = absRev.length > 0 ? mean(absRev) : 0;
-      sustainedReverse = revAvg > 0.3 * ipcAbs;
-      catalyticPlateau = highAtSwitch && sustainedReverse;
-    }
-    // Drawn-out wave: high current at switch but NOT sustained on reverse → CE
-    // (the peak is flattened/throttled by kinetic control, but current returns)
-    const drawnOutWave = highAtSwitch && !sustainedReverse && ipcAbs > 0;
-
-    // ── Two-peak detection (EE: two distinct redox couples) ─────────────────
-    // EE has two distinct cathodic peaks AND two distinct anodic peaks.
-    // We count local maxima in the forward |current| that are > 30% of the peak.
-    let fwdPeakCount = 0;
-    let revPeakCount = 0;
-    if (fwdCur.length > 4 && ipcAbs > 0) {
-      const absFwd = fwdCur.map(Math.abs);
-      for (let k = 1; k < absFwd.length - 1; k++) {
-        if (absFwd[k] > absFwd[k - 1] && absFwd[k] > absFwd[k + 1] && absFwd[k] > 0.3 * ipcAbs) {
-          fwdPeakCount++;
-        }
-      }
-    }
-    if (revCur.length > 4 && ipaAbs > 0) {
-      const absRev = revCur.map(Math.abs);
-      for (let k = 1; k < absRev.length - 1; k++) {
-        if (absRev[k] > absRev[k - 1] && absRev[k] > absRev[k + 1] && absRev[k] > 0.3 * ipaAbs) {
-          revPeakCount++;
-        }
-      }
-    }
-    const hasTwoRedoxCouples = fwdPeakCount >= 2 && revPeakCount >= 2;
-    const hasFwdShoulder = fwdPeakCount >= 2 && revPeakCount < 2;
-
-    // ── Multi-feature mechanism scoring ─────────────────────────────────────
-    const scores: Record<string, number> = {
-      Reversible: 5.0,
-      "Quasi-E": 5.0,
-      EC: 5.0,
-      CE: 5.0,
-      ECE: 5.0,
-      EE: 5.0,
-      "EC'": 5.0,
-      ECEC: 5.0,
+    const WHAT: Record<string, string> = {
+      Reversible: "fast, chemically reversible one-electron transfer",
+      "Quasi-E": "electron transfer slow enough to widen the peak separation, no follow-up chemistry",
+      EC: "electron transfer followed by a chemical step that consumes the product",
+      CE: "a chemical equilibrium before electron transfer limits the supply of the active species",
+      ECE: "electron transfer, chemical step, then a second electron transfer",
+      EE: "two sequential electron transfers at separate potentials",
+      "EC'": "catalytic regeneration of the starting species (S-shaped catalytic wave)",
+      ECEC: "two-electron catalytic cycle with two chemical steps",
     };
-    const reasons: Record<string, string[]> = {
-      Reversible: [], "Quasi-E": [], EC: [], CE: [], ECE: [], EE: [], "EC'": [], ECEC: [],
-    };
+    // Pairs that one CV at one scan rate cannot always separate.
+    const AMBIGUOUS: [string, string, string][] = [
+      ["Quasi-E", "CE", "Run the CV at several scan rates: CE currents fall below Randles–Ševčík at high rates, quasi-reversible ones do not."],
+      ["EC'", "ECEC", "Vary substrate concentration and scan rate; one CV of a catalytic plateau rarely separates EC' from ECEC."],
+      ["EC", "ECE", "Compare the forward peak current with a one-electron standard: ECE gives up to twice the charge."],
+      ["Reversible", "Quasi-E", "Check ΔEp across scan rates: it stays ≈ 59/n mV only for a reversible couple."],
+    ];
 
-    // ── Reversible (E) ──────────────────────────────────────────────────────
-    // ΔEp ≈ 59/n mV (±10), |ipa/ipc| ≈ 1.0 (±0.15), FWHM ≈ 90 mV
-    if (ipcAbs > 0 && ipaAbs > 0) {
-      const ratioDev = Math.abs(ratio - 1.0);
-      const deltaDev = Math.abs(deltaE - 59.0);
-      const fwhmDev = Math.abs(fwhm - 90.0);
-      const revScore = Math.max(0, 60.0 - ratioDev * 70.0 - deltaDev * 0.4 - fwhmDev * 0.15);
-      if (revScore > 5) {
-        scores["Reversible"] += revScore;
-        reasons["Reversible"].push(`ΔEp=${deltaE}mV (≈59), ratio=${ratio.toFixed(2)} (≈1.0), FWHM=${Math.round(fwhm)}mV (≈90)`);
+    const probs = classification.probabilities;
+    const top = probs[0];
+    const second = probs[1];
+    const mechanisms: ExtractResponse["mechanisms"] = probs.map((p, i) => {
+      let reasoning: string | undefined;
+      if (i === 0) {
+        reasoning = `${WHAT[p.type]}. Evidence: ${evidence.join(", ")}.`;
+        const pair = AMBIGUOUS.find(
+          ([a, b]) => (a === top.type && b === second.type) || (b === top.type && a === second.type)
+        );
+        if (pair && second.probability > 0.1) reasoning += ` Close call with ${second.type}: ${pair[2]}`;
+      } else if (p.probability >= 0.05) {
+        reasoning = WHAT[p.type];
       }
-    }
-
-    // ── Quasi-Reversible (Quasi-E) ──────────────────────────────────────────
-    // ΔEp > 70 mV (sluggish ET) AND ratio ≈ 1.0 (no product consumption).
-    // Key distinction from ECE: Quasi-E has ratio near 1, ECE has ratio << 1.
-    if (ipcAbs > 0 && ipaAbs > 0 && ratio > 0.7) {
-      let quasiScore = 0;
-      if (deltaE > 70) {
-        quasiScore += Math.min(55.0, (deltaE - 59) * 0.9);
-        reasons["Quasi-E"].push(`ΔEp=${deltaE}mV >59 (sluggish ET kinetics)`);
-      }
-      if (ratio > 0.8 && ratio < 1.2) {
-        quasiScore += 25.0;
-        reasons["Quasi-E"].push(`ratio=${ratio.toFixed(2)} ≈1.0 (no product consumption)`);
-      }
-      // Penalize if there's a dip (ECE signature)
-      if (hasDipAfterShoulder) quasiScore *= 0.4;
-      scores["Quasi-E"] += quasiScore;
-    }
-
-    // ── EC (E→C, product consumed) ──────────────────────────────────────────
-    // The reduced product is consumed by a following chemical reaction →
-    // anodic return peak diminishes or disappears. ratio < 0.5 (often → 0).
-    // Key: moderate ΔEp (one E step), NOT a large ΔEp (that's ECE).
-    if (ipcAbs > 0) {
-      // No meaningful anodic peak = EC (complete consumption)
-      if (!hasAnodicPeak || ratio < 0.1) {
-        let ecScore = 55.0;
-        // If ΔEp is also large, it could be ECE — but if there's no anodic peak
-        // at all, EC with fast following chemistry is more likely
-        if (deltaE > 100 && ratio > 0.01) ecScore *= 0.5; // partial: might be ECE
-        scores["EC"] += ecScore;
-        reasons["EC"].push(`anodic return peak absent (ratio=${ratio.toFixed(3)}, product fully consumed)`);
-      } else if (ratio > 0 && ratio < 0.7) {
-        let ecScore = Math.min(40.0, (0.7 - ratio) * 80.0);
-        if (deltaE > 60 && deltaE <= 100) {
-          ecScore += 10.0;
-          reasons["EC"].push(`ΔEp=${deltaE}mV (moderate, single E step)`);
-        }
-        // Large ΔEp + low ratio → ECE not EC
-        if (deltaE > 100 && ratio < 0.5) {
-          ecScore *= 0.2;
-          reasons["EC"].push(`ΔEp=${deltaE}mV >>100 suggests ECE (penalised)`);
-        }
-        if (fwhm > 120 && deltaE > 80) ecScore *= 0.5;
-        scores["EC"] += ecScore;
-        if (ecScore > 10) reasons["EC"].push(`ipa/ipc=${ratio.toFixed(2)} <0.7 (partial consumption)`);
-      }
-    }
-
-    // ── CE (C→E, preceding equilibrium) ─────────────────────────────────────
-    // Kinetically throttled, drawn-out/flattened wave, lowered current.
-    // Can have: compressed ΔEp, pre-wave (smooth, no dip), slow foot, OR
-    // ratio ≈ 1 (current returns but peak is blunted).
-    if (ipcAbs > 0 && ipaAbs > 0) {
-      // Compressed ΔEp (kinetic regime)
-      if (deltaE > 0 && deltaE < 35) {
-        scores["CE"] += 50.0 * (1.0 - deltaE / 35.0);
-        reasons["CE"].push(`ΔEp=${deltaE}mV <<59 (compressed, CE kinetic regime)`);
-      } else if (deltaE >= 35 && deltaE < 50) {
-        scores["CE"] += 10.0;
-        reasons["CE"].push(`ΔEp=${deltaE}mV (slightly compressed)`);
-      }
-      // Ratio > 1 (catalytic regeneration)
-      if (ratio > 1.1) {
-        scores["CE"] += Math.min(55.0, (ratio - 1.0) * 75.0);
-        reasons["CE"].push(`ipa/ipc=${ratio.toFixed(2)} >1.0 (regeneration)`);
-      }
-      // Pre-wave (smooth, no dip)
-      if (preWave && !hasDipAfterShoulder && preWaveRatio < 0.6) {
-        scores["CE"] += 20.0;
-        reasons["CE"].push(`pre-wave (${(preWaveRatio * 100).toFixed(0)}%, no dip)`);
-      }
-      if (slowFoot) {
-        scores["CE"] += 12.0;
-        reasons["CE"].push(`slow foot (kinetic control)`);
-      }
-      // Drawn-out/flattened wave: broad FWHM with ratio near 1 (not consumed)
-      // This is a CE signature when there's no catalytic plateau
-      if (fwhm > 100 && ratio > 0.7 && !catalyticPlateau) {
-        scores["CE"] += 20.0;
-        reasons["CE"].push(`drawn-out wave (FWHM=${Math.round(fwhm)}mV, ratio=${ratio.toFixed(2)}≈1, flattened peak)`);
-      }
-      // Drawn-out wave: high current at switching point but NOT sustained on
-      // reverse scan → CE (kinetically throttled, flattened peak). The current
-      // at the switch is high because the wave is flat, but it drops on reverse.
-      if (drawnOutWave) {
-        scores["CE"] += 35.0;
-        reasons["CE"].push(`drawn-out/flattened wave (current at switch >60% of peak, returns on reverse = kinetic throttling)`);
-      }
-    }
-
-    // ── EE (consecutive multi-electron transfer) ───────────────────────────
-    // Two distinct redox couples → two cathodic peaks AND/OR two anodic peaks.
-    // Both peaks are meaningful (not a shoulder). ratio can vary.
-    // This is a STRONG signal — when two distinct couples are detected, EE
-    // should dominate over ECE (the "dip" between two independent peaks is
-    // NOT an ECE chemical-step signature).
-    if (hasTwoRedoxCouples) {
-      scores["EE"] += 70.0;
-      reasons["EE"].push(`two distinct redox couples (${fwdPeakCount} cathodic + ${revPeakCount} anodic peaks)`);
-    }
-
-    // ── ECE (E→C→E, two electron transfers) ─────────────────────────────────
-    // Large ΔEp (>100 mV) + low ratio (<0.5) = two E steps, product consumed.
-    // OR double-wave (shoulder + dip). OR broad FWHM (>120) with large ΔEp.
-    // NOTE: if two distinct redox couples are detected in BOTH scans (EE), the
-    // "dip" is just the valley between two independent peaks, NOT an ECE
-    // chemical-step signature. Penalize. A shoulder only in the forward scan
-    // (hasFwdShoulder) is still consistent with ECE (no penalty).
-    const eceDipPenalty = hasTwoRedoxCouples ? 0.3 : 1.0;
-    if (hasDipAfterShoulder) {
-      scores["ECE"] += (50.0 + 20.0 * preWaveRatio) * eceDipPenalty;
-      if (eceDipPenalty === 1.0) {
-        reasons["ECE"].push(`double-wave (shoulder ${(preWaveRatio * 100).toFixed(0)}% + dip) = two distinct E steps`);
-      }
-    }
-    if (deltaE > 100 && ratio < 0.5) {
-      scores["ECE"] += 45.0 + Math.min(15.0, (deltaE - 100) * 0.1);
-      reasons["ECE"].push(`ΔEp=${deltaE}mV >>100 + ratio=${ratio.toFixed(2)} <<0.5 (two E steps, product consumed)`);
-    } else if (deltaE > 100 && ratio >= 0.5 && ratio < 1.3 && !hasAnodicPeak) {
-      // No anodic peak + large ΔEp → could be ECE
-      scores["ECE"] += 30.0;
-      reasons["ECE"].push(`ΔEp=${deltaE}mV >>100 (two E steps)`);
-    } else if (deltaE > 80 && ratio < 0.5) {
-      scores["ECE"] += 20.0;
-      reasons["ECE"].push(`ΔEp=${deltaE}mV >80 + low ratio (possible ECE)`);
-    }
-    if (fwhm > 120 && (deltaE > 80 || hasDipAfterShoulder)) {
-      scores["ECE"] += 25.0 + Math.min(15.0, (fwhm - 120) * 0.2);
-      reasons["ECE"].push(`FWHM=${Math.round(fwhm)}mV >120 (overlapping waves)`);
-    }
-
-    // ── EE (consecutive multi-electron transfer) ───────────────────────────
-    // Two distinct redox couples → two cathodic peaks AND/OR two anodic peaks.
-    // Both peaks are meaningful (not a shoulder). ratio can vary.
-    if (hasTwoRedoxCouples) {
-      scores["EE"] += 55.0;
-      reasons["EE"].push(`two distinct redox couples (${fwdPeakCount} cathodic + ${revPeakCount} anodic peaks)`);
-    }
-
-    // ── EC' (catalytic, E→C') ───────────────────────────────────────────────
-    // Sigmoidal wave, no anodic return. EC' = total catalysis (very high current,
-    // single catalytic cycle). ECEC = multi-step catalysis (moderate current,
-    // multiple turnovers). Distinguished by current magnitude:
-    //   ipcAbs > 1000  → EC' (total catalysis, diffusion-limited enhancement)
-    //   100-1000       → ECEC (multi-step, moderate enhancement)
-    //   < 100          → EC' (simple catalytic)
-    if (catalyticPlateau && !hasAnodicPeak) {
-      if (ipcAbs > 1000) {
-        scores["EC'"] += 65.0;
-        reasons["EC'"].push(`sigmoidal plateau, ipc=${ipcAbs.toFixed(0)}µA >>1000 (total catalysis)`);
-      } else if (ipcAbs > 100) {
-        scores["ECEC"] += 60.0;
-        reasons["ECEC"].push(`catalytic plateau, ipc=${ipcAbs.toFixed(0)}µA (multi-step, moderate enhancement)`);
-      } else {
-        scores["EC'"] += 55.0;
-        reasons["EC'"].push(`sigmoidal plateau (ipc=${ipcAbs.toFixed(1)}µA, no anodic return)`);
-      }
-    }
-    // Additional EC' signal: ratio → 0 with a clear plateau (low current)
-    if (catalyticPlateau && ratio < 0.15 && ipcAbs <= 1000) {
-      if (ipcAbs > 100) {
-        scores["ECEC"] += 15.0;
-      } else {
-        scores["EC'"] += 20.0;
-        reasons["EC'"].push(`ipa/ipc=${ratio.toFixed(3)} ≈0 (no reverse peak)`);
-      }
-    }
-
-    // ── ECEC (multi-step catalysis) ─────────────────────────────────────────
-    // Complex multi-step catalytic plateau. Moderate-high current (100-1000 µA).
-    if (catalyticPlateau && ipcAbs > 100 && ipcAbs <= 1000) {
-      scores["ECEC"] += 40.0;
-      reasons["ECEC"].push(`complex catalytic plateau (ipc=${ipcAbs.toFixed(0)}µA, multi-turnover)`);
-    }
-
-    // ── Normalise to confidences summing to 100% ────────────────────────────
-    const total = Object.values(scores).reduce((s, v) => s + v, 0);
-    const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
-    const mechanisms: ExtractResponse["mechanisms"] = [];
-    let remaining = 100.0;
-    for (let i = 0; i < sorted.length; i++) {
-      const [m, s] = sorted[i];
-      let conf: number;
-      if (i === sorted.length - 1) {
-        conf = Math.round(remaining * 10) / 10;
-      } else {
-        conf = Math.round((s / total) * 1000) / 10;
-        remaining -= conf;
-      }
-      conf = Math.max(0.3, conf);
-      // Only include mechanisms with non-trivial scores in the output
-      // (filter out mechanisms with < 2% confidence to keep the UI clean)
-      const reasoning = reasons[m].length > 0 && s > 10
-        ? reasons[m].join("; ")
-        : undefined;
-      mechanisms.push({ type: m, confidence: conf, reasoning });
-    }
+      return { type: p.type, confidence: Math.round(p.probability * 1000) / 10, reasoning };
+    });
 
     // ── Parameter extraction (data-driven) ──────────────────────────────────
     const nE = 1;
@@ -568,7 +295,7 @@ export async function POST(req: NextRequest) {
     const overall = Math.round(((avgPeakConf + mechConf + avgParamConf + dq) / 4.0) * 10) / 10;
 
     const response: ExtractResponse = {
-      engineVersion: "v4-validated",
+      engineVersion: `v5-trained (${MODEL_VERSION})`,
       peaks,
       mechanisms,
       parameters,
