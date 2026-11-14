@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { classify, MODEL_VERSION } from "@/lib/mechanism/model";
+import { classify, MODEL_VERSION, MECHANISM_CLASSES, SYNTHETIC_TEST } from "@/lib/mechanism/model";
+import { SAMPLE_CV } from "@/lib/mechanism/sample";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -74,6 +75,26 @@ function findCrossing(
     }
   }
   return null;
+}
+
+// ── GET: engine info + self-test on the bundled sample (simulated EC) ───────
+export async function GET() {
+  const t0 = Date.now();
+  const r = classify(SAMPLE_CV.map((d) => d.potential), SAMPLE_CV.map((d) => d.current));
+  return NextResponse.json({
+    engineVersion: `v5-trained (${MODEL_VERSION})`,
+    classes: MECHANISM_CLASSES,
+    syntheticTestAccuracy: SYNTHETIC_TEST.accuracy,
+    syntheticTestSize: SYNTHETIC_TEST.n,
+    selfTest: {
+      input: "bundled sample (simulated EC mechanism)",
+      expected: "EC",
+      predicted: r.probabilities[0].type,
+      confidence: Math.round(r.probabilities[0].probability * 1000) / 10,
+      passed: r.probabilities[0].type === "EC",
+      ms: Date.now() - t0,
+    },
+  });
 }
 
 // ── Main handler ─────────────────────────────────────────────────────────────
