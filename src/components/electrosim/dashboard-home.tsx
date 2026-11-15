@@ -645,7 +645,7 @@ function ResearcherDashboard({ apiOnline, dbOnline }: { apiOnline: boolean; dbOn
                     Simulation engine
                   </span>
                   <span className="flex items-center gap-1.5 font-mono" style={{ color: apiOnline ? C.accent3 : C.danger }}>
-                    <span className={cn("h-1.5 w-1.5 rounded-full", apiOnline ? "bg-emerald-500 animate-pulse" : "bg-red-500")} />
+                    <span className={cn("h-1.5 w-1.5 rounded-full", apiOnline ? "bg-emerald-500" : "bg-red-500")} />
                     {apiOnline ? "Online" : "Offline"}
                   </span>
                 </div>

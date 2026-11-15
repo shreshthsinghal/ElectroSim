@@ -297,8 +297,8 @@ export function AppShell() {
 
       {/* ═══ Desktop sidebar ════════════════════════════════════════════════ */}
       <aside
-        className="hidden md:flex w-64 shrink-0 flex-col border-r backdrop-blur-xl relative z-10"
-        style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--bg-subtle) 80%, transparent)" }}
+        className="hidden md:flex w-64 shrink-0 flex-col border-r relative z-10"
+        style={{ borderColor: "var(--border)", background: "var(--bg-subtle)" }}
       >
         <div className="h-16 flex items-center px-5 border-b" style={{ borderColor: "var(--border)" }}>
           <span className="flex items-center gap-2.5">
@@ -574,8 +574,8 @@ export function AppShell() {
       <div className="flex-1 flex flex-col min-w-0 relative z-10">
         {/* Desktop top bar — contains glossary + theme toggle */}
         <header
-          className="hidden md:flex h-12 items-center justify-end gap-2 px-4 border-b backdrop-blur-xl"
-          style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--bg) 80%, transparent)" }}
+          className="hidden md:flex h-12 items-center justify-end gap-2 px-4 border-b"
+          style={{ borderColor: "var(--border)", background: "var(--bg)" }}
         >
           <button
             onClick={() => setView("glossary")}
@@ -610,8 +610,8 @@ export function AppShell() {
 
         {/* Mobile header */}
         <header
-          className="md:hidden h-14 flex items-center justify-between px-4 border-b backdrop-blur-xl"
-          style={{ borderColor: "var(--border)", background: "color-mix(in srgb, var(--bg) 80%, transparent)" }}
+          className="md:hidden h-14 flex items-center justify-between px-4 border-b"
+          style={{ borderColor: "var(--border)", background: "var(--bg)" }}
         >
           <button
             onClick={() => setMobileOpen(true)}
@@ -658,7 +658,7 @@ export function AppShell() {
             {/* Mobile status: only show "LIVE" when truly online — never a false "OFFLINE" */}
             {!degraded ? (
               <div className="flex items-center gap-1.5 text-[10px] font-medium" style={{ color: "#10B981" }}>
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" /> LIVE
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> LIVE
               </div>
             ) : (
               <div className="w-10" />

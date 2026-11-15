@@ -303,7 +303,7 @@ export function LectureMode() {
   return (
     <div className="h-screen flex flex-col bg-[var(--bg)] overflow-hidden">
       {/* Top control bar */}
-      <header className="shrink-0 border-b border-[var(--border)] bg-[var(--bg-subtle)]/80 backdrop-blur-xl">
+      <header className="shrink-0 border-b border-[var(--border)] bg-[var(--bg-subtle)]">
         <div className="px-4 lg:px-6 py-2.5 flex items-center gap-4 flex-wrap">
           <div className="flex items-center gap-1.5">
             <Monitor className="h-4 w-4 text-[var(--accent)]" />
@@ -404,7 +404,7 @@ export function LectureMode() {
             }}
           >
             <div
-              className="h-2 w-2 rounded-full animate-pulse"
+              className="h-2 w-2 rounded-full"
               style={{ background: isCat ? C.warning : C.ref }}
             />
             <span
@@ -460,7 +460,7 @@ export function LectureMode() {
         </div>
 
         {/* Right sidebar: annotation toggles + quick readouts */}
-        <aside className="hidden lg:flex w-[260px] shrink-0 flex-col border-l border-[var(--border)] bg-[var(--bg-subtle)]/60 backdrop-blur-sm">
+        <aside className="hidden lg:flex w-[260px] shrink-0 flex-col border-l border-[var(--border)] bg-[var(--bg-subtle)]">
           <div className="border-b border-[var(--border)] px-4 py-2.5">
             <div className="flex items-center gap-1.5">
               <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
@@ -514,7 +514,7 @@ export function LectureMode() {
       </div>
 
       {/* Bottom validation panel */}
-      <footer className="shrink-0 border-t border-[var(--border)] bg-[var(--bg-subtle)]/80 backdrop-blur-xl">
+      <footer className="shrink-0 border-t border-[var(--border)] bg-[var(--bg-subtle)]">
         <div className="px-4 lg:px-6 py-2.5">
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5">
             <ValidationChip
