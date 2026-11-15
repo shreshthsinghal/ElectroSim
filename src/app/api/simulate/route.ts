@@ -32,9 +32,9 @@ export const dynamic = "force-dynamic";
 const R = 8.314;
 const F = 96485.0;
 const T = 298.15;
-const D = 1e-9;       // cm²/s (diffusion coefficient)
-const A = 1e-4;       // cm² (electrode area)
-const C_STAR = 1.0;   // mol/cm³ (bulk concentration)
+const D = 1e-9;       // m²/s  (= 1e-5 cm²/s, diffusion coefficient; SI units throughout)
+const A = 1e-4;       // m²    (= 1 cm², electrode area)
+const C_STAR = 1.0;   // mol/m³ (= 1 mM, bulk concentration)
 
 // ── Tafel analysis ───────────────────────────────────────────────────────────
 // Extract Tafel slope from the catalytic wave: log(i) vs overpotential η
@@ -766,7 +766,7 @@ export async function POST(req: NextRequest) {
     //         half-wave potential (sigmoidal fit).
     //  • α  : ±0.05 (typical for peak-width-based extraction).
     //  • Tafel: ±10% (linear-regression standard error of log(i) vs η).
-    const D_value = D;
+    const D_value = D * 1e4; // cm²/s
     const D_unc_abs = D_value * 0.10;
     const D_rel_pct = 10.0;
 
@@ -852,7 +852,7 @@ export async function POST(req: NextRequest) {
         // The simulator assumes Nernstian (infinitely fast) electron transfer,
         // so there is no finite k₀ to report.
         k0: null,
-        D,
+        D: D * 1e4, // cm²/s for display
         nElectrons: nE,
         catalystConc: body.catalystConc ?? 1.0, // mM
       },

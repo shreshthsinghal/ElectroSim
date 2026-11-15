@@ -1155,7 +1155,7 @@ export function SimulationStudio() {
                     <ParamRow label="k_cat" info="Catalytic rate constant — the speed of the chemical step that regenerates the starting material. Higher values mean faster catalysis." value={<ScrambleValue value={simResult.kineticParams.kcat} active={scrambling} suffix=" s⁻¹" />} />
                     <ParamRow label="α" info="Transfer coefficient — describes the symmetry of the energy barrier. 0.5 is symmetric. Currently fixed at 0.50 (quasi-reversible kinetics coming in v0.2)." value={simResult.kineticParams.alpha.toFixed(2)} muted />
                     <ParamRow label="k₀" info="Standard rate constant — the intrinsic speed of electron transfer. The simulator assumes Nernstian (very fast) electron transfer, so k₀ is not a finite input here." value="Nernstian (fast)" muted />
-                    <ParamRow label="D" info="Diffusion coefficient — how fast molecules move through solution. Extracted from the Randles-Ševčík equation." value={`${simResult.kineticParams.D.toExponential(2)} cm²/s`} />
+                    <ParamRow label="D" info="Diffusion coefficient used in the simulation (1 mM, 1 cm² electrode). The Randles–Ševčík check under Validation compares the simulated peak with the value it predicts." value={`${simResult.kineticParams.D.toExponential(2)} cm²/s`} />
                   </dl>
                 </AccordionItem>
                 <AccordionItem title="Solver Performance" icon={<Clock className="h-4 w-4" />} defaultOpen={false} reducedMotion={reducedMotion}>
