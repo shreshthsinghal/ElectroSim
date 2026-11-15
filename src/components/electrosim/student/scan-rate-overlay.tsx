@@ -554,7 +554,7 @@ export function ScanRateOverlay() {
             {/* kcat slider */}
             <div className="lg:col-span-5">
               <div className="flex items-center justify-between mb-2">
-                <label className="text-[11.5px] font-semibold uppercase tracking-wider" style={{ color: T.textSec }}>k_cat (s⁻¹)</label>
+                <label className="text-[11.5px] font-semibold uppercase tracking-wider" style={{ color: T.textSec }}>k_cat <span className="normal-case">(s⁻¹)</span></label>
                 <span className="text-[13px] tabular-nums" style={{ color: T.text, fontFamily: SANS }}>{kcat}</span>
               </div>
               <input
@@ -670,7 +670,7 @@ export function ScanRateOverlay() {
           {/* Scan rate checkboxes */}
           <div className="mt-5 pt-5 border-t" style={{ borderColor: T.border }}>
             <div className="flex items-center justify-between mb-3">
-              <label className="text-[11.5px] font-semibold uppercase tracking-wider" style={{ color: T.textSec }}>Scan Rates (select 3–5)</label>
+              <label className="text-[11.5px] font-semibold uppercase tracking-wider" style={{ color: T.textSec }}>Scan Rates <span className="normal-case">(select 3–5)</span></label>
               <div className="flex items-center gap-2">
                 <span className="text-[11px]" style={{ color: T.textSec }}>{selectedRates.length} selected</span>
                 <button
@@ -938,9 +938,9 @@ export function ScanRateOverlay() {
                 <Table>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent" style={{ borderColor: T.border }}>
-                      <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>Scan Rate (mV/s)</TableHead>
-                      <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>iₚ (µA)</TableHead>
-                      <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>√v (√(mV/s))</TableHead>
+                      <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>Scan Rate <span className="normal-case">(mV/s)</span></TableHead>
+                      <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>iₚ <span className="normal-case">(µA)</span></TableHead>
+                      <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>√v <span className="normal-case">(√(mV/s))</span></TableHead>
                       <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>iₚ / √v</TableHead>
                       <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>Regime</TableHead>
                     </TableRow>

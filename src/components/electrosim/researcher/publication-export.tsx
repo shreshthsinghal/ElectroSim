@@ -780,7 +780,7 @@ export function PublicationExport() {
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">Scan rate (mV/s)</Label>
+                    <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">Scan rate <span className="normal-case">(mV/s)</span></Label>
                     <Input
                       type="number"
                       min={1}
@@ -791,7 +791,7 @@ export function PublicationExport() {
                     />
                   </div>
                   <div>
-                    <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">k_cat (s⁻¹)</Label>
+                    <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">k_cat <span className="normal-case">(s⁻¹)</span></Label>
                     <Input
                       type="number"
                       min={0}
@@ -961,7 +961,7 @@ export function PublicationExport() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">Width (in)</Label>
+                  <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">Width <span className="normal-case">(in)</span></Label>
                   <Input
                     type="number"
                     min={3}
@@ -973,7 +973,7 @@ export function PublicationExport() {
                   />
                 </div>
                 <div>
-                  <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">Font (pt)</Label>
+                  <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">Font <span className="normal-case">(pt)</span></Label>
                   <Input
                     type="number"
                     min={7}

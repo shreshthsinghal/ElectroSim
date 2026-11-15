@@ -1,5 +1,6 @@
 "use client";
 
+import { UnitText } from "@/lib/unit-text";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -611,7 +612,7 @@ export function MultiScanFowa() {
             <div className="lg:col-span-4">
               <div className="flex items-center justify-between mb-2">
                 <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                  k_cat (s⁻¹)
+                  k_cat <span className="normal-case">(s⁻¹)</span>
                 </label>
                 <span className="text-[13px] font-mono tabular-nums text-[var(--text-primary)]">{kcat}</span>
               </div>
@@ -703,7 +704,7 @@ export function MultiScanFowa() {
             {/* Catalyst conc */}
             <div className="lg:col-span-3">
               <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2 block">
-                [Catalyst] (mM)
+                [Catalyst] <span className="normal-case">(mM)</span>
               </label>
               <div className="flex items-center gap-2">
                 <Input
@@ -945,8 +946,8 @@ export function MultiScanFowa() {
                     <Table>
                       <TableHeader>
                         <TableRow className="border-[var(--border)] hover:bg-transparent">
-                          <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Scan rate (mV/s)</TableHead>
-                          <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Tafel slope (mV/dec)</TableHead>
+                          <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Scan rate <span className="normal-case">(mV/s)</span></TableHead>
+                          <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Tafel slope <span className="normal-case">(mV/dec)</span></TableHead>
                           <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Deviation</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -1034,7 +1035,7 @@ function SummaryCard({ data }: { data: MultiScanResponse }) {
 function SummaryItem({ label, value, color, icon: Icon }: { label: string; value: string; color: string; icon?: typeof CheckCircle2 }) {
   return (
     <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5">
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1">{label}</div>
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1"><UnitText text={label} /></div>
       <div className="flex items-center gap-1.5">
         {Icon && <Icon className="h-3.5 w-3.5 shrink-0" style={{ color }} />}
         <span className="text-[14px] font-bold tabular-nums" style={{ color }}>
@@ -1048,7 +1049,7 @@ function SummaryItem({ label, value, color, icon: Icon }: { label: string; value
 function StatBox({ label, value, color }: { label: string; value: string; color: string }) {
   return (
     <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2">
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-0.5">{label}</div>
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-0.5"><UnitText text={label} /></div>
       <div className="text-[13px] font-mono tabular-nums font-bold" style={{ color }}>
         {value}
       </div>
@@ -1086,9 +1087,9 @@ function FowaConsistencyView({
       <Table>
         <TableHeader>
           <TableRow className="border-[var(--border)] hover:bg-transparent">
-            <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">v (mV/s)</TableHead>
+            <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">v <span className="normal-case">(mV/s)</span></TableHead>
             <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">λ</TableHead>
-            <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">k_cat (s⁻¹)</TableHead>
+            <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">k_cat <span className="normal-case">(s⁻¹)</span></TableHead>
             <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] text-right">Dev.</TableHead>
           </TableRow>
         </TableHeader>

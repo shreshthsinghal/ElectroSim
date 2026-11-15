@@ -896,7 +896,7 @@ export function GuidedFowa() {
                       <div className="mt-0.5 text-[18px] tabular-nums" style={{ color: C.success, fontFamily: SANS }}>{fmt(psiCat, 4)}</div>
                     </div>
                     <div className="rounded-lg border p-3" style={{ borderColor: C.border, background: C.bg }}>
-                      <div className="text-[10.5px] uppercase tracking-wider" style={{ color: C.textDim }}>ε½ (potential at half-max)</div>
+                      <div className="text-[10.5px] uppercase tracking-wider" style={{ color: C.textDim }}>ε½ <span className="normal-case">(potential at half-max)</span></div>
                       <div className="mt-0.5 text-[18px] tabular-nums" style={{ color: C.warning, fontFamily: SANS }}>{fmt(epsHalf, 1)} mV</div>
                     </div>
                   </div>

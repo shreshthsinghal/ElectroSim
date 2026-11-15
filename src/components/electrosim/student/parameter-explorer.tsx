@@ -1,5 +1,6 @@
 "use client";
 
+import { UnitText } from "@/lib/unit-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -446,7 +447,7 @@ function ReadoutCard({
     <div className="rounded-lg border p-2.5" style={{ borderColor: T.border, background: T.surface }}>
       <div className="flex items-center gap-1.5">
         <span className="text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: T.textMuted }}>
-          {label}
+          <UnitText text={label} />
         </span>
         {tooltip && <InfoButton text={tooltip} />}
       </div>

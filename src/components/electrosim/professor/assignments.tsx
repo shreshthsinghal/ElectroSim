@@ -1,5 +1,6 @@
 "use client";
 
+import { UnitText } from "@/lib/unit-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -1048,7 +1049,7 @@ function StatCard({
       <div className="flex items-center gap-1.5">
         <Icon className="h-3.5 w-3.5" style={{ color: T.textMuted }} />
         <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: T.textMuted, fontFamily: SYS_FONT }}>
-          {label}
+          <UnitText text={label} />
         </span>
       </div>
       <div className="mt-1 text-[20px] font-bold tabular-nums" style={{ color: T.text, fontFamily: SYS_FONT }}>

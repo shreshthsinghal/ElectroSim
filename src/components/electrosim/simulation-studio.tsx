@@ -854,7 +854,7 @@ function ValidationBlock({ validation, scrambling }: { validation: Validation; s
             className={cn("rounded-lg border p-3", isGood ? "glow-mint" : "glow-amber")}
             style={{ borderColor: isGood ? `${C.success}30` : `${C.warning}30`, background: isGood ? `${C.success}08` : `${C.warning}08` }}
           >
-            <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: isGood ? C.success : C.warning }}>Lambda Extracted (FOWA)</div>
+            <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: isGood ? C.success : C.warning }}>Lambda Extracted <span className="normal-case">(FOWA)</span></div>
             <div className="mt-1 text-[17px] font-semibold tabular-nums" style={{ color: isGood ? C.success : C.warning }}>
               <ScrambleValue value={validation.lambda_fowa} active={scrambling} />
             </div>

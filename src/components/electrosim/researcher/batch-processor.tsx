@@ -1,5 +1,6 @@
 "use client";
 
+import { UnitText } from "@/lib/unit-text";
 import { useCallback, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -356,7 +357,7 @@ export function BatchProcessor() {
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                    {s.label}
+                    <UnitText text={s.label} />
                   </span>
                   <Icon className="h-3.5 w-3.5" style={{ color: s.color }} />
                 </div>
@@ -411,7 +412,7 @@ export function BatchProcessor() {
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-5 flex flex-col gap-4">
             <div>
               <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2 block">
-                Scan Rate (mV/s)
+                Scan Rate <span className="normal-case">(mV/s)</span>
               </label>
               <div className="flex items-center gap-2">
                 <Input
@@ -543,10 +544,10 @@ export function BatchProcessor() {
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">File</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Mechanism</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] text-right">Conf.</TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">E° (mV)</TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">k₀ (cm/s)</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">E° <span className="normal-case">(mV)</span></TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">k₀ <span className="normal-case">(cm/s)</span></TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">α</TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">D (cm²/s)</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">D <span className="normal-case">(cm²/s)</span></TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] text-right">Status</TableHead>
                 </TableRow>
               </TableHeader>

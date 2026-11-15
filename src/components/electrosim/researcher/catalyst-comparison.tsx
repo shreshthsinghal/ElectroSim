@@ -782,11 +782,11 @@ export function CatalystComparison() {
                   <TableRow className="border-[var(--border)] hover:bg-transparent">
                     <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Catalyst</TableHead>
                     <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Source</TableHead>
-                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Overpotential (mV)</TableHead>
-                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Tafel Slope (mV/dec)</TableHead>
-                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">TOF (s⁻¹)</TableHead>
-                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">D (cm²/s)</TableHead>
-                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">k₀ (cm/s)</TableHead>
+                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Overpotential <span className="normal-case">(mV)</span></TableHead>
+                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Tafel Slope <span className="normal-case">(mV/dec)</span></TableHead>
+                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">TOF <span className="normal-case">(s⁻¹)</span></TableHead>
+                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">D <span className="normal-case">(cm²/s)</span></TableHead>
+                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">k₀ <span className="normal-case">(cm/s)</span></TableHead>
                     <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Stability</TableHead>
                   </TableRow>
                 </TableHeader>
