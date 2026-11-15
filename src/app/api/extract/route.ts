@@ -336,7 +336,11 @@ export async function POST(req: NextRequest) {
     let k0Conf = 0;
     const Dk = D_est ?? 1e-5;
     const kScale = Math.sqrt((Math.PI * Dk * nE * F * vVs) / (R * T));
-    if (!catalytic && hasAnodicPeak && deltaE > 0) {
+    // Only for a plain electron transfer: coupled chemistry also shifts the
+    // peaks, so ΔEp no longer measures k₀ alone.
+    const eFamily = topType === "Reversible" || topType === "Quasi-E";
+    if (!eFamily) k0Unc = catalytic ? "—" : "coupled chemistry: ΔEp not kinetic";
+    if (eFamily && hasAnodicPeak && deltaE > 0) {
       if (deltaE <= 61.5) {
         k0Value = `> ${(7 * kScale).toPrecision(2)} cm/s (reversible)`;
         k0Unc = "lower bound";
