@@ -342,7 +342,7 @@ export async function POST(req: NextRequest) {
     const Cs_conf = 76.5;
 
     const parameters: ExtractResponse["parameters"] = [
-      { name: "k₀", value: `${k0_est.toFixed(3)} cm/s`, uncertainty: `${(k0_est * 0.18).toFixed(3)}`, confidence: k0_conf },
+      { name: "k₀", value: `${k0_est < 0.01 ? k0_est.toExponential(2) : k0_est.toFixed(3)} cm/s`, uncertainty: `${k0_est < 0.01 ? (k0_est * 0.18).toExponential(1) : (k0_est * 0.18).toFixed(3)}`, confidence: k0_conf },
       { name: "α", value: alpha_est.toFixed(2), uncertainty: "0.05", confidence: alpha_conf },
       { name: "E°", value: `${E0.toFixed(1)} mV`, uncertainty: "5.0", confidence: E0_conf },
       { name: "D", value: `${D_est.toExponential(2)} cm²/s`, uncertainty: `${(D_est * 0.2).toExponential(1)}`, confidence: D_conf },

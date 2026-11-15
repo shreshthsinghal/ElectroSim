@@ -51,12 +51,12 @@ const C = {
 const tint = (color: string, pct: number) =>
   `color-mix(in srgb, ${color} ${pct}%, transparent)`;
 
-type Stats = { simulations: number; catalysts: number; reports: number; papers: number };
+type Stats = { simulations: number; catalysts: number; reports: number; sessions: number };
 type ActivityItem = { id: string; name: string; status: string; time: string };
 type SimChartItem = { day: string; simulations: number };
 type CatChartItem = { catalyst: string; value: number };
 
-const DEFAULT_STATS: Stats = { simulations: 0, catalysts: 0, reports: 0, papers: 24 };
+const DEFAULT_STATS: Stats = { simulations: 0, catalysts: 0, reports: 0, sessions: 0 };
 const DEFAULT_ACTIVITY: ActivityItem[] = [
   { id: "1", name: "NiFe-LDH CV simulation", status: "completed", time: "2 min ago" },
   { id: "2", name: "Fe-N-C reversible analysis", status: "completed", time: "14 min ago" },
@@ -93,14 +93,14 @@ function StatCard({ label, target, suffix, delta, icon: Icon, accent, chartColor
   const areaPath = `${linePath} L ${W} ${H} L 0 ${H} Z`;
   return (
     <motion.div initial={{ opacity: 0, y: 20, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.5, ease: EASE }} className="chart-ripple-hover rounded-2xl p-5 relative overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }}>
-      <svg className="stat-chart-bg absolute bottom-0 left-0 right-0 w-full opacity-25 pointer-events-none" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ height: "60px" }}>
+      {chartData.length > 1 && <svg className="stat-chart-bg absolute bottom-0 left-0 right-0 w-full opacity-25 pointer-events-none" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ height: "60px" }}>
         <defs><linearGradient id={`sg-${label.replace(/\s/g, "")}`} x1="0" y1="0" x2="0" y2="1"><stop stopColor={chartColor} stopOpacity="0.4" /><stop offset="1" stopColor={chartColor} stopOpacity="0" /></linearGradient></defs>
         <path d={areaPath} fill={`url(#sg-${label.replace(/\s/g, "")})`} /><path d={linePath} fill="none" stroke={chartColor} strokeWidth="1.5" />
-      </svg>
+      </svg>}
       <div className="relative z-10">
         <div className="flex items-center justify-between mb-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: tint(accent, 12), border: `1px solid ${tint(accent, 22)}`, color: accent }}><Icon className="h-[18px] w-[18px]" /></div>
-          <span className="text-[11px] font-semibold" style={{ color: C.success }}>{delta}</span>
+          {delta && <span className="text-[11px] font-semibold" style={{ color: C.success }}>{delta}</span>}
         </div>
         <div className="text-[28px] font-bold tabular-nums leading-none" style={{ color: C.text }}>{val.toLocaleString()}{suffix && <span className="text-[16px] font-semibold ml-0.5">{suffix}</span>}</div>
         <div className="text-[12px] mt-1.5" style={{ color: C.textMuted }}>{label}</div>
@@ -619,11 +619,13 @@ function ResearcherDashboard({ apiOnline, dbOnline }: { apiOnline: boolean; dbOn
     return () => { document.documentElement.style.backgroundColor = prev; document.body.style.backgroundColor = prevBody; };
   }, []);
 
+  // Only real numbers: no invented deltas or trend lines.
+  const simTrend = simChartData.map((d) => d.simulations);
   const liveStatCards = [
-    { label: "Simulations Run", target: stats.simulations, suffix: "", delta: "+12%", icon: FlaskConical, accent: C.accent, chartColor: C.accent, chartData: simChartData.map((d) => d.simulations) },
-    { label: "Active Catalysts", target: stats.catalysts, suffix: "", delta: "+2", icon: Zap, accent: C.accent3, chartColor: C.accent3, chartData: [2, 3, 3, 4, 4, 4, 4] },
-    { label: "Reports Generated", target: stats.reports, suffix: "", delta: "+5", icon: Activity, accent: C.purple, chartColor: C.purple, chartData: [1, 2, 2, 3, 3, 4, 4] },
-    { label: "Publications", target: stats.papers, suffix: "", delta: "+1", icon: CheckCircle2, accent: C.warning, chartColor: C.warning, chartData: [18, 19, 20, 21, 22, 23, 24] },
+    { label: "Simulations Run", target: stats.simulations, suffix: "", delta: "", icon: FlaskConical, accent: C.accent, chartColor: C.accent, chartData: simTrend.some((v) => v > 0) ? simTrend : [] },
+    { label: "Active Catalysts", target: stats.catalysts, suffix: "", delta: "", icon: Zap, accent: C.accent3, chartColor: C.accent3, chartData: [] },
+    { label: "Reports Generated", target: stats.reports, suffix: "", delta: "", icon: Activity, accent: C.purple, chartColor: C.purple, chartData: [] },
+    { label: "Saved Sessions", target: stats.sessions, suffix: "", delta: "", icon: CheckCircle2, accent: C.warning, chartColor: C.warning, chartData: [] },
   ];
 
   return (
