@@ -481,7 +481,8 @@ export function GuidedFowa() {
   const [footStart, setFootStart] = useState<number | null>(null);
   const [footEnd, setFootEnd] = useState<number | null>(null);
   // Sigmoid fit (Step 2)
-  const [psiCat, setPsiCat] = useState<number>(0); // ψ_cat from the fit (= ψ_max)
+  const [psiCat, setPsiCat] = useState<number>(0); // dimensionless plateau ψ_cat
+  const [iCatUa, setICatUa] = useState<number>(0); // the same plateau in µA (for the chart)
   const [epsHalf, setEpsHalf] = useState<number>(0); // ε_½
 
   /* Fetch the catalytic CV once on mount */
@@ -517,8 +518,11 @@ export function GuidedFowa() {
       setPsiPeak(json.psiPeak ?? 0);
       // The foot-of-wave sigmoid uses ψ_max (= ψPeak from engine) as ψ_cat.
       // ε_½ is approximated as the potential where current = ψ_cat / 2.
+      // Plateau in µA for drawing; ψ_cat (dimensionless, = i / nFAC√(DnFv/RT))
+      // for the maths. Squaring the µA value (as before) gave λ ≈ 10⁶.
       const psiMax = Math.max(...curve.map((p) => p.current), 0);
-      setPsiCat(psiMax);
+      setICatUa(psiMax);
+      setPsiCat(typeof json.psiPeak === "number" && json.psiPeak > 0 ? json.psiPeak : 0);
       // Find ε_½ = potential at half-max current
       const half = psiMax / 2;
       let best: number | null = null;
@@ -573,11 +577,11 @@ export function GuidedFowa() {
       // ε = (E - E_½) scaled; use 1/(nF/RT) ≈ 25.7 mV at 298K for 1e⁻
       // Here we use the actual potential (mV) directly as ε for visualization simplicity.
       const eps = (p - epsHalf) / 25.7; // ~RT/F in mV
-      const psi = psiCat / (1 + Math.exp(eps));
+      const psi = iCatUa / (1 + Math.exp(eps));
       points.push({ potential: p, current: psi });
     }
     return points;
-  }, [data, psiCat, epsHalf]);
+  }, [data, psiCat, iCatUa, epsHalf]);
 
   /* Auto-sort foot selection so start ≤ end (numerically by potential). */
   useEffect(() => {
@@ -641,14 +645,14 @@ export function GuidedFowa() {
       return [
         {
           potential: epsHalf,
-          current: psiCat / 2,
+          current: iCatUa / 2,
           color: C.warning,
           label: "ε½",
         },
       ];
     }
     return undefined;
-  }, [step, data, psiCat, epsHalf]);
+  }, [step, data, psiCat, iCatUa, epsHalf]);
 
   const canAdvance = (s: number): boolean => {
     if (s === 1) return footStart !== null && footEnd !== null;
