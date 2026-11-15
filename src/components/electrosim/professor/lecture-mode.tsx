@@ -1,5 +1,6 @@
 "use client";
 
+import { UnitText } from "@/lib/unit-text";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -667,7 +668,7 @@ function ValidationChip({
     >
       <div className="flex items-center gap-1.5">
         <Icon className="h-3 w-3" style={{ color }} />
-        <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{label}</span>
+        <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]"><UnitText text={label} /></span>
       </div>
       <div className="mt-0.5 text-[13px] font-bold tabular-nums truncate" style={{ color }}>
         {value}

@@ -1,5 +1,6 @@
 "use client";
 
+import { UnitText } from "@/lib/unit-text";
 import { logReport } from "@/lib/log-report";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -733,7 +734,7 @@ function ParamRow({ label, value, color, muted, info }: { label: string; value: 
 function Stat({ label, value, color }: { label: string; value: React.ReactNode; color: string }) {
   return (
     <div className="px-3 py-2.5">
-      <div className="text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: C.textMuted }}>{label}</div>
+      <div className="text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: C.textMuted }}><UnitText text={label} /></div>
       <div className="text-[13px] font-semibold tabular-nums mt-0.5" style={{ color }}>{value}</div>
     </div>
   );

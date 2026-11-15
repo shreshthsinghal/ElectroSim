@@ -1,5 +1,6 @@
 "use client";
 
+import { UnitText } from "@/lib/unit-text";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -476,7 +477,7 @@ function SummaryCard({
     >
       <div className="flex items-center gap-1.5">
         <Icon className="h-3.5 w-3.5" style={{ color }} />
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{label}</span>
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]"><UnitText text={label} /></span>
       </div>
       <div className="mt-1 text-[22px] font-bold tabular-nums" style={{ color }}>
         {loading ? <Loader2 className="h-4 w-4 animate-spin inline" /> : value}

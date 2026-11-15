@@ -1,5 +1,6 @@
 "use client";
 
+import { UnitText } from "@/lib/unit-text";
 import { useCallback, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -790,7 +791,7 @@ function StatCard({
       style={{ borderColor: C.border, background: C.surface }}
     >
       <div className="flex items-center justify-between mb-1.5">
-        <span className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: C.textSec }}>{label}</span>
+        <span className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: C.textSec }}><UnitText text={label} /></span>
         <div
           className="flex h-6 w-6 items-center justify-center rounded-md"
           style={{ background: C.surface, border: `1px solid ${C.border}` }}

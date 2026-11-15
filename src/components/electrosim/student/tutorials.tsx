@@ -1,5 +1,6 @@
 "use client";
 
+import { UnitText } from "@/lib/unit-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -297,7 +298,7 @@ function Stat({
   const reduced = usePrefersReducedMotion();
   return (
     <div className="rounded-lg border px-3 py-2" style={{ borderColor: C.border, background: C.bg }}>
-      <div className="text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: C.textDim }}>{label}</div>
+      <div className="text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: C.textDim }}><UnitText text={label} /></div>
       <motion.div
         key={reduced ? "static" : animateKey ?? "default"}
         initial={reduced ? false : { opacity: 0.35, y: 4 }}
