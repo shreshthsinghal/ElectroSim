@@ -1,3 +1,4 @@
+import { db } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -550,11 +551,14 @@ export async function POST(req: NextRequest) {
       ipc = fwdPsi[ci];
     }
     if (revPsi.length > 1) {
-      // Anodic peak: max positive current in reverse scan (opposite sign to cathodic)
+      // Anodic peak: the extreme of OPPOSITE sign to the cathodic peak on the
+      // reverse scan. (Picking the most positive value picked the switching
+      // point whenever cathodic ψ is positive, giving E_pa ≈ E_switch.)
       let ai = -1;
       let best = -Infinity;
+      const sgn = ipc >= 0 ? -1 : 1;
       for (let i = 1; i < revPsi.length; i++) {
-        if (revPsi[i] > best) { best = revPsi[i]; ai = i; }
+        if (sgn * revPsi[i] > best) { best = sgn * revPsi[i]; ai = i; }
       }
       if (ai >= 0) {
         ipa = revPsi[ai];
@@ -565,6 +569,11 @@ export async function POST(req: NextRequest) {
     const ipcAbs = Math.abs(ipc);
     const ipaAbs = Math.abs(ipa);
     const hasAnodicPeak = ipaAbs > 0.02 * ipcAbs;
+
+    // Peak values are reported in the same units as curveData (mV, µA);
+    // ipc/ipa/Epc/Epa above are dimensionless (ψ, ε).
+    const toMv = (e: number) => toPhysical(e, 0, v, nE).pot_mV;
+    const toUa = (p: number) => Math.abs(toPhysical(0, p, v, nE).cur_uA);
 
     // ── Boundary-locked peak detection (for high λ) ─────────────────────────
     function hasGenuinePeak(arr: number[]): boolean {
@@ -586,16 +595,16 @@ export async function POST(req: NextRequest) {
 
     if (isReversibleRegime) {
       // Randles-Ševčík validation
-      const deltaEp = Math.abs(Epa - Epc);
+      const deltaEp = Math.abs(toMv(Epa) - toMv(Epc));
       const ipRatio = ipc !== 0 ? Math.abs(ipa / ipc) : 0;
       const ipaRS = 2.69e5 * Math.pow(nE, 1.5) * A * Math.pow(D, 0.5) * Math.pow(v, 0.5) * C_STAR * 1e6;
-      const deviation = ipaRS > 0 ? Math.abs(Math.abs(ipc) - ipaRS) / ipaRS * 100 : 0;
+      const deviation = ipaRS > 0 ? Math.abs(toUa(ipc) - ipaRS) / ipaRS * 100 : 0;
 
       peakData = {
-        Epa: Math.round(Epa * 100) / 100,
-        ipa: Math.round(Math.abs(ipa) * 10000) / 10000,
-        Epc: Math.round(Epc * 100) / 100,
-        ipc: Math.round(Math.abs(ipc) * 10000) / 10000,
+        Epa: Math.round(toMv(Epa) * 100) / 100,
+        ipa: Math.round(toUa(ipa) * 10000) / 10000,
+        Epc: Math.round(toMv(Epc) * 100) / 100,
+        ipc: Math.round(toUa(ipc) * 10000) / 10000,
         deltaEp: Math.round(deltaEp * 100) / 100,
         ipRatio: Math.round(ipRatio * 1000) / 1000,
         regime: "reversible",
@@ -603,7 +612,7 @@ export async function POST(req: NextRequest) {
       validation = {
         mode: "randles_sevcik",
         predicted_ipa: Math.round(ipaRS * 10000) / 10000,
-        measured_ipa: Math.round(Math.abs(ipc) * 10000) / 10000,
+        measured_ipa: Math.round(toUa(ipc) * 10000) / 10000,
         deviation: Math.round(deviation * 100) / 100,
       };
       regime = "reversible";
@@ -669,18 +678,22 @@ export async function POST(req: NextRequest) {
       const tof = kCatExtracted; // s⁻¹
       // Alternative: TOF from measured plateau current
       // TOF = i_cat / (n * F * [catalyst] * A)
-      const iCatPhysical = Math.abs(ipc) * nE * F * A * C_STAR * Math.sqrt(nE * F * v * D / (R * T)) * 1e6 * 1e-6; // convert µA to A
-      const tofFromCurrent = catalystConc > 0 && A > 0 ? iCatPhysical / (nE * F * catalystConc * A) : null;
+      // Pure-kinetic plateau (Savéant): i_cat = nFAC·sqrt(D·k_cat), so
+      // k_cat = (i_cat / nFAC)² / D, using the same A, C and D as the simulation.
+      const iCatPhysical = toUa(ipc) * 1e-6; // A
+      const tofFromCurrent = A > 0 && C_STAR > 0 && D > 0
+        ? Math.pow(iCatPhysical / (nE * F * A * C_STAR), 2) / D
+        : null;
 
       peakData = {
         Epa: null,
         ipa: null,
-        Epc: Math.round(Epc * 100) / 100,
-        ipc: Math.round(Math.abs(ipc) * 10000) / 10000,
+        Epc: Math.round(toMv(Epc) * 100) / 100,
+        ipc: Math.round(toUa(ipc) * 10000) / 10000,
         deltaEp: null,
         ipRatio: null,
         regime: "catalytic",
-        plateau_current: Math.round(Math.abs(ipc) * 10000) / 10000,
+        plateau_current: Math.round(toUa(ipc) * 10000) / 10000,
       };
       validation = {
         mode: "fowa",
@@ -787,6 +800,13 @@ export async function POST(req: NextRequest) {
           }
         : null,
     };
+
+    // ── Log the run for the dashboard (top-level requests only) ────────────
+    if (!req.headers.get("x-electrosim-internal")) {
+      await db.activityLog
+        .create({ data: { name: `Simulation · ${regime} · ${body.scanRate} mV/s` } })
+        .catch(() => {});
+    }
 
     // ── Build response ──────────────────────────────────────────────────────
     return NextResponse.json({

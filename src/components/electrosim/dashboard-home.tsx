@@ -57,19 +57,9 @@ type SimChartItem = { day: string; simulations: number };
 type CatChartItem = { catalyst: string; value: number };
 
 const DEFAULT_STATS: Stats = { simulations: 0, catalysts: 0, reports: 0, sessions: 0 };
-const DEFAULT_ACTIVITY: ActivityItem[] = [
-  { id: "1", name: "NiFe-LDH CV simulation", status: "completed", time: "2 min ago" },
-  { id: "2", name: "Fe-N-C reversible analysis", status: "completed", time: "14 min ago" },
-  { id: "3", name: "CoP catalytic FOWA", status: "completed", time: "1 hr ago" },
-  { id: "4", name: "Pt/C scan rate study", status: "completed", time: "3 hr ago" },
-];
-const DEFAULT_SIM_CHART: SimChartItem[] = [
-  { day: "Mon", simulations: 2 }, { day: "Tue", simulations: 5 }, { day: "Wed", simulations: 3 },
-  { day: "Thu", simulations: 8 }, { day: "Fri", simulations: 6 }, { day: "Sat", simulations: 4 }, { day: "Sun", simulations: 3 },
-];
-const DEFAULT_CAT_CHART: CatChartItem[] = [
-  { catalyst: "Pt/C", value: 95 }, { catalyst: "RuO2", value: 72 }, { catalyst: "Fe-N-C", value: 18 }, { catalyst: "MoS2", value: 38 },
-];
+const DEFAULT_ACTIVITY: ActivityItem[] = [];
+const DEFAULT_SIM_CHART: SimChartItem[] = [];
+const DEFAULT_CAT_CHART: CatChartItem[] = [];
 
 function useCountUp(target: number, duration = 1200) {
   const [val, setVal] = useState(0);
@@ -641,7 +631,7 @@ function ResearcherDashboard({ apiOnline, dbOnline }: { apiOnline: boolean; dbOn
               <h2 className="text-[15px] font-semibold" style={{ color: C.text }}>Recent Simulations</h2>
               <button onClick={() => setView("studio")} className="inline-flex items-center gap-1 text-[12px] font-medium" style={{ color: C.accent }}>New simulation <ArrowRight className="h-3 w-3" /></button>
             </div>
-            <div className="p-4 space-y-2 max-h-96 overflow-y-auto custom-scroll">{liveActivity.slice(0, 5).map((run, i) => <RecentSimRow key={run.id} run={run} index={i} />)}</div>
+            <div className="p-4 space-y-2 max-h-96 overflow-y-auto custom-scroll">{liveActivity.length === 0 ? (<p className="px-2 py-8 text-center text-[13px]" style={{ color: C.textSec }}>No simulations yet. Run one in the Simulation Studio and it will appear here.</p>) : liveActivity.slice(0, 5).map((run, i) => <RecentSimRow key={run.id} run={run} index={i} />)}</div>
           </div>
 
           <div className="space-y-5">
@@ -652,7 +642,7 @@ function ResearcherDashboard({ apiOnline, dbOnline }: { apiOnline: boolean; dbOn
                 <div className="flex items-center justify-between text-[12px]">
                   <span className="flex items-center gap-2" style={{ color: C.textSec }}>
                     <Server className="h-3.5 w-3.5" style={{ color: apiOnline ? C.accent3 : C.danger }} />
-                    Python API
+                    Simulation engine
                   </span>
                   <span className="flex items-center gap-1.5 font-mono" style={{ color: apiOnline ? C.accent3 : C.danger }}>
                     <span className={cn("h-1.5 w-1.5 rounded-full", apiOnline ? "bg-emerald-500 animate-pulse" : "bg-red-500")} />
@@ -672,7 +662,7 @@ function ResearcherDashboard({ apiOnline, dbOnline }: { apiOnline: boolean; dbOn
                 {!apiOnline && (
                   <div className="mt-3 flex items-start gap-2 rounded-lg px-2.5 py-2 text-[10.5px] leading-relaxed" style={{ background: `${C.warning}10`, border: `1px solid ${C.warning}30`, color: C.warning }}>
                     <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
-                    <span>Some advanced features (FOWA, batch processing) require the Python backend.</span>
+                    <span>The simulation API is not responding. Try again in a moment.</span>
                   </div>
                 )}
               </div>

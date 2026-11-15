@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { simulateInternal } from "@/lib/simulate-internal";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -90,16 +91,8 @@ export async function POST(req: NextRequest) {
       ...(body.substrateConc !== undefined ? { substrateConc: body.substrateConc } : {}),
     };
 
-    // ── Call the main /api/simulate endpoint internally ──────────────────
-    // Using localhost:3000 (same pattern as /api/simulate/multi-scan). This
-    // works in Vercel serverless because the request is dispatched on the
-    // same origin. For local dev, port 3000 is the Next.js dev server.
-    const simResp = await fetch("http://localhost:3000/api/simulate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(simBody),
-      cache: "no-store",
-    });
+    // ── Run the main simulator in-process ────────────────────────────────
+    const simResp = await simulateInternal(simBody);
 
     if (!simResp.ok) {
       const txt = await simResp.text().catch(() => "");

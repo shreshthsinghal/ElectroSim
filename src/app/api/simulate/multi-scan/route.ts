@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { simulateInternal } from "@/lib/simulate-internal";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export const dynamic = "force-dynamic";
  * ════════════════════════════════════════════════════════════════════════════
  */
 
-// We reuse the simulation logic by calling the /api/simulate endpoint internally
+// Reuse the /api/simulate handler in-process (see src/lib/simulate-internal.ts)
 async function runSingleSimulation(params: {
   scanRate: number;
   kcat: number;
@@ -28,12 +29,7 @@ async function runSingleSimulation(params: {
   nElectrons?: number;
   catalystConc?: number;
 }): Promise<any> {
-  const resp = await fetch("http://localhost:3000/api/simulate", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(params),
-    cache: "no-store",
-  });
+  const resp = await simulateInternal(params);
   if (!resp.ok) {
     const text = await resp.text().catch(() => "");
     throw new Error(`Simulation at ${params.scanRate} mV/s failed: ${text.slice(0, 200)}`);

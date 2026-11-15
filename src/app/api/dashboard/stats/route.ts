@@ -7,9 +7,9 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const [simCount, catCount, reportCount, sessionCount] = await Promise.all([
-      db.simulation.count(),
+      db.activityLog.count({ where: { name: { startsWith: "Simulation" } } }),
       db.catalyst.count({ where: { isActive: true } }),
-      db.activityLog.count(),
+      db.activityLog.count({ where: { NOT: { name: { startsWith: "Simulation" } } } }),
       db.savedAnalysis.count(),
     ]);
     return NextResponse.json({
