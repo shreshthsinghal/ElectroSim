@@ -1,4 +1,3 @@
-import { db } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -158,7 +157,10 @@ function simulateCN(lambdaVal: number, NChi: number = 200, D_M: number = 0.45, g
     c[i] = 2.0 / (hR * (hL + hR));
   }
 
-  const deltaTau = D_M * h[0] * h[0];
+  // Crank–Nicolson is unconditionally stable, so the step need not follow the
+  // explicit limit h0² (which on a 200-node sinh grid meant millions of steps
+  // and a request that never finished). 0.0025 in ε is ~0.06 mV per step.
+  const deltaTau = Math.max(D_M * h[0] * h[0], 0.0025);
   const dt2 = deltaTau / 2.0;
   const Nint = NChi - 2;
 
@@ -504,19 +506,32 @@ export async function POST(req: NextRequest) {
     const nRef = ref.epsilon.length;
     const nRes = result.epsilon.length;
 
-    // Interpolate reference onto result's epsilon grid
+    // Interpolate reference onto result's epsilon grid, branch by branch
+    // (forward sweep against forward sweep, reverse against reverse) with a
+    // moving pointer: linear time instead of the old O(nRes·nRef) scan.
+    let refTurn = 0;
+    for (let j = 1; j < nRef; j++) if (ref.epsilon[j] < ref.epsilon[refTurn]) refTurn = j;
+    let resTurn = 0;
+    for (let i = 1; i < nRes; i++) if (result.epsilon[i] < result.epsilon[resTurn]) resTurn = i;
+    let jf = 0, jr = refTurn;
     for (let i = 0; i < nRes; i++) {
       const eps = result.epsilon[i];
       const psi = result.psi[i];
-      // Linear interpolation of reference psi
       let psiRef = 0;
-      for (let j = 0; j < nRef - 1; j++) {
-        if (ref.epsilon[j] >= eps && ref.epsilon[j + 1] <= eps) {
-          const frac = (eps - ref.epsilon[j]) / (ref.epsilon[j + 1] - ref.epsilon[j]);
-          psiRef = ref.psi[j] + frac * (ref.psi[j + 1] - ref.psi[j]);
-          break;
-        }
+      if (i <= resTurn) {
+        // forward branch: epsilon decreasing over ref[0..refTurn]
+        while (jf < refTurn - 1 && ref.epsilon[jf + 1] > eps) jf++;
+        const e0 = ref.epsilon[jf], e1 = ref.epsilon[Math.min(jf + 1, refTurn)];
+        const p0 = ref.psi[jf], p1 = ref.psi[Math.min(jf + 1, refTurn)];
+        psiRef = e1 === e0 ? p0 : p0 + ((eps - e0) / (e1 - e0)) * (p1 - p0);
+      } else {
+        // reverse branch: epsilon increasing over ref[refTurn..nRef-1]
+        while (jr < nRef - 2 && ref.epsilon[jr + 1] < eps) jr++;
+        const e0 = ref.epsilon[jr], e1 = ref.epsilon[Math.min(jr + 1, nRef - 1)];
+        const p0 = ref.psi[jr], p1 = ref.psi[Math.min(jr + 1, nRef - 1)];
+        psiRef = e1 === e0 ? p0 : p0 + ((eps - e0) / (e1 - e0)) * (p1 - p0);
       }
+      if (eps > ref.epsilon[0]) psiRef = 0; // outside the reference window
       const { pot_mV, cur_uA } = toPhysical(eps, psi, v, nE);
       const { cur_uA: cur_ref } = toPhysical(eps, psiRef, v, nE);
       curveData.push({
@@ -596,7 +611,11 @@ export async function POST(req: NextRequest) {
     if (isReversibleRegime) {
       // Randles-Ševčík validation
       const deltaEp = Math.abs(toMv(Epa) - toMv(Epc));
-      const ipRatio = ipc !== 0 ? Math.abs(ipa / ipc) : 0;
+      // Nicholson (1966): the anodic peak sits on the decaying cathodic tail,
+      // so the raw ratio understates it. Correct with the switching current:
+      // ipa/ipc = (ipa)0/ipc + 0.485·(isp)0/ipc + 0.086  (→ 1.00 when reversible)
+      const isp = Math.abs(fwdPsi[fwdPsi.length - 1] ?? 0);
+      const ipRatio = ipc !== 0 ? Math.abs(ipa / ipc) + 0.485 * isp / Math.abs(ipc) + 0.086 : 0;
       const ipaRS = 2.69e5 * Math.pow(nE, 1.5) * A * Math.pow(D, 0.5) * Math.pow(v, 0.5) * C_STAR * 1e6;
       const deviation = ipaRS > 0 ? Math.abs(toUa(ipc) - ipaRS) / ipaRS * 100 : 0;
 
@@ -803,8 +822,8 @@ export async function POST(req: NextRequest) {
 
     // ── Log the run for the dashboard (top-level requests only) ────────────
     if (!req.headers.get("x-electrosim-internal")) {
-      await db.activityLog
-        .create({ data: { name: `Simulation · ${regime} · ${body.scanRate} mV/s` } })
+      await import("@/lib/db")
+        .then(({ db }) => db.activityLog.create({ data: { name: `Simulation · ${regime} · ${body.scanRate} mV/s` } }))
         .catch(() => {});
     }
 
