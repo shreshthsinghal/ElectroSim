@@ -403,9 +403,9 @@ const LESSONS = [
     description:
       "The peak current in a reversible CV grows with the square root of the scan rate — the Randles-Ševčík equation. Faster scans probe thinner diffusion layers and yield larger peaks.",
     theory: [
-      "Randles-Ševčík (25 °C): i_p = 0.4463 · n · F · A · C* · √(D · n · F · v / R · T)",
+      "Randles-Ševčík (25 °C): i_p = 0.4463 · n · F · A · C* · √(D · n · F · v / (R · T))",
       "Equivalently, i_p ∝ √v. A plot of i_p vs √v is linear for reversible systems.",
-      "If i_p / √v drifts upward at high v, the mechanism is no longer reversible (kinetic or catalytic contribution).",
+      "If i_p / √v is not constant, the process is not simple diffusion control: it falls as v increases for catalysis or slow electron transfer, and rises (i_p ∝ v) for an adsorbed species.",
       "Use the slider below to scan from 10 mV/s to 500 mV/s and watch i_p track the theoretical prediction.",
     ],
   },
