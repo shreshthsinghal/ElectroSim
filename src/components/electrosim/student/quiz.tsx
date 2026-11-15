@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { CvChart, type CvPoint } from "./cv-chart";
 import { useStudentProgress } from "./progress";
-import type { SimulationRequest, SimulationResponse, SolverId } from "@/lib/electrosim-types";
+import QUIZ_CVS from "@/lib/quiz-cvs.json";
 import { cn } from "@/lib/utils";
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -118,12 +118,6 @@ interface MechanismPreset {
   /** Short explanation of WHY this CV shape indicates this mechanism */
   shapeExplanation: string;
   color: string;
-  /** "api" = use /api/simulate, "synthetic" = inline generator */
-  source: "api" | "synthetic";
-  /** API parameters (when source = "api") */
-  params?: { kcat: number; scanRate: number; solver: SolverId };
-  /** Synthetic generator (when source = "synthetic") */
-  generate?: () => CvPoint[];
 }
 
 const MECHANISMS: MechanismPreset[] = [
@@ -137,8 +131,6 @@ const MECHANISMS: MechanismPreset[] = [
     shapeExplanation:
       "The forward and reverse peaks are mirror images — fast electron transfer means the reduced species is immediately re-oxidized on the return scan, giving equal peak heights and the canonical 59 mV separation.",
     color: "#10B981",
-    source: "api",
-    params: { kcat: 0, scanRate: 100, solver: "rk4" },
   },
   {
     id: "Quasi-E",
@@ -150,8 +142,6 @@ const MECHANISMS: MechanismPreset[] = [
     shapeExplanation:
       "The electron-transfer rate constant k⁰ is comparable to the scan rate, so the Nernst equilibrium can't keep up. This widens the peak separation beyond 59 mV and introduces slight asymmetry between forward and reverse peaks.",
     color: "#06B6D4",  // categorical: Quasi-E mechanism
-    source: "synthetic",
-    generate: () => generateQuasiE(),
   },
   {
     id: "EC",
@@ -163,21 +153,17 @@ const MECHANISMS: MechanismPreset[] = [
     shapeExplanation:
       "After the electron transfer creates the reduced species, a chemical reaction consumes it before the reverse scan can re-oxidize it. The result: the forward (cathodic) peak is full-size, but the return (anodic) peak is diminished or absent.",
     color: "#3B82F6",
-    source: "api",
-    params: { kcat: 5, scanRate: 100, solver: "bdf" },
   },
   {
     id: "CE",
     label: "CE",
     fullLabel: "CE (Chemical step then E)",
     description:
-      "A chemical pre-equilibrium precedes the electron transfer. Only a fraction of the analyte is electroactive, so peaks are smaller and may show kinetic dependence.",
-    hints: ["Reduced peak current vs pure E", "Pre-equilibrium limits species availability", "Slower scan rates can shift the wave"],
+      "A chemical pre-equilibrium precedes the electron transfer. Only a small fraction of the analyte is electroactive at any moment, so the forward current is limited by how fast the equilibrium refills it.",
+    hints: ["Flattened, plateau-like forward wave", "Forward current well below pure E", "Return peak comparatively large (i_pa/i_pc > 1)", "Wave grows at slower scan rates"],
     shapeExplanation:
-      "Only the fraction of analyte that has already undergone the chemical pre-equilibrium is available for the electron transfer. This suppresses the peak current compared to a pure E mechanism and can shift the wave position with scan rate.",
+      "The electroactive form is produced by a chemical step in front of the electrode. Once it is used up, the current is set by that chemical step instead of by diffusion, so the forward wave flattens into a kinetic plateau. The product formed is fully re-oxidisable, so the return peak looks large relative to the forward one.",
     color: "#8B5CF6",
-    source: "api",
-    params: { kcat: 2, scanRate: 50, solver: "bdf" },
   },
   {
     id: "ECE",
@@ -185,12 +171,10 @@ const MECHANISMS: MechanismPreset[] = [
     fullLabel: "ECE (E-C-E cascade)",
     description:
       "An electron transfer, then a chemical step, then a second electron transfer. The CV often shows a merged or shifted wave with reduced return peak and sometimes a shoulder.",
-    hints: ["Single dominant forward wave", "Reduced or absent return peak", "Often appears catalytic-like at high k_cat", "λ crosses into catalytic regime"],
+    hints: ["Forward current above a one-electron wave, or a second wave", "Reduced return peak for the first couple", "A new return peak may appear for the second couple", "Two electrons per molecule when the C step is fast"],
     shapeExplanation:
-      "The first electron transfer creates a species that reacts chemically, and the product of that reaction is itself electroactive — accepting a second electron. This merges the two waves into a single broadened forward peak with a diminished return.",
+      "The first electron transfer creates a species that reacts chemically, and the product of that reaction is itself electroactive — accepting a second electron. If the product is easier to reduce, both electrons flow in one enhanced wave; if it is harder, a second wave appears at more negative potential. Either way the first couple's return peak shrinks.",
     color: "#A855F7",
-    source: "api",
-    params: { kcat: 30, scanRate: 100, solver: "bdf" },
   },
   {
     id: "EC'",
@@ -198,12 +182,10 @@ const MECHANISMS: MechanismPreset[] = [
     fullLabel: "EC' (Catalytic)",
     description:
       "The classic catalytic mechanism. The chemical step regenerates the starting material, producing an S-shaped wave with a plateau and NO return peak.",
-    hints: ["S-shape / plateau", "No return peak", "λ ≫ 0.5 (fully catalytic)", "Plateau current ∝ k_cat"],
+    hints: ["S-shape / plateau", "No return peak", "λ ≫ 0.5 (fully catalytic)", "Plateau current ∝ √k_cat (i = nFAC√(Dk_cat))"],
     shapeExplanation:
-      "The chemical step regenerates the oxidized starting material from the reduced product, so the electrode never depletes the electroactive species. Instead of a peaked duck, you see a sigmoidal wave that plateaus at a current proportional to k_cat — and no return peak at all.",
+      "The chemical step regenerates the oxidized starting material from the reduced product, so the electrode never depletes the electroactive species. Instead of a peaked duck, you see a sigmoidal wave that plateaus at a current proportional to √k_cat (independent of scan rate) — and no return peak at all.",
     color: "#F59E0B",
-    source: "api",
-    params: { kcat: 100, scanRate: 50, solver: "bdf" },
   },
   {
     id: "EE",
@@ -215,8 +197,6 @@ const MECHANISMS: MechanismPreset[] = [
     shapeExplanation:
       "Two separate redox centers at different formal potentials produce two distinct duck-shaped waves. If the formal potentials are >200 mV apart, you see four peaks total: two cathodic (forward) and two anodic (reverse).",
     color: "#22D3EE",
-    source: "synthetic",
-    generate: () => generateEE(),
   },
   {
     id: "ECEC",
@@ -228,82 +208,16 @@ const MECHANISMS: MechanismPreset[] = [
     shapeExplanation:
       "Each of the two electron transfers is followed by a chemical step, so both forward waves are broadened and both return peaks are suppressed. The result is intermediate between ECE (single broadened wave) and EC' (full catalytic plateau).",
     color: "#EC4899",
-    source: "synthetic",
-    generate: () => generateECEC(),
   },
 ];
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Synthetic CV generators (for mechanisms the simulator doesn't produce)
+ * Quiz curves: real simulations (ml/quiz_cvs.py → src/lib/quiz-cvs.json).
+ * Each mechanism has several textbook variants, all checked against the
+ * trained mechanism engine. Units: E − E°′ (mV), current (µA), reduction +.
  * ════════════════════════════════════════════════════════════════════════════ */
-
-function gauss(x: number, center: number, amp: number, width: number): number {
-  return amp * Math.exp(-((x - center) ** 2) / (2 * width * width));
-}
-
-function buildSweep(
-  forwardPeaks: { center: number; amp: number; width: number }[],
-  reversePeaks: { center: number; amp: number; width: number }[],
-  points = 200
-): CvPoint[] {
-  const out: CvPoint[] = [];
-  const half = points / 2;
-  const start = 250, end = -800;
-  for (let i = 0; i < half; i++) {
-    const t = i / (half - 1);
-    const pot = start + t * (end - start);
-    let cur = 0;
-    for (const p of forwardPeaks) cur += gauss(pot, p.center, p.amp, p.width);
-    out.push({ potential: Number(pot.toFixed(2)), current: Number(cur.toFixed(4)) });
-  }
-  for (let i = 0; i < half; i++) {
-    const t = i / (half - 1);
-    const pot = end + t * (start - end);
-    let cur = 0;
-    for (const p of reversePeaks) cur += gauss(pot, p.center, p.amp, p.width);
-    out.push({ potential: Number(pot.toFixed(2)), current: Number(cur.toFixed(4)) });
-  }
-  return out;
-}
-
-function generateQuasiE(): CvPoint[] {
-  const ipc = -8.5;
-  const ipa = 7.2;
-  return buildSweep(
-    [{ center: -330, amp: ipc, width: 90 }],
-    [{ center: -200, amp: ipa, width: 95 }]
-  );
-}
-
-function generateEE(): CvPoint[] {
-  const ipc1 = -6.0, ipc2 = -5.8;
-  const ipa1 = 6.0, ipa2 = 5.8;
-  return buildSweep(
-    [
-      { center: -280, amp: ipc1, width: 70 },
-      { center: -540, amp: ipc2, width: 70 },
-    ],
-    [
-      { center: -250, amp: ipa1, width: 70 },
-      { center: -510, amp: ipa2, width: 70 },
-    ]
-  );
-}
-
-function generateECEC(): CvPoint[] {
-  const ipc1 = -7.5, ipc2 = -6.5;
-  const ipa1 = 1.5, ipa2 = 1.0;
-  return buildSweep(
-    [
-      { center: -310, amp: ipc1, width: 110 },
-      { center: -580, amp: ipc2, width: 110 },
-    ],
-    [
-      { center: -260, amp: ipa1, width: 110 },
-      { center: -540, amp: ipa2, width: 110 },
-    ]
-  );
-}
+interface QuizCv { mechanism: string; label: string; scanRate: number; curve: CvPoint[] }
+const QUIZ_BANK = QUIZ_CVS as QuizCv[];
 
 /* ════════════════════════════════════════════════════════════════════════════
  * Quiz component
@@ -311,7 +225,7 @@ function generateECEC(): CvPoint[] {
 interface QuizQuestion {
   mechanism: MechanismPreset;
   curve: CvPoint[];
-  meta?: { lambda?: number; regime?: string; ipa?: number | null; ipc?: number; scanRate?: number };
+  meta?: { variant: string; scanRate: number };
 }
 
 /** Pick a random mechanism, excluding the last N IDs to avoid repetition. */
@@ -354,53 +268,11 @@ export function Quiz() {
     const mech = pickRandomMechanism(recentIdsRef.current);
 
     try {
-      if (mech.source === "synthetic" && mech.generate) {
-        await new Promise((r) => setTimeout(r, 200));
-        const curve = mech.generate();
-        setQuestion({ mechanism: mech, curve });
-      } else if (mech.params) {
-        const req: SimulationRequest = {
-          scanRate: mech.params.scanRate,
-          kcat: mech.params.kcat,
-          alpha: 0.5,
-          solver: mech.params.solver,
-          nPoints: 200,
-          nElectrons: 1,
-        };
-        const resp = await fetch("/api/simulate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            scanRate: req.scanRate,
-            kcat: req.kcat,
-            alpha: req.alpha,
-            solver: req.solver,
-            nPoints: req.nPoints,
-            nElectrons: req.nElectrons,
-          }),
-          cache: "no-store",
-        });
-        if (!resp.ok) {
-          const t = await resp.text().catch(() => "");
-          throw new Error(`Simulation failed (${resp.status}): ${t.slice(0, 160)}`);
-        }
-        const json = (await resp.json()) as SimulationResponse;
-        const curve: CvPoint[] = json.curveData.map((d) => ({
-          potential: d.potential,
-          current: d.current,
-        }));
-        setQuestion({
-          mechanism: mech,
-          curve,
-          meta: {
-            lambda: json.lambda,
-            regime: json.regime,
-            ipa: json.peakData.ipa,
-            ipc: json.peakData.ipc,
-            scanRate: mech.params.scanRate,
-          },
-        });
-      }
+      const variants = QUIZ_BANK.filter((c) => c.mechanism === mech.id);
+      if (variants.length === 0) throw new Error(`No curve available for ${mech.id}`);
+      const v = variants[Math.floor(Math.random() * variants.length)];
+      await new Promise((r) => setTimeout(r, 150));
+      setQuestion({ mechanism: mech, curve: v.curve, meta: { variant: v.label, scanRate: v.scanRate } });
       // Track this mechanism in the recent list.
       recentIdsRef.current = [...recentIdsRef.current, mech.id].slice(-RECENT_LIMIT);
     } catch (e) {
@@ -473,8 +345,8 @@ export function Quiz() {
 
   // Caption: generic pre-answer, real params post-answer (CORRECTION fix).
   const caption = revealed && question?.meta
-    ? `λ=${question.meta.lambda?.toFixed(2) ?? "—"} · regime=${question.meta.regime ?? "—"} · ${question.meta.scanRate ?? "—"} mV/s`
-    : "Simulated · Synthetic CV";
+    ? `Simulated ${question.mechanism.label} · ${question.meta.variant} · ${question.meta.scanRate} mV/s`
+    : `Simulated CV · ${question?.meta?.scanRate ?? 100} mV/s`;
 
   return (
     <div
@@ -675,30 +547,17 @@ export function Quiz() {
 
                     {/* Real simulation parameters — now appropriate to show,
                         since the guessing part is over (CORRECTION fix). */}
-                    {question.meta?.lambda != null && (
+                    {question.meta && (
                       <div
                         className="mt-3 flex items-center gap-2 rounded-lg px-3 py-1.5"
                         style={{ background: T.bg, border: `1px solid ${T.border}` }}
                       >
                         <Target className="h-3 w-3" style={{ color: T.accent }} />
                         <span className="text-[11px]" style={{ color: T.textSec, fontFamily: SYS_FONT }}>
-                          Simulated λ ={" "}
-                          <span className="font-semibold tabular-nums" style={{ color: T.text }}>
-                            {question.meta.lambda.toFixed(3)}
-                          </span>
+                          Simulated case:{" "}
+                          <span className="font-semibold" style={{ color: T.text }}>{question.meta.variant}</span>
                           {" · "}
-                          regime ={" "}
-                          <span className="font-semibold" style={{ color: T.text }}>
-                            {question.meta.regime}
-                          </span>
-                          {question.meta.scanRate != null && (
-                            <>
-                              {" · "}
-                              <span className="font-semibold tabular-nums" style={{ color: T.text }}>
-                                {question.meta.scanRate} mV/s
-                              </span>
-                            </>
-                          )}
+                          <span className="font-semibold tabular-nums" style={{ color: T.text }}>{question.meta.scanRate} mV/s</span>
                         </span>
                       </div>
                     )}

@@ -704,7 +704,7 @@ function Lesson1() {
           <div className="flex items-start gap-2">
             <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" style={{ color: C.accent }} />
             <p className="text-[11px] leading-relaxed" style={{ color: C.textSec }}>
-              For a 1-electron reversible system at 25 °C, the theoretical ΔE_p is 59 mV.
+              For a 1-electron reversible system at 25 °C, the theoretical ΔE_p is about 58 mV (57–59 mV, depending on how far past E°′ the scan reverses).
               Compare it to the measured value above to assess reversibility.
             </p>
           </div>

@@ -770,12 +770,6 @@ export async function POST(req: NextRequest) {
     const D_unc_abs = D_value * 0.10;
     const D_rel_pct = 10.0;
 
-    const k0_value = body.kcat * 0.01;
-    const dPsi_over_psi = 2.0 / 25.0; // Nicholson working-curve derivative (per mV)
-    const dD_over_2D = 0.05;          // ΔD/(2D) for k₀ ∝ √D propagation
-    const k0_rel = Math.sqrt(dPsi_over_psi ** 2 + dD_over_2D ** 2);
-    const k0_unc_abs = k0_value * k0_rel;
-    const k0_rel_pct = k0_rel * 100;
 
     // E° in mV (convert epsilon → mV: pot_mV = ε·RT/(nF)·1000)
     const mV_per_eps = (R * T) / (nE * F) * 1000;
@@ -815,11 +809,7 @@ export async function POST(req: NextRequest) {
         uncertainty: D_unc_abs,
         relativePercent: D_rel_pct,
       },
-      k0: {
-        value: Math.round(k0_value * 100000) / 100000,
-        uncertainty: Math.round(k0_unc_abs * 100000) / 100000,
-        relativePercent: Math.round(k0_rel_pct * 100) / 100,
-      },
+      k0: null, // Nernstian electron transfer assumed: k₀ is not a simulation input
       E0: {
         value: Math.round(E0_value_mV * 100) / 100,
         uncertainty: Math.round(E0_unc_mV * 100) / 100,
@@ -859,7 +849,9 @@ export async function POST(req: NextRequest) {
       kineticParams: {
         kcat: body.kcat,
         alpha: body.alpha,
-        k0: Math.round(body.kcat * 0.01 * 10000) / 10000,
+        // The simulator assumes Nernstian (infinitely fast) electron transfer,
+        // so there is no finite k₀ to report.
+        k0: null,
         D,
         nElectrons: nE,
         catalystConc: body.catalystConc ?? 1.0, // mM

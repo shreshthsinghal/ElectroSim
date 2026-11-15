@@ -27,7 +27,7 @@ export interface PeakData {
 export interface KineticParams {
   kcat: number;
   alpha: number;
-  k0: number;
+  k0: number | null; // null: Nernstian electron transfer assumed
   D: number;
   nElectrons?: number;
   catalystConc?: number; // mM
