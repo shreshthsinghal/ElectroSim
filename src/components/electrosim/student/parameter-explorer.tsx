@@ -2,7 +2,6 @@
 
 import { UnitText } from "@/lib/unit-text";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Sliders,
   Cpu,
@@ -298,20 +297,16 @@ export function ParameterExplorer() {
               <div className="mb-1 flex items-center gap-1.5">
                 <Sliders className="h-3.5 w-3.5" style={{ color: T.accent }} />
                 <h2 className="text-[12.5px] font-semibold" style={{ color: T.text }}>Parameters</h2>
-                <AnimatePresence>
-                  {isStale && (
-                    <motion.span
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: [0.4, 1, 0.4] }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 1, repeat: Infinity }}
-                      className="ml-auto text-[9.5px] font-semibold uppercase tracking-wider"
-                      style={{ color: T.warning }}
-                    >
-                      updating…
-                    </motion.span>
-                  )}
-                </AnimatePresence>
+                {/* Plain element: a repeating framer-motion animation inside
+                    AnimatePresence never finished its exit, so the badge stuck. */}
+                {isStale && (
+                  <span
+                    className="ml-auto animate-pulse text-[9.5px] font-semibold uppercase tracking-wider"
+                    style={{ color: T.warning }}
+                  >
+                    updating…
+                  </span>
+                )}
               </div>
 
               {/* Scan rate slider — accent only */}
