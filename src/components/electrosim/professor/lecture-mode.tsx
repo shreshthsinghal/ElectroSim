@@ -232,95 +232,68 @@ export function LectureMode() {
     const curve: CvPoint[] = data.curveData.map((d) => ({ potential: d.potential, current: d.current }));
     const out: CvAnnotation[] = [];
 
-    // Find min/max current points (cathodic = most negative, anodic = most positive)
-    let catIdx = 0, anIdx = 0;
+    // Sign convention of the simulator: reduction (cathodic) current is
+    // positive, oxidation (anodic) current negative. Sweep runs + → − → +.
+    let catIdx = 0, anIdx = 0, swIdx = 0;
     for (let i = 1; i < curve.length; i++) {
-      if (curve[i].current < curve[catIdx].current) catIdx = i;
-      if (curve[i].current > curve[anIdx].current) anIdx = i;
+      if (curve[i].current > curve[catIdx].current) catIdx = i;
+      if (curve[i].current < curve[anIdx].current) anIdx = i;
+      if (curve[i].potential < curve[swIdx].potential) swIdx = i;
     }
     const cat = curve[catIdx];
     const an = curve[anIdx];
-
-    // Switching potential: point with minimum potential value (sweep + → − → +)
-    let swIdx = 0;
-    for (let i = 1; i < curve.length; i++) {
-      if (curve[i].potential < curve[swIdx].potential) swIdx = i;
-    }
     const sw = curve[swIdx];
+    const plateau = cat?.current ?? 0;
+    // Half-wave point on the forward sweep: current = ½ of the peak/plateau.
+    let halfIdx = -1;
+    for (let i = 0; i <= swIdx; i++) {
+      if (curve[i].current >= plateau / 2) { halfIdx = i; break; }
+    }
+    const half = halfIdx >= 0 ? curve[halfIdx] : null;
 
-    // Cathodic peak annotation
     if (annState.cathodic && cat) {
       out.push({
-        x: cat.potential,
-        y: cat.current,
-        color: C.primary,
-        dir: "down",
-        label: `E_pc = ${fmt(cat.potential, 0)} mV\ni_pc = ${fmt(cat.current, 2)} µA`,
+        x: cat.potential, y: cat.current, color: C.primary, dir: "down",
+        label: isCat
+          ? `i_cat (plateau)\n${fmt(cat.current, 1)} µA`
+          : `E_pc = ${fmt(Epc ?? cat.potential, 0)} mV\ni_pc = ${fmt(cat.current, 2)} µA`,
       });
     }
-    // Anodic peak annotation
-    if (annState.anodic && an) {
+    // A pure catalytic wave has no return peak — nothing to mark.
+    if (annState.anodic && an && !isCat && an.current < 0) {
       out.push({
-        x: an.potential,
-        y: an.current,
-        color: C.secondary,
-        dir: "up",
-        label: `E_pa = ${fmt(an.potential, 0)} mV\ni_pa = ${fmt(an.current, 2)} µA`,
+        x: an.potential, y: an.current, color: C.secondary, dir: "up",
+        label: `E_pa = ${fmt(Epa ?? an.potential, 0)} mV\ni_pa = ${fmt(Math.abs(an.current), 2)} µA`,
       });
     }
-    // Switching potential
     if (annState.switching && sw) {
-      out.push({
-        x: sw.potential,
-        y: sw.current,
-        color: C.warning,
-        dir: "left",
-        label: `E_switch\n${fmt(sw.potential, 0)} mV`,
-      });
+      out.push({ x: sw.potential, y: sw.current, color: C.warning, dir: "left", label: `E_switch\n${fmt(sw.potential, 0)} mV` });
     }
-    // Peak separation
-    if (annState.deltaEp && cat && an) {
-      const midX = (cat.potential + an.potential) / 2;
-      const midY = (cat.current + an.current) / 2;
+    if (annState.deltaEp && !isCat && cat && an && an.current < 0) {
       const dEp = (Epa != null && Epc != null) ? (Epa - Epc) : (an.potential - cat.potential);
       out.push({
-        x: midX,
-        y: midY,
-        color: C.ref,
-        dir: "right",
-        label: `ΔE_p\n${fmt(dEp, 1)} mV`,
+        x: (cat.potential + an.potential) / 2, y: (cat.current + an.current) / 2,
+        color: C.ref, dir: "right", label: `ΔE_p\n${fmt(Math.abs(dEp), 1)} mV`,
       });
     }
-    // Half-wave potential
-    if (annState.halfWave && cat && an) {
-      const halfX = (cat.potential + an.potential) / 2;
-      const halfY = (cat.current + an.current) / 2;
-      out.push({
-        x: halfX,
-        y: halfY,
-        color: "#A855F7",
-        dir: "up",
-        label: `E_½\n${fmt(halfX, 0)} mV`,
-      });
+    if (annState.halfWave) {
+      if (isCat && half) {
+        out.push({ x: half.potential, y: half.current, color: "#A855F7", dir: "up", label: `E_cat/2\n${fmt(half.potential, 0)} mV` });
+      } else if (!isCat && Epa != null && Epc != null) {
+        const e12 = (Epa + Epc) / 2;
+        out.push({ x: e12, y: 0, color: "#A855F7", dir: "up", label: `E_½\n${fmt(e12, 0)} mV` });
+      }
     }
-    // FOWA region: foot of the catalytic wave — between ~5% and ~50% of plateau
-    if (annState.fowa && isCat && an) {
-      const plateau = an.current;
+    // FOWA region: foot of the catalytic wave (~30% of the plateau)
+    if (annState.fowa && isCat && plateau > 0) {
       const target = plateau * 0.3;
       let bestIdx = -1, bestDiff = Infinity;
-      for (let i = 0; i < curve.length; i++) {
-        if (curve[i].current <= 0) continue;
+      for (let i = 0; i <= swIdx; i++) {
         const diff = Math.abs(curve[i].current - target);
         if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
       }
       if (bestIdx >= 0) {
-        out.push({
-          x: curve[bestIdx].potential,
-          y: curve[bestIdx].current,
-          color: "#EC4899",
-          dir: "up",
-          label: `FOWA region\nfoot of the wave`,
-        });
+        out.push({ x: curve[bestIdx].potential, y: curve[bestIdx].current, color: "#EC4899", dir: "up", label: `FOWA region\nfoot of the wave` });
       }
     }
     return out;

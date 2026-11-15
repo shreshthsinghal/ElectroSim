@@ -72,7 +72,7 @@ export const useElectrosimStore = create<AppState>()(
 
       role: null,
       setRole: (r) => set({ role: r, view: "studio" }),
-      clearRole: () => set({ role: null, view: "landing" }),
+      clearRole: () => set({ role: null, view: "role-select" }),
 
       simRequest: {
         scanRate: 100,
