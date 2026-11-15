@@ -125,13 +125,17 @@ export function AiAnalysis() {
   }, []);
 
   const runAnalysis = useCallback(
-    async (data: { potential: number; current: number }[], label?: string) => {
+    async (
+      data: { potential: number; current: number }[],
+      label?: string,
+      extraScans: { data: { potential: number; current: number }[]; label?: string }[] = []
+    ) => {
       setError(null);
       setResult(null);
       setPhase("loading");
-      if (label) setFile({ name: label, size: "-" });
+      if (label && extraScans.length === 0) setFile({ name: label, size: "-" });
       try {
-        const res = await extractParameters(data, 100);
+        const res = await extractParameters(data, 100, extraScans, label);
         if (!res.peaks || res.peaks.length === 0) {
           showError("We couldn't detect a clear voltammogram in this data");
           return;
@@ -145,32 +149,43 @@ export function AiAnalysis() {
     [showError]
   );
 
-  const handleFile = useCallback(
-    (f: File) => {
-      const validation = validateFile(f);
-      if (!validation.ok) {
-        showError(validation.message);
+  const handleFiles = useCallback(
+    async (files: File[]) => {
+      if (files.length === 0) return;
+      if (files.length > 12) {
+        showError("Please upload at most 12 files at once");
         return;
       }
-      setFile({
-        name: f.name,
-        size: f.size > MAX_FILE_SIZE
-          ? `${(f.size / MAX_FILE_SIZE).toFixed(1)} MB`
-          : `${(f.size / 1024).toFixed(0)} KB`,
-      });
-      const reader = new FileReader();
-      reader.onload = () => {
-        const text = String(reader.result || "");
-        const parsed = parseCSV(text);
-        if (!parsed.ok) {
-          showError(parsed.message);
+      for (const f of files) {
+        const validation = validateFile(f);
+        if (!validation.ok) {
+          showError(files.length > 1 ? `${f.name}: ${validation.message}` : validation.message);
           return;
         }
-        runAnalysis(parsed.rows, f.name);
-      };
-      reader.onerror = () =>
-        showError("We couldn't read this file — check that it has potential and current columns");
-      reader.readAsText(f);
+      }
+      const totalKb = files.reduce((n, f) => n + f.size, 0) / 1024;
+      setFile({
+        name: files.length > 1 ? `${files.length} files · scan-rate series` : files[0].name,
+        size: totalKb > 1024 ? `${(totalKb / 1024).toFixed(1)} MB` : `${totalKb.toFixed(0)} KB`,
+      });
+      const parsed: { rows: { potential: number; current: number }[]; label: string }[] = [];
+      for (const f of files) {
+        let text: string;
+        try {
+          text = await f.text();
+        } catch {
+          showError(`We couldn't read ${f.name} — check that it has potential and current columns`);
+          return;
+        }
+        const r = parseCSV(text);
+        if (!r.ok) {
+          showError(files.length > 1 ? `${f.name}: ${r.message}` : r.message);
+          return;
+        }
+        parsed.push({ rows: r.rows, label: f.name });
+      }
+      const [first, ...rest] = parsed;
+      runAnalysis(first.rows, first.label, rest.map((p) => ({ data: p.rows, label: p.label })));
     },
     [runAnalysis, showError]
   );
@@ -179,10 +194,9 @@ export function AiAnalysis() {
     (e: React.DragEvent) => {
       e.preventDefault();
       setDragging(false);
-      const f = e.dataTransfer.files?.[0];
-      if (f) handleFile(f);
+      handleFiles(Array.from(e.dataTransfer.files ?? []));
     },
-    [handleFile]
+    [handleFiles]
   );
 
   const clearFile = useCallback(() => {
@@ -343,6 +357,9 @@ export function AiAnalysis() {
                         browse files
                       </span> · .csv .txt .dat
                     </div>
+                    <div className="mt-2 max-w-xs text-[11.5px] leading-relaxed" style={{ color: T.textSec, fontFamily: SANS }}>
+                      Tip: drop several files of the same sample at different scan rates for a more reliable call.
+                    </div>
                   </button>
                 )}
               </div>
@@ -352,10 +369,10 @@ export function AiAnalysis() {
               ref={inputRef}
               type="file"
               accept=".csv,.txt,.dat"
+              multiple
               className="hidden"
               onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) handleFile(f);
+                handleFiles(Array.from(e.target.files ?? []));
               }}
             />
 
@@ -548,8 +565,13 @@ export function AiAnalysis() {
                         >
                           <Beaker className="h-4 w-4" style={{ color: T.accent }} /> Mechanism ID
                         </h3>
+                        {result.mechanismMode === "multi-scan" && result.scans && (
+                          <p className="mb-3 text-[11.5px]" style={{ color: T.textSec, fontFamily: SANS }}>
+                            Combined over {result.scans.length} scans
+                          </p>
+                        )}
                         <div className="space-y-2.5">
-                          {result.mechanisms.map((m, i) => (
+                          {result.mechanisms.filter((m, i) => i === 0 || m.confidence >= 1).slice(0, 4).map((m, i) => (
                             <div key={i}>
                               <div className="flex items-center justify-between text-[12px] mb-1">
                                 <span className="font-semibold" style={{ color: T.text, fontFamily: SANS }}>
@@ -575,6 +597,24 @@ export function AiAnalysis() {
                             </div>
                           ))}
                         </div>
+                        {result.mechanisms[0]?.reasoning && (
+                          <p className="mt-4 text-[12px] leading-relaxed" style={{ color: T.textSec, fontFamily: SANS }}>
+                            <span className="font-semibold" style={{ color: T.text }}>{result.mechanisms[0].type}: </span>
+                            {result.mechanisms[0].reasoning}
+                          </p>
+                        )}
+                        {result.mechanismMode === "multi-scan" && result.scans && (
+                          <div className="mt-4 space-y-1">
+                            {result.scans.map((sc, i) => (
+                              <div key={i} className="flex items-center justify-between gap-3 text-[11.5px]" style={{ fontFamily: SANS }}>
+                                <span className="truncate" style={{ color: T.textSec }}>{sc.label}</span>
+                                <span className="shrink-0 tabular-nums" style={{ color: T.text }}>
+                                  {sc.top} · {sc.confidence.toFixed(0)}%
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </motion.div>
                     </div>
 

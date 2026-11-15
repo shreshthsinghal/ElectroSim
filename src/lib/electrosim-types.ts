@@ -116,10 +116,20 @@ export interface ExtractedParameter {
 export interface MechanismGuess {
   type: string;
   confidence: number;
+  reasoning?: string;
+}
+
+export interface ScanResult {
+  label: string;
+  top: string;
+  confidence: number;
 }
 
 export interface ExtractResponse {
   engineVersion?: string;
+  /** "multi-scan" when several CVs of the same system were combined. */
+  mechanismMode?: "single" | "multi-scan";
+  scans?: ScanResult[];
   peaks: ExtractedPeak[];
   mechanisms: MechanismGuess[];
   parameters: ExtractedParameter[];

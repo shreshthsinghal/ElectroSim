@@ -38,16 +38,18 @@ export async function runSimulation(
 
 export async function extractParameters(
   data: { potential: number; current: number }[],
-  scanRate = 100
+  scanRate = 100,
+  extraScans: { data: { potential: number; current: number }[]; label?: string }[] = [],
+  label?: string
 ): Promise<ExtractResponse> {
   const resp = await fetch(`/api/extract`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ data, scanRate }),
+    body: JSON.stringify({ data, scanRate, label, extraScans }),
   });
   if (!resp.ok) {
-    const text = await resp.text().catch(() => "");
-    throw new Error(`Extract failed (${resp.status}): ${text.slice(0, 200)}`);
+    const body = await resp.json().catch(() => null);
+    throw new Error(body?.error || "We couldn't analyse this file right now — please try again.");
   }
   return (await resp.json()) as ExtractResponse;
 }

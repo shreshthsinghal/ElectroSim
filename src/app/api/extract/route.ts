@@ -32,6 +32,8 @@ interface DataPoint {
 
 interface ExtractResponse {
   engineVersion: string;
+  mechanismMode: "single" | "multi-scan";
+  scans: { label: string; top: string; confidence: number }[];
   peaks: { type: string; potential: number; current: number; confidence: number }[];
   mechanisms: { type: string; confidence: number; reasoning?: string }[];
   parameters: { name: string; value: string; uncertainty: string; confidence: number }[];
@@ -124,6 +126,42 @@ export async function POST(req: NextRequest) {
       const why = e instanceof Error ? e.message : "Unreadable CV data.";
       return NextResponse.json({ error: why }, { status: 400 });
     }
+
+    // Optional extra CVs of the same system (other scan rates). Averaging the
+    // class probabilities over a scan-rate series is far more reliable than a
+    // single CV — it is how chemists separate e.g. weak EC from E.
+    const extras: { data: DataPoint[]; label?: string }[] = Array.isArray(body.extraScans)
+      ? body.extraScans.slice(0, 11)
+      : [];
+    const scans: { label: string; top: string; confidence: number }[] = [];
+    const sum = new Map<string, number>(classification.probabilities.map((p) => [p.type, p.probability]));
+    scans.push({
+      label: String(body.label ?? "Scan 1"),
+      top: classification.probabilities[0].type,
+      confidence: Math.round(classification.probabilities[0].probability * 1000) / 10,
+    });
+    for (let k = 0; k < extras.length; k++) {
+      const ex = extras[k];
+      if (!Array.isArray(ex?.data) || ex.data.length < 20) {
+        return NextResponse.json({ error: `Scan ${k + 2} needs at least 20 data points.` }, { status: 400 });
+      }
+      try {
+        const r = classify(ex.data.map((d) => Number(d.potential)), ex.data.map((d) => Number(d.current)));
+        r.probabilities.forEach((p) => sum.set(p.type, (sum.get(p.type) ?? 0) + p.probability));
+        scans.push({
+          label: String(ex.label ?? `Scan ${k + 2}`),
+          top: r.probabilities[0].type,
+          confidence: Math.round(r.probabilities[0].probability * 1000) / 10,
+        });
+      } catch (e) {
+        const why = e instanceof Error ? e.message : "Unreadable CV data.";
+        return NextResponse.json({ error: `Scan ${k + 2}: ${why}` }, { status: 400 });
+      }
+    }
+    const nScans = 1 + extras.length;
+    const combined = [...sum.entries()]
+      .map(([type, s]) => ({ type, probability: s / nScans }))
+      .sort((a, b) => b.probability - a.probability);
     const cycle = classification.prepared.cycle;
     const fwdPot = cycle.fwdE;
     const fwdCur = cycle.fwdI;
@@ -244,17 +282,21 @@ export async function POST(req: NextRequest) {
       ["Reversible", "Quasi-E", "Check ΔEp across scan rates: it stays ≈ 59/n mV only for a reversible couple."],
     ];
 
-    const probs = classification.probabilities;
+    const probs = combined;
     const top = probs[0];
     const second = probs[1];
     const mechanisms: ExtractResponse["mechanisms"] = probs.map((p, i) => {
       let reasoning: string | undefined;
       if (i === 0) {
-        reasoning = `${WHAT[p.type]}. Evidence: ${evidence.join(", ")}.`;
+        reasoning = `${WHAT[p.type]}. Evidence: ${evidence.join(", ")}${nScans > 1 ? ` (first scan); combined over ${nScans} scans` : ""}.`;
         const pair = AMBIGUOUS.find(
           ([a, b]) => (a === top.type && b === second.type) || (b === top.type && a === second.type)
         );
-        if (pair && second.probability > 0.1) reasoning += ` Close call with ${second.type}: ${pair[2]}`;
+        if (pair && second.probability > 0.1) {
+          reasoning += nScans > 1
+            ? ` Still a close call with ${second.type} across the series.`
+            : ` Close call with ${second.type}: ${pair[2]}`;
+        }
       } else if (p.probability >= 0.05) {
         reasoning = WHAT[p.type];
       }
@@ -317,6 +359,8 @@ export async function POST(req: NextRequest) {
 
     const response: ExtractResponse = {
       engineVersion: `v5-trained (${MODEL_VERSION})`,
+      mechanismMode: nScans > 1 ? "multi-scan" : "single",
+      scans,
       peaks,
       mechanisms,
       parameters,
