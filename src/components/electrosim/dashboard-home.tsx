@@ -628,10 +628,10 @@ function ResearcherDashboard({ apiOnline, dbOnline }: { apiOnline: boolean; dbOn
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div className="lg:col-span-2 rounded-2xl overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 8px 30px rgba(255,255,255,0.04)" }}>
             <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${C.border}` }}>
-              <h2 className="text-[15px] font-semibold" style={{ color: C.text }}>Recent Simulations</h2>
+              <h2 className="text-[15px] font-semibold" style={{ color: C.text }}>Recent Activity</h2>
               <button onClick={() => setView("studio")} className="inline-flex items-center gap-1 text-[12px] font-medium" style={{ color: C.accent }}>New simulation <ArrowRight className="h-3 w-3" /></button>
             </div>
-            <div className="p-4 space-y-2 max-h-96 overflow-y-auto custom-scroll">{liveActivity.length === 0 ? (<p className="px-2 py-8 text-center text-[13px]" style={{ color: C.textSec }}>No simulations yet. Run one in the Simulation Studio and it will appear here.</p>) : liveActivity.slice(0, 5).map((run, i) => <RecentSimRow key={run.id} run={run} index={i} />)}</div>
+            <div className="p-4 space-y-2 max-h-96 overflow-y-auto custom-scroll">{liveActivity.length === 0 ? (<p className="px-2 py-8 text-center text-[13px]" style={{ color: C.textSec }}>No activity yet. Run a simulation or export a figure and it will appear here.</p>) : liveActivity.slice(0, 5).map((run, i) => <RecentSimRow key={run.id} run={run} index={i} />)}</div>
           </div>
 
           <div className="space-y-5">

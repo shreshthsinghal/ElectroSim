@@ -1,5 +1,6 @@
 "use client";
 
+import { logReport } from "@/lib/log-report";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -479,6 +480,7 @@ export function CatalystComparison() {
   /* CSV export of the comparison table */
   const exportCsv = useCallback(() => {
     if (!generated || generated.length === 0) return;
+    logReport(`Catalyst comparison (CSV, ${generated.length} catalysts)`);
     const headers = [
       "Name", "Formula", "Source", "Tier",
       "Overpotential (mV)", "Tafel Slope (mV/dec)", "TOF (s⁻¹)",
@@ -523,6 +525,7 @@ export function CatalystComparison() {
   /* PDF report via window.print with a print-only section */
   const exportPdf = useCallback(() => {
     if (!generated || generated.length === 0) return;
+    logReport(`Catalyst comparison (PDF, ${generated.length} catalysts)`);
     // Set a body class so print CSS hides the app and shows only the report
     document.body.classList.add("printing-catalyst-report");
     window.print();

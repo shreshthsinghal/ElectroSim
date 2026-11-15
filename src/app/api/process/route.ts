@@ -194,11 +194,14 @@ function smoothSavGol(
   const m = Math.floor(windowSize / 2);
   const currents = data.map((p) => p.current);
 
-  // Edge-replicated extension
-  const extended: number[] = new Array(currents.length + 2 * m);
-  for (let i = 0; i < m; i++) extended[i] = currents[0];
-  for (let i = 0; i < currents.length; i++) extended[i + m] = currents[i];
-  for (let i = 0; i < m; i++) extended[currents.length + m + i] = currents[currents.length - 1];
+  // Odd (point-symmetric) extension: 2·y0 − y[k]. Unlike repeating the end
+  // value, this keeps straight-line trends straight, so the first and last
+  // points are not pulled toward a flat edge.
+  const n = currents.length;
+  const extended: number[] = new Array(n + 2 * m);
+  for (let i = 0; i < m; i++) extended[i] = 2 * currents[0] - currents[Math.min(m - i, n - 1)];
+  for (let i = 0; i < n; i++) extended[i + m] = currents[i];
+  for (let i = 0; i < m; i++) extended[n + m + i] = 2 * currents[n - 1] - currents[Math.max(n - 2 - i, 0)];
 
   const smoothed = data.map((p, idx) => {
     let s = 0;

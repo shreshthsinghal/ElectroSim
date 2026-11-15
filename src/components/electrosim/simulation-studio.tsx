@@ -1,5 +1,6 @@
 "use client";
 
+import { logReport } from "@/lib/log-report";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -945,6 +946,7 @@ export function SimulationStudio() {
   const exportPNG = () => {
     const svg = document.querySelector(".graph-retina svg") as SVGElement;
     if (!svg) return;
+    logReport("Simulation Studio figure (PNG)");
     const clone = svg.cloneNode(true) as SVGElement;
     const bgRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
     bgRect.setAttribute("x", "0");

@@ -6,8 +6,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    // Sim activity: last 7 days (mock grouped by day from activity logs)
-    const logs = await db.activityLog.findMany({ orderBy: { createdAt: "desc" }, take: 50 });
+    // Simulations per day over the last 7 days, from the activity log
+    const logs = await db.activityLog.findMany({ where: { name: { startsWith: "Simulation" }, createdAt: { gte: new Date(Date.now() - 7 * 86400000) } }, orderBy: { createdAt: "desc" }, take: 5000 });
     const dayMap: Record<string, number> = {};
     const now = new Date();
     for (let i = 6; i >= 0; i--) {

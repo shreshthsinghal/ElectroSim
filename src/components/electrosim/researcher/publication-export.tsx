@@ -1,5 +1,6 @@
 "use client";
 
+import { logReport } from "@/lib/log-report";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -621,6 +622,7 @@ export function PublicationExport() {
         const svgStr = buildSvgString(tafel);
         const base = `electrosim-${tafel ? "tafel" : "cv"}-${preset.id}`;
         downloadFile(`${base}.svg`, svgStr, "image/svg+xml;charset=utf-8");
+        logReport(`${tafel ? "Tafel" : "CV"} figure (SVG, ${preset.id})`);
       } catch (e) {
         alert(e instanceof Error ? e.message : String(e));
       }
@@ -632,6 +634,7 @@ export function PublicationExport() {
     async (tafel = false) => {
       try {
         const svgStr = buildSvgString(tafel);
+        logReport(`${tafel ? "Tafel" : "CV"} figure (PNG, ${preset.id})`);
         const svgBlob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
         const url = URL.createObjectURL(svgBlob);
         const img = new Image();
