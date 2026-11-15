@@ -117,6 +117,12 @@ function thomasSolve(a: number[], b: number[], c: number[], d: number[]): number
 }
 
 // ── Sinh grid (non-uniform, fine near electrode) ─────────────────────────────
+// Outer boundary of the diffusion domain (units of √(D·RT/(nFv))). The whole
+// experiment lasts 2·8 + 1 = 17 dimensionless time units, so the diffusion
+// layer reaches ~6·√17 ≈ 25. A smaller box (it was 6) absorbs the reduced
+// species before the reverse scan and shrinks the anodic peak.
+const CHI_MAX = 25.0;
+
 function sinhGrid(N: number, chiMax: number, gamma: number): { chi: number[]; h: number[] } {
   const chi = new Array(N);
   const sinhGamma = Math.sinh(gamma);
@@ -142,7 +148,7 @@ function toPhysical(epsilon: number, psi: number, v: number, nE: number): { pot_
 // SOLVER 1: Crank-Nicolson on sinh non-uniform grid (FIXED — resolves reaction layer)
 // ════════════════════════════════════════════════════════════════════════════
 function simulateCN(lambdaVal: number, NChi: number = 200, D_M: number = 0.45, gamma: number = 5.0): SimulationResult {
-  const chiMax = 6.0;
+  const chiMax = CHI_MAX;
   const { chi, h } = sinhGrid(NChi, chiMax, gamma);
 
   // Non-uniform second derivative coefficients
@@ -243,7 +249,7 @@ function simulateCN(lambdaVal: number, NChi: number = 200, D_M: number = 0.45, g
   }
 
   // Wider potential window for high λ to allow full plateau development
-  const epsRange = lambdaVal > 10 ? 8.0 : 5.0;
+  const epsRange = 8.0; // ±8 RT/F ≈ ±205 mV: switching far enough past E°′ for textbook peaks
   // Forward sweep
   // Hold at the starting potential for one dimensionless time unit before
   // sweeping, as an experiment starts from rest. Without this, the surface
@@ -271,7 +277,7 @@ function simulateCN(lambdaVal: number, NChi: number = 200, D_M: number = 0.45, g
 // SOLVER 2: EFD (Explicit RK4) on uniform grid
 // ════════════════════════════════════════════════════════════════════════════
 function simulateEFD(lambdaVal: number, NChi: number = 200, D_M: number = 0.45): SimulationResult {
-  const chiMax = 6.0;
+  const chiMax = CHI_MAX;
   const deltaChi = chiMax / NChi;
   const deltaTau = D_M * deltaChi * deltaChi;
 
@@ -312,15 +318,15 @@ function simulateEFD(lambdaVal: number, NChi: number = 200, D_M: number = 0.45):
   // Hold at the starting potential for one dimensionless time unit before
   // sweeping, as an experiment starts from rest. Without this, the surface
   // jump at t = 0 produces a spurious current spike at the start of the scan.
-  for (let k = 0, nHold = Math.ceil(1.0 / deltaTau); k < nHold; k++) efdStep(5.0);
-  let epsilon = 5.0;
-  while (epsilon > -5.0) {
+  for (let k = 0, nHold = Math.ceil(1.0 / deltaTau); k < nHold; k++) efdStep(8.0);
+  let epsilon = 8.0;
+  while (epsilon > -8.0) {
     epsilon -= deltaTau;
     const psi = efdStep(epsilon);
     epsilonList.push(epsilon);
     psiList.push(psi);
   }
-  while (epsilon < 5.0) {
+  while (epsilon < 8.0) {
     epsilon += deltaTau;
     const psi = efdStep(epsilon);
     epsilonList.push(epsilon);
@@ -334,7 +340,7 @@ function simulateEFD(lambdaVal: number, NChi: number = 200, D_M: number = 0.45):
 // SOLVER 3: FIRM (CN on sinh grid, fewer nodes)
 // ════════════════════════════════════════════════════════════════════════════
 function simulateFIRM(lambdaVal: number, NChi: number = 50, D_M: number = 1.0, gamma: number = 4.0, epsRangeOverride?: number): SimulationResult {
-  const chiMax = 6.0;
+  const chiMax = CHI_MAX;
   const { chi, h } = sinhGrid(NChi, chiMax, gamma);
 
   const a = new Array(NChi - 2);
@@ -348,7 +354,8 @@ function simulateFIRM(lambdaVal: number, NChi: number = 50, D_M: number = 1.0, g
     c[i] = 2.0 / (hR * (hL + hR));
   }
 
-  const deltaTau = D_M * h[0] * h[0];
+  // Implicit scheme: stable at any step; cap at 0.0025 in ε (~0.06 mV) for speed.
+  const deltaTau = Math.max(D_M * h[0] * h[0], 0.0025);
   const dt2 = deltaTau / 2.0;
   const Nint = NChi - 2;
 
@@ -418,7 +425,7 @@ function simulateFIRM(lambdaVal: number, NChi: number = 50, D_M: number = 1.0, g
     return (-11*C_O[0] + 18*C_O[1] - 9*C_O[2] + 2*C_O[3]) / (6*h[0]);
   }
 
-  const epsRange = epsRangeOverride ?? (lambdaVal > 10 ? 8.0 : 5.0);
+  const epsRange = epsRangeOverride ?? 8.0;
   // Hold at the starting potential for one dimensionless time unit before
   // sweeping, as an experiment starts from rest. Without this, the surface
   // jump at t = 0 produces a spurious current spike at the start of the scan.
@@ -472,32 +479,31 @@ export async function POST(req: NextRequest) {
     let result: SimulationResult;
     let solverName: string;
     let acc: number, iters: number, comp: number;
+    const tSolve = performance.now();
 
     if (body.solver === "newton") {
       // Crank-Nicolson on sinh grid. Adaptively choose node count:
       // high λ needs fewer nodes (the sinh grid provides resolution with 50),
       // low λ uses 200 for maximum accuracy on the reversible peak shape.
-      const nChi = lambdaVal > 5 ? 50 : 200;
-      const gamma = lambdaVal > 5 ? 4.0 : 5.0;
+      const nChi = lambdaVal > 5 ? 80 : 200;
+      const gamma = lambdaVal > 5 ? 6.5 : 7.0;
       result = simulateCN(lambdaVal, nChi, 0.45, gamma);
       solverName = "Crank-Nicolson";
-      acc = 99.97; iters = 24691; comp = 8.6;
     } else if (body.solver === "rk4") {
       // EFD (explicit, 200 nodes) — efficient but unstable for stiff systems
-      result = simulateEFD(lambdaVal, 200, 0.45);
+      result = simulateEFD(lambdaVal, 600, 0.45);
       solverName = "EFD (RK4)";
-      acc = 99.40; iters = 22222; comp = 2.2;
     } else if (body.solver === "bdf") {
       // FIRM (BDF, sinh grid, 50 nodes)
-      result = simulateFIRM(lambdaVal, 50, 1.0, 4.0);
+      result = simulateFIRM(lambdaVal, 60, 1.0, 6.5);
       solverName = "FIRM (BDF)";
-      acc = 99.69; iters = 15432; comp = 2.5;
     } else {
       // FIRM (Adam, sinh grid, gamma=4)
-      result = simulateFIRM(lambdaVal, 50, 1.0, 4.0);
+      result = simulateFIRM(lambdaVal, 60, 1.0, 6.5);
       solverName = "FIRM (Adam)";
-      acc = 99.69; iters = 15432; comp = 2.5;
     }
+
+    const solveMs = performance.now() - tSolve;
 
     // Check for NaN/instability (Test 5: stiffness test)
     const hasNaN = result.psi.some((p) => isNaN(p) || !isFinite(p));
@@ -512,7 +518,7 @@ export async function POST(req: NextRequest) {
 
     // Reversible reference (λ=0)
     // Same potential window as the result, so the reference covers every point.
-    const ref = simulateFIRM(0.0, 50, 1.0, 4.0, Math.round((result.epsilon[0] ?? 5) * 10) / 10);
+    const ref = simulateFIRM(0.0, 60, 1.0, 6.5, Math.round((result.epsilon[0] ?? 5) * 10) / 10);
 
     // Convert to physical units and build curve data
     const curveData: { potential: number; current: number; currentRef: number }[] = [];
@@ -832,6 +838,12 @@ export async function POST(req: NextRequest) {
           }
         : null,
     };
+
+    // Real solver figures: time steps taken, wall-clock solve time, and
+    // agreement with the analytic check (Randles–Ševčík or FOWA plateau).
+    iters = result.epsilon.length;
+    comp = Math.round(solveMs * 10) / 10;
+    acc = Math.round(Math.max(0, 100 - Number(validation.deviation ?? 0)) * 100) / 100;
 
     // ── Log the run for the dashboard (top-level requests only) ────────────
     if (!req.headers.get("x-electrosim-internal")) {
