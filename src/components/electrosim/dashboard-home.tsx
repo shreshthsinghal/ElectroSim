@@ -443,9 +443,7 @@ function ProfessorDashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const prev = document.documentElement.style.backgroundColor; const prevBody = document.body.style.backgroundColor;
-    document.documentElement.style.backgroundColor = C.bg; document.body.style.backgroundColor = C.bg;
-    return () => { document.documentElement.style.backgroundColor = prev; document.body.style.backgroundColor = prevBody; };
+    // Page background is owned by useBodyTheme (src/lib/theme.ts).
   }, []);
 
   useEffect(() => {
@@ -614,9 +612,7 @@ function ResearcherDashboard({ apiOnline, dbOnline }: { apiOnline: boolean; dbOn
   }, []);
 
   useEffect(() => {
-    const prev = document.documentElement.style.backgroundColor; const prevBody = document.body.style.backgroundColor;
-    document.documentElement.style.backgroundColor = C.bg; document.body.style.backgroundColor = C.bg;
-    return () => { document.documentElement.style.backgroundColor = prev; document.body.style.backgroundColor = prevBody; };
+    // Page background is owned by useBodyTheme (src/lib/theme.ts).
   }, []);
 
   // Only real numbers: no invented deltas or trend lines.

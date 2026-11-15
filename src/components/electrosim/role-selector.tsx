@@ -12,6 +12,7 @@ import {
   Microscope,
 } from "lucide-react";
 import { useElectrosimStore, type UserRole } from "@/lib/store";
+import { useThemeStore } from "@/lib/theme";
 
 /* ════════════════════════════════════════════════════════════════════════════
  * Role Selector — matches landing page design system exactly
@@ -92,27 +93,9 @@ export function RoleSelector() {
   const setView = useElectrosimStore((s) => s.setView);
 
   // Theme — carry over from landing page via a shared event system
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    // Check for theme set by the landing page
-    const stored = (window as any).__electrosimTheme;
-    const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-    const initial = stored || (prefersDark ? "dark" : "light");
-    queueMicrotask(() => {
-      setTheme(initial as "light" | "dark");
-      (window as any).__electrosimTheme = initial;
-    });
-  }, []);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === "light" ? "dark" : "light";
-      if (typeof window !== "undefined") (window as any).__electrosimTheme = next;
-      return next;
-    });
-  }, []);
+  // One shared theme for every page: light by default, the visitor's choice remembered.
+  const theme = useThemeStore((st) => st.theme);
+  const toggleTheme = useThemeStore((st) => st.toggleTheme);
 
   const handleSelect = (role: UserRole) => {
     setRole(role);

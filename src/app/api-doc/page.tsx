@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { useThemeStore, useBodyTheme } from "@/lib/theme";
 
 /* ════════════════════════════════════════════════════════════════════════════
  * ElectroSim API Documentation Page
@@ -272,13 +273,9 @@ export default function ApiDocPage() {
   const [docs, setDocs] = useState<ApiDocs | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
-
-  useEffect(() => {
-    const shared = (window as any).__electrosimTheme as "light" | "dark" | undefined;
-    const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-    queueMicrotask(() => setTheme(shared ?? (prefersDark ? "dark" : "light")));
-  }, []);
+  const theme = useThemeStore((st) => st.theme);
+  const toggleTheme = useThemeStore((st) => st.toggleTheme);
+  useBodyTheme();
 
   useEffect(() => {
     fetch("/api/docs", { cache: "no-store" })
@@ -306,7 +303,7 @@ export default function ApiDocPage() {
           </Link>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+              onClick={toggleTheme}
               className="h-9 px-3 rounded-lg text-xs font-medium transition-colors hover:bg-[var(--bg-subtle)]"
               style={{ border: "1px solid var(--border)", color: "var(--text-secondary)" }}
               aria-label="Toggle theme"

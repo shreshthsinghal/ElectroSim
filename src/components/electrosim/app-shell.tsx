@@ -32,6 +32,7 @@ import {
   Target,
 } from "lucide-react";
 import { useElectrosimStore, type AppView, type UserRole } from "@/lib/store";
+import { useThemeStore } from "@/lib/theme";
 import { SimulationStudio } from "./simulation-studio";
 import { DashboardHome } from "./dashboard-home";
 import { AiAnalysis } from "./ai-analysis";
@@ -218,26 +219,9 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [apiOnline, setApiOnline] = useState(true);
   const [dbOnline, setDbOnline] = useState(true);
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
-
-  // Initialize theme from the shared global (set by landing page / role selector)
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const stored = (window as any).__electrosimTheme;
-    const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-    const initial = stored || (prefersDark ? "dark" : "light");
-    queueMicrotask(() => {
-      setTheme(initial as "light" | "dark");
-    });
-  }, []);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === "light" ? "dark" : "light";
-      if (typeof window !== "undefined") (window as any).__electrosimTheme = next;
-      return next;
-    });
-  }, []);
+  // One shared theme for every page: light by default, the visitor's choice remembered.
+  const theme = useThemeStore((st) => st.theme);
+  const toggleTheme = useThemeStore((st) => st.toggleTheme);
 
   const themeVars = theme === "light" ? LIGHT_THEME : DARK_THEME;
 

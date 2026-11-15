@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { useElectrosimStore } from "@/lib/store";
 import type { SimulationResponse, SolverId } from "@/lib/electrosim-types";
 import { T, SYS_FONT, Breadcrumb, usePrefersReducedMotion } from "../professor/shared";
+import { resolveCssVars } from "@/lib/svg-export";
 
 /* ══ Palette ══════════════════════════════════════════════════════════════════ */
 const C = {
@@ -596,7 +597,7 @@ export function PublicationExport() {
       clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
       // Remove the dark-mode background classes (the SVG itself uses style attributes)
       const serializer = new XMLSerializer();
-      const str = serializer.serializeToString(clone);
+      const str = resolveCssVars(serializer.serializeToString(clone), svgEl);
       return `<?xml version="1.0" encoding="UTF-8"?>\n${str}`;
     },
     [activeData, refData]

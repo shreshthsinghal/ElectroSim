@@ -58,17 +58,18 @@ export interface CvChartProps {
   animateDraw?: boolean;
 }
 
+// Theme variables (set by the app shell), so the chart follows light/dark.
 const COLORS = {
-  bg: "#0A0E1A",
-  surface: "#0F1421",
-  border: "#1F2937",
-  grid: "#1F2937",
-  gridFaint: "#141A28",
-  text: "#E5E5E5",
-  textSec: "#A3A3A3",
-  textMuted: "#737373",
-  textDim: "#525252",
-  primary: "#06B6D4",     // cyan
+  bg: "var(--bg)",
+  surface: "var(--bg-subtle)",
+  border: "var(--border)",
+  grid: "var(--border)",
+  gridFaint: "var(--border)",
+  text: "var(--text-primary)",
+  textSec: "var(--text-secondary)",
+  textMuted: "var(--text-secondary)",
+  textDim: "var(--text-secondary)",
+  primary: "var(--accent)",
   secondary: "#8B5CF6",   // violet
   ref: "#10B981",         // emerald
   warning: "#F59E0B",
@@ -196,7 +197,7 @@ export function CvChart({
     >
       <div style={{ height }} className="w-full">
         {loading && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[#0A0E1A]/60 backdrop-blur-[2px]">
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 backdrop-blur-[2px]" style={{ background: "color-mix(in srgb, var(--bg) 60%, transparent)" }}>
             <div className="flex items-end gap-1 h-8">
               {[0.4, 0.7, 1, 0.7, 0.4].map((h, i) => (
                 <span
@@ -461,7 +462,7 @@ export function CvChart({
                     strokeWidth={1}
                     strokeDasharray="2 2"
                   />
-                  <circle cx={ax} cy={ay} r={3.5} fill={color} stroke="#0A0E1A" strokeWidth={1.5} />
+                  <circle cx={ax} cy={ay} r={3.5} fill={color} stroke="var(--bg)" strokeWidth={1.5} />
                   <circle cx={ax} cy={ay} r={6} fill="none" stroke={color} strokeOpacity={0.4} strokeWidth={1} />
                   {lines.map((ln, li) => (
                     <text

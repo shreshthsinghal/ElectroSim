@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useElectrosimStore } from "@/lib/store";
+import { useBodyTheme } from "@/lib/theme";
 import { LandingPage } from "@/components/electrosim/landing-page";
 import { RoleSelector } from "@/components/electrosim/role-selector";
 import { AppShell } from "@/components/electrosim/app-shell";
@@ -9,6 +10,7 @@ import { AppShell } from "@/components/electrosim/app-shell";
 export default function Home() {
   const view = useElectrosimStore((s) => s.view);
   const role = useElectrosimStore((s) => s.role);
+  useBodyTheme();
 
   // Keep the location hash in sync with the current view so deep-links and
   // browser back button behave naturally. Landing = no hash.
@@ -20,12 +22,17 @@ export default function Home() {
     }
   }, [view]);
 
-  // If user has a persisted role and is on landing, skip to the app
+  // A plain visit (no #app=… in the URL) always starts on the landing page.
+  // A refresh inside the app (#app=<view>) returns to that view when a role is
+  // remembered, so reloading a screen does not throw the user out.
   useEffect(() => {
-    if (role && view === "landing") {
-      useElectrosimStore.setState({ view: "studio" });
+    if (typeof window === "undefined") return;
+    const m = window.location.hash.match(/^#app=([a-z-]+)$/);
+    const st = useElectrosimStore.getState();
+    if (m && st.role && m[1] !== "landing") {
+      useElectrosimStore.setState({ view: m[1] as typeof st.view });
     }
-  }, [role, view]);
+  }, []);
 
   if (view === "landing") {
     return <LandingPage />;

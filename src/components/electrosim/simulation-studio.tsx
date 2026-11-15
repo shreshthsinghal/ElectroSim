@@ -25,6 +25,7 @@ import { useElectrosimStore } from "@/lib/store";
 import { runSimulation } from "@/lib/api";
 import type { SimulationResponse, SolverId, Validation } from "@/lib/electrosim-types";
 import { cn } from "@/lib/utils";
+import { resolveCssVars, themeBackground } from "@/lib/svg-export";
 
 const EASE = [0.25, 1, 0.5, 1] as const;
 
@@ -950,15 +951,15 @@ export function SimulationStudio() {
     bgRect.setAttribute("y", "0");
     bgRect.setAttribute("width", "760");
     bgRect.setAttribute("height", "400");
-    bgRect.setAttribute("fill", "#111113");
+    bgRect.setAttribute("fill", themeBackground(svg));
     clone.insertBefore(bgRect, clone.firstChild);
-    const svgData = new XMLSerializer().serializeToString(clone);
+    const svgData = resolveCssVars(new XMLSerializer().serializeToString(clone), svg);
     const canvas = document.createElement("canvas");
     canvas.width = 1520;
     canvas.height = 800;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    ctx.fillStyle = "#111113";
+    ctx.fillStyle = themeBackground(svg);
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     const img = new Image();
     img.onload = () => {

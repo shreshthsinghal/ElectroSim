@@ -14,6 +14,7 @@ import {
   FlaskConical,
 } from "lucide-react";
 import { useElectrosimStore } from "@/lib/store";
+import { useThemeStore } from "@/lib/theme";
 
 /* ════════════════════════════════════════════════════════════════════════════
  * ElectroSim Landing Page v2 — Gestalt logo, dual theme, splash animation
@@ -154,157 +155,88 @@ function Splash({ onComplete }: { onComplete: () => void }) {
   );
 }
 
-// ── CV Chart (smooth Catmull-Rom spline, animated draw-in) ──────────────────
-function generateCVCurve(): { x: number; y: number }[] {
-  // Generate a classic "duck-shaped" reversible CV matching the reference:
-  // - Start near baseline
-  // - Go DOWN first to cathodic peak (RED dot, below zero) at ~25% of sweep
-  // - Rise UP through zero to anodic peak (GREEN dot, above zero) at ~65%
-  // - Return back toward baseline
-  const points: { x: number; y: number }[] = [];
-  const N = 200;
-  const baseline = 0.50; // y=0.5 is the zero-current line (SVG y increases downward)
+// ── CV Chart ─────────────────────────────────────────────────────────────────
+// A real cyclic voltammogram, not an illustration: a reversible one-electron
+// couple simulated with ElectroSim's validated solver (ml/sim.py, Λ = 10⁴),
+// 1 mM, A = 0.0707 cm², D = 1×10⁻⁵ cm²/s, 100 mV/s, 298 K, scanned from
+// +308 mV to −308 mV vs E°′ and back. IUPAC convention: potential increases
+// to the right, cathodic (reduction) current is negative.
+// Checks: i_pc = 19.0 µA (Randles–Ševčík 19.0 µA), ΔEp = 58 mV, i_pa/i_pc = 1.01.
+const DEMO_CV: [number, number][] = [[307.8,-0.0],[300.1,-0.0],[292.4,-0.0],[284.7,-0.0],[277.0,-0.0],[269.3,-0.0],[261.6,-0.0],[253.8,-0.0],[246.1,-0.0],[238.4,-0.0],[230.7,-0.01],[223.0,-0.01],[214.8,-0.01],[207.1,-0.01],[199.4,-0.02],[191.7,-0.02],[184.0,-0.03],[176.3,-0.04],[168.5,-0.06],[160.8,-0.08],[153.1,-0.11],[145.4,-0.15],[137.7,-0.2],[129.5,-0.27],[121.8,-0.37],[114.1,-0.49],[106.4,-0.66],[98.7,-0.88],[91.0,-1.18],[83.2,-1.57],[75.5,-2.08],[67.8,-2.75],[60.1,-3.59],[52.4,-4.64],[44.7,-5.93],[36.5,-7.56],[28.8,-9.31],[21.1,-11.21],[13.4,-13.14],[5.7,-14.97],[-2.1,-16.56],[-9.8,-17.79],[-17.5,-18.6],[-25.2,-18.97],[-28.8,-19.01],[-32.9,-18.96],[-40.6,-18.63],[-48.8,-18.04],[-56.5,-17.35],[-64.2,-16.6],[-71.9,-15.83],[-79.6,-15.08],[-87.4,-14.37],[-95.1,-13.71],[-102.8,-13.11],[-110.5,-12.55],[-118.2,-12.05],[-125.9,-11.6],[-134.1,-11.16],[-141.8,-10.79],[-149.5,-10.45],[-157.2,-10.15],[-164.9,-9.87],[-172.7,-9.61],[-180.4,-9.37],[-188.1,-9.15],[-195.8,-8.94],[-203.5,-8.75],[-211.2,-8.57],[-218.9,-8.4],[-227.1,-8.24],[-234.8,-8.09],[-242.5,-7.95],[-250.2,-7.82],[-258.0,-7.69],[-265.7,-7.57],[-273.4,-7.46],[-281.1,-7.35],[-288.8,-7.25],[-296.5,-7.15],[-304.2,-7.05],[-304.2,-6.95],[-296.5,-6.87],[-288.8,-6.78],[-281.1,-6.7],[-273.4,-6.62],[-265.7,-6.55],[-258.0,-6.47],[-250.2,-6.4],[-242.5,-6.33],[-234.8,-6.27],[-227.1,-6.2],[-218.9,-6.13],[-211.2,-6.07],[-203.5,-6.01],[-195.8,-5.95],[-188.1,-5.88],[-180.4,-5.82],[-172.7,-5.76],[-164.9,-5.69],[-157.2,-5.61],[-149.5,-5.53],[-141.8,-5.44],[-134.1,-5.34],[-125.9,-5.21],[-118.2,-5.05],[-110.5,-4.87],[-102.8,-4.63],[-95.1,-4.34],[-87.4,-3.96],[-79.6,-3.48],[-71.9,-2.86],[-64.2,-2.08],[-56.5,-1.11],[-48.8,0.09],[-40.6,1.63],[-32.9,3.3],[-25.2,5.16],[-17.5,7.12],[-9.8,9.06],[-2.1,10.82],[5.7,12.29],[13.4,13.36],[21.1,13.99],[28.8,14.21],[29.3,14.21],[36.5,14.06],[44.7,13.62],[52.4,13.01],[60.1,12.31],[67.8,11.57],[75.5,10.84],[83.2,10.13],[91.0,9.47],[98.7,8.86],[106.4,8.3],[114.1,7.8],[121.8,7.35],[129.5,6.94],[137.7,6.54],[145.4,6.21],[153.1,5.91],[160.8,5.64],[168.5,5.39],[176.3,5.16],[184.0,4.95],[191.7,4.76],[199.4,4.58],[207.1,4.42],[214.8,4.26],[223.0,4.11],[230.7,3.98],[238.4,3.85],[246.1,3.74],[253.8,3.62],[261.6,3.52],[269.3,3.42],[277.0,3.33],[284.7,3.24],[292.4,3.16],[300.1,3.08],[308.3,2.99]];
+const DEMO_PEAK_C = 44; // index of the cathodic peak in DEMO_CV
+const DEMO_PEAK_A = 125; // index of the anodic peak in DEMO_CV
 
-  for (let i = 0; i < N; i++) {
-    const t = i / (N - 1);
-    const x = 0.06 + t * 0.88; // x from 0.06 to 0.94
-
-    // Cathodic peak (below baseline, negative current) — comes FIRST
-    // Gaussian centered at t=0.25, goes DOWN (y increases in SVG)
-    const cathodic = Math.exp(-Math.pow((t - 0.25) * 8, 2)) * 0.28;
-
-    // Anodic peak (above baseline, positive current) — comes SECOND
-    // Gaussian centered at t=0.65, goes UP (y decreases in SVG)
-    const anodic = Math.exp(-Math.pow((t - 0.65) * 8, 2)) * 0.30;
-
-    // Small baseline drift
-    const drift = 0.02 * Math.sin(t * Math.PI);
-
-    // SVG y: cathodic (negative current) → y increases (down on screen)
-    //         anodic (positive current) → y decreases (up on screen)
-    const y = baseline + cathodic - anodic + drift;
-
-    points.push({ x, y });
-  }
-  return points;
-}
-
-function cvToPath(points: { x: number; y: number }[], width: number, height: number): string {
-  // Catmull-Rom spline interpolation for smooth curves
-  if (points.length < 2) return "";
-  let d = `M ${points[0].x * width} ${points[0].y * height}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[Math.max(0, i - 1)];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[Math.min(points.length - 1, i + 2)];
-    // Catmull-Rom to Bezier conversion
-    const cp1x = p1.x + (p2.x - p0.x) / 6;
-    const cp1y = p1.y + (p2.y - p0.y) / 6;
-    const cp2x = p2.x - (p3.x - p1.x) / 6;
-    const cp2y = p2.y - (p3.y - p1.y) / 6;
-    d += ` C ${cp1x * width} ${cp1y * height}, ${cp2x * width} ${cp2y * height}, ${p2.x * width} ${p2.y * height}`;
-  }
-  return d;
-}
-
-function CVChart({ _isInView }: { _isInView?: boolean }) {
-  const points = generateCVCurve();
+function CVChart() {
   const width = 600;
-  const height = 280;
-  const path = cvToPath(points, width, height);
+  const height = 300;
+  const pad = { l: 48, r: 16, t: 14, b: 40 };
+  const eMin = -320, eMax = 320, iMin = -24, iMax = 24;
+  const sx = (e: number) => pad.l + ((e - eMin) / (eMax - eMin)) * (width - pad.l - pad.r);
+  const sy = (i: number) => pad.t + ((iMax - i) / (iMax - iMin)) * (height - pad.t - pad.b);
+  const path = DEMO_CV.map(([e, i], k) => `${k === 0 ? "M" : "L"} ${sx(e).toFixed(1)} ${sy(i).toFixed(1)}`).join(" ");
+  const [eC, iC] = DEMO_CV[DEMO_PEAK_C];
+  const [eA, iA] = DEMO_CV[DEMO_PEAK_A];
   const prefersReducedMotion = typeof window !== "undefined"
     && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-  // Always animate on mount (chart is in the hero, always visible)
-  const shouldAnimate = true;
-
-  // Peak positions: cathodic at 25% (below baseline, RED), anodic at 65% (above baseline, GREEN)
-  const cathodicPeakIdx = Math.floor(points.length * 0.25);
-  const anodicPeakIdx = Math.floor(points.length * 0.65);
-  const cathodicPeak = points[cathodicPeakIdx];
-  const anodicPeak = points[anodicPeakIdx];
+  const mono = "var(--font-jetbrains-mono), monospace";
+  const xTicks = [-300, -150, 0, 150, 300];
+  const yTicks = [-20, -10, 0, 10, 20];
+  const [e0, i0] = DEMO_CV[0];
+  const [e1, i1] = DEMO_CV[6];
 
   return (
     <div className="relative w-full">
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" style={{ overflow: "visible" }}>
-        {/* Grid */}
-        <defs>
-          <pattern id="grid" width="60" height="40" patternUnits="userSpaceOnUse">
-            <path d="M 60 0 L 0 0 0 40" fill="none" stroke="var(--border)" strokeWidth="0.5" opacity="0.5" />
-          </pattern>
-        </defs>
-        <rect width={width} height={height} fill="url(#grid)" />
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img"
+        aria-label="Simulated cyclic voltammogram of a reversible one-electron couple: cathodic peak at −29 mV, anodic peak at +29 mV, 19 µA">
+        {/* Grid + ticks */}
+        {xTicks.map((e) => (
+          <g key={`x${e}`}>
+            <line x1={sx(e)} x2={sx(e)} y1={pad.t} y2={height - pad.b} stroke="var(--border)" strokeWidth="0.75" opacity="0.6" />
+            <text x={sx(e)} y={height - pad.b + 16} textAnchor="middle" fontSize="10" fill="var(--text-secondary)" fontFamily={mono}>{e}</text>
+          </g>
+        ))}
+        {yTicks.map((i) => (
+          <g key={`y${i}`}>
+            <line x1={pad.l} x2={width - pad.r} y1={sy(i)} y2={sy(i)} stroke="var(--border)" strokeWidth={i === 0 ? 1 : 0.75} opacity={i === 0 ? 1 : 0.6} strokeDasharray={i === 0 ? "4 4" : undefined} />
+            <text x={pad.l - 8} y={sy(i) + 3} textAnchor="end" fontSize="10" fill="var(--text-secondary)" fontFamily={mono}>{i}</text>
+          </g>
+        ))}
 
-        {/* Zero line */}
-        <line x1="0" y1={height * 0.5} x2={width} y2={height * 0.5} stroke="var(--border)" strokeWidth="1" strokeDasharray="4 4" />
-
-        {/* CV curve */}
+        {/* The voltammogram */}
         <motion.path
           d={path}
           fill="none"
           stroke="var(--accent)"
-          strokeWidth="2.5"
+          strokeWidth="2.25"
           strokeLinecap="round"
           strokeLinejoin="round"
           initial={{ pathLength: 0 }}
-          animate={shouldAnimate || prefersReducedMotion ? { pathLength: 1 } : { pathLength: 0 }}
-          transition={{ duration: prefersReducedMotion ? 0 : 1.2, ease: "easeOut", delay: 0.3 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: prefersReducedMotion ? 0 : 1.4, ease: "easeInOut", delay: 0.3 }}
         />
 
-        {/* Peak markers — show after curve draws */}
-        {shouldAnimate && (
-          <>
-            {/* Anodic peak (above baseline) — GREEN dot */}
-            <motion.circle
-              cx={anodicPeak.x * width}
-              cy={anodicPeak.y * height}
-              r="5"
-              fill="#10B981"
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: prefersReducedMotion ? 0 : 1.3, duration: 0.3 }}
-            />
-            <motion.circle
-              cx={anodicPeak.x * width}
-              cy={anodicPeak.y * height}
-              r="5"
-              fill="none"
-              stroke="#10B981"
-              strokeWidth="2"
-              initial={{ scale: 1, opacity: 0.6 }}
-              animate={prefersReducedMotion ? {} : { scale: 2.5, opacity: 0 }}
-              transition={{ delay: 1.5, duration: 1.5, repeat: Infinity }}
-            />
-            {/* Cathodic peak (below baseline) — RED dot */}
-            <motion.circle
-              cx={cathodicPeak.x * width}
-              cy={cathodicPeak.y * height}
-              r="5"
-              fill="#EF4444"
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: prefersReducedMotion ? 0 : 1.3, duration: 0.3 }}
-            />
-            <motion.circle
-              cx={cathodicPeak.x * width}
-              cy={cathodicPeak.y * height}
-              r="5"
-              fill="none"
-              stroke="#EF4444"
-              strokeWidth="2"
-              initial={{ scale: 1, opacity: 0.6 }}
-              animate={prefersReducedMotion ? {} : { scale: 2.5, opacity: 0 }}
-              transition={{ delay: 1.5, duration: 1.5, repeat: Infinity }}
-            />
-          </>
-        )}
+        {/* Scan direction: starts at the positive end and sweeps negative */}
+        <line x1={sx(e0)} y1={sy(i0) - 10} x2={sx(e1)} y2={sy(i1) - 10} stroke="var(--text-secondary)" strokeWidth="1.2" markerEnd="url(#cv-arrow)" />
+        <defs>
+          <marker id="cv-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--text-secondary)" />
+          </marker>
+        </defs>
+        <text x={sx(e0) - 4} y={sy(i0) - 16} textAnchor="end" fontSize="10" fill="var(--text-secondary)">start</text>
 
-        {/* Axis labels */}
-        <text x={width / 2} y={height + 20} textAnchor="middle" fontSize="11" fill="var(--text-secondary)" fontFamily="var(--font-jetbrains-mono), monospace">
-          Potential (mV vs. Ag/AgCl)
+        {/* Peaks */}
+        <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: prefersReducedMotion ? 0 : 1.5, duration: 0.3 }}>
+          <circle cx={sx(eC)} cy={sy(iC)} r="4.5" fill="#EF4444" />
+          <text x={sx(eC) + 10} y={sy(iC) + 4} fontSize="10.5" fill="var(--text-primary)" fontFamily={mono}>{`E_pc ${Math.round(eC)} mV`}</text>
+          <circle cx={sx(eA)} cy={sy(iA)} r="4.5" fill="#10B981" />
+          <text x={sx(eA) + 10} y={sy(iA) + 4} fontSize="10.5" fill="var(--text-primary)" fontFamily={mono}>{`E_pa +${Math.round(eA)} mV`}</text>
+        </motion.g>
+
+        {/* Axis titles */}
+        <text x={(pad.l + width - pad.r) / 2} y={height - 4} textAnchor="middle" fontSize="11" fill="var(--text-secondary)" fontFamily={mono}>
+          E − E°′ (mV)
         </text>
-        <text x={-height / 2} y={-5} textAnchor="middle" fontSize="11" fill="var(--text-secondary)" fontFamily="var(--font-jetbrains-mono), monospace" transform="rotate(-90)">
+        <text x={-(pad.t + height - pad.b) / 2} y={12} textAnchor="middle" fontSize="11" fill="var(--text-secondary)" fontFamily={mono} transform="rotate(-90)">
           Current (µA)
         </text>
       </svg>
@@ -426,7 +358,7 @@ function Nav({ theme, toggleTheme }: { theme: "light" | "dark"; toggleTheme: () 
 
           {/* CTA */}
           <button
-            onClick={() => setView("role-select")}
+            onClick={() => setView(useElectrosimStore.getState().role ? "studio" : "role-select")}
             className="hidden md:inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition-transform hover:scale-[1.02]"
             style={{
               background: "var(--accent)",
@@ -471,7 +403,7 @@ function Nav({ theme, toggleTheme }: { theme: "light" | "dark"; toggleTheme: () 
                 </button>
               ))}
               <button
-                onClick={() => { setMobileOpen(false); setView("role-select"); }}
+                onClick={() => { setMobileOpen(false); setView(useElectrosimStore.getState().role ? "studio" : "role-select"); }}
                 className="block w-full text-left px-3 py-2 text-sm font-semibold rounded-lg"
                 style={{ background: "var(--accent)", color: "var(--accent-contrast)" }}
               >
@@ -553,7 +485,7 @@ function Hero() {
           className="flex flex-wrap justify-center gap-3 mb-12"
         >
           <button
-            onClick={() => setView("role-select")}
+            onClick={() => setView(useElectrosimStore.getState().role ? "studio" : "role-select")}
             className="inline-flex items-center gap-1.5 rounded-lg px-5 py-2.5 text-sm font-semibold transition-transform hover:scale-[1.02]"
             style={{ background: "var(--accent)", color: "var(--accent-contrast)" }}
           >
@@ -579,9 +511,9 @@ function Hero() {
           style={{ background: "var(--bg-subtle)", border: "1px solid var(--border)" }}
         >
           <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>Live CV demo</span>
+            <span className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>Simulated with ElectroSim</span>
             <div className="flex gap-2 text-[11px] font-mono" style={{ color: "var(--text-secondary)", fontFamily: "var(--font-jetbrains-mono), monospace" }}>
-              <span>k_cat: 50 s⁻¹</span>
+              <span>Reversible, n = 1</span>
               <span>·</span>
               <span>100 mV/s</span>
               <span>·</span>
@@ -593,10 +525,10 @@ function Hero() {
 
           {/* Metrics readout */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
-            <MetricReadout label="ΔEₚ" value="59" unit="mV" delay={1.4} title="Peak separation — voltage difference between oxidation and reduction peaks" />
-            <MetricReadout label="I_pc/I_pa" value="1.00" unit="" delay={1.5} title="Peak current ratio — 1.0 indicates a reversible reaction" />
-            <MetricReadout label="Scan rate" value="100" unit="mV/s" delay={1.6} title="Speed of the voltage sweep during measurement" />
-            <MetricReadout label="TOF" value="49.3" unit="s⁻¹" delay={1.7} title="Turnover frequency — catalytic events per second" />
+            <MetricReadout label="ΔEₚ" value="58" unit="mV" delay={1.4} title="Peak separation — 57–59 mV for a fast one-electron couple at 25 °C" />
+            <MetricReadout label="i_pa / i_pc" value="1.01" unit="" delay={1.5} title="Peak current ratio, return peak measured from the decaying forward current (Nicholson 1966) — ≈ 1 when the product is stable" />
+            <MetricReadout label="i_pc" value="19.0" unit="µA" delay={1.6} title="Cathodic peak current — matches the Randles–Ševčík equation (19.0 µA for 1 mM, 0.0707 cm², D = 1×10⁻⁵ cm²/s)" />
+            <MetricReadout label="E½" value="0" unit="mV vs E°′" delay={1.7} title="Midpoint of the two peaks — equals the formal potential for equal diffusion coefficients" />
           </div>
         </motion.div>
       </div>
@@ -813,7 +745,7 @@ function FinalCTA() {
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           <button
-            onClick={() => setView("role-select")}
+            onClick={() => setView(useElectrosimStore.getState().role ? "studio" : "role-select")}
             className="inline-flex items-center gap-1.5 rounded-lg px-5 py-2.5 text-sm font-semibold transition-transform hover:scale-[1.02]"
             style={{ background: "var(--accent)", color: "var(--accent-contrast)" }}
           >
@@ -888,27 +820,9 @@ export function LandingPage() {
   // Gate splash to first-ever visit per browser session (sessionStorage).
   // Subsequent mounts in the same session skip the splash entirely.
   const [showSplash, setShowSplash] = useState<boolean>(() => shouldShowSplash());
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
-
-  // Initialize theme from OS preference
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-    queueMicrotask(() => {
-      const initial = prefersDark ? "dark" : "light";
-      setTheme(initial);
-      (window as any).__electrosimTheme = initial;
-    });
-  }, []);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === "light" ? "dark" : "light";
-      // Share theme with role selector via global
-      if (typeof window !== "undefined") (window as any).__electrosimTheme = next;
-      return next;
-    });
-  }, []);
+  // One shared theme for every page: light by default, the visitor's choice remembered.
+  const theme = useThemeStore((st) => st.theme);
+  const toggleTheme = useThemeStore((st) => st.toggleTheme);
 
   // CSS custom properties for the current theme
   const themeVars = theme === "light"

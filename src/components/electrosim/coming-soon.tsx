@@ -35,7 +35,7 @@ export function ComingSoon({ title, description, phase }: ComingSoonProps) {
           {description}
         </p>
 
-        <div className="rounded-xl border border-[#1F2937] bg-[#0A0E1A] p-6 text-left">
+        <div className="rounded-xl border p-6 text-left" style={{ borderColor: "var(--border)", background: "var(--bg-subtle)" }}>
           <div className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-[#525252]">
             What to expect
           </div>
