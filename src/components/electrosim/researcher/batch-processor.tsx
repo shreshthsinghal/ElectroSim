@@ -545,9 +545,9 @@ export function BatchProcessor() {
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">File</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Mechanism</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] text-right">Conf.</TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">E½ <span className="normal-case">(mV)</span></TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">k₀ <span className="normal-case">(cm/s)</span></TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">α</TableHead>
+                  <TableHead className="text-[11px] font-semibold tracking-wider text-[var(--text-secondary)]">E½ <span className="normal-case">(mV)</span></TableHead>
+                  <TableHead className="text-[11px] font-semibold tracking-wider text-[var(--text-secondary)]">k₀ <span className="normal-case">(cm/s)</span></TableHead>
+                  <TableHead className="text-[11px] font-semibold tracking-wider text-[var(--text-secondary)]">α</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">D <span className="normal-case">(cm²/s)</span></TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] text-right">Status</TableHead>
                 </TableRow>

@@ -789,7 +789,7 @@ export function CatalystComparison() {
                     <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Tafel Slope <span className="normal-case">(mV/dec)</span></TableHead>
                     <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">TOF <span className="normal-case">(s⁻¹)</span></TableHead>
                     <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">D <span className="normal-case">(cm²/s)</span></TableHead>
-                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">k₀ <span className="normal-case">(cm/s)</span></TableHead>
+                    <TableHead className="text-[var(--text-secondary)] text-[10.5px] tracking-wider">k₀ <span className="normal-case">(cm/s)</span></TableHead>
                     <TableHead className="text-[var(--text-secondary)] text-[10.5px] uppercase tracking-wider">Stability</TableHead>
                   </TableRow>
                 </TableHeader>

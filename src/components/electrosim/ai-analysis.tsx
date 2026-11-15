@@ -637,7 +637,7 @@ export function AiAnalysis() {
                             style={{ background: T.bg, border: `1px solid ${T.border}` }}
                           >
                             <div
-                              className="text-[10px] font-semibold uppercase tracking-wider"
+                              className="text-[11px] font-semibold tracking-wide"
                               style={{ color: T.textSec, fontFamily: SANS }}
                             >
                               {p.name}

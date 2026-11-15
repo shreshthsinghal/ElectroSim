@@ -611,7 +611,7 @@ export function MultiScanFowa() {
             {/* kcat slider */}
             <div className="lg:col-span-4">
               <div className="flex items-center justify-between mb-2">
-                <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                <label className="text-[11.5px] font-semibold tracking-wider text-[var(--text-secondary)]">
                   k_cat <span className="normal-case">(s⁻¹)</span>
                 </label>
                 <span className="text-[13px] font-mono tabular-nums text-[var(--text-primary)]">{kcat}</span>
@@ -1088,8 +1088,8 @@ function FowaConsistencyView({
         <TableHeader>
           <TableRow className="border-[var(--border)] hover:bg-transparent">
             <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">v <span className="normal-case">(mV/s)</span></TableHead>
-            <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">λ</TableHead>
-            <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">k_cat <span className="normal-case">(s⁻¹)</span></TableHead>
+            <TableHead className="text-[10.5px] font-semibold tracking-wider text-[var(--text-secondary)]">λ</TableHead>
+            <TableHead className="text-[10.5px] font-semibold tracking-wider text-[var(--text-secondary)]">k_cat <span className="normal-case">(s⁻¹)</span></TableHead>
             <TableHead className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] text-right">Dev.</TableHead>
           </TableRow>
         </TableHeader>

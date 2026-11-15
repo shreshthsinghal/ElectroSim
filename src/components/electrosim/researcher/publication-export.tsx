@@ -794,7 +794,7 @@ export function PublicationExport() {
                     />
                   </div>
                   <div>
-                    <Label className="text-[10.5px] uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">k_cat <span className="normal-case">(s⁻¹)</span></Label>
+                    <Label className="text-[10.5px] tracking-wider text-[var(--text-secondary)] mb-1 block">k_cat <span className="normal-case">(s⁻¹)</span></Label>
                     <Input
                       type="number"
                       min={0}

@@ -889,13 +889,13 @@ function ValidationBlock({ validation, scrambling }: { validation: Validation; s
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-lg p-3" style={{ border: `1px solid ${C.border}`, background: C.surfaceAlt }}>
-          <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: C.textMuted }}>Predicted I_pa</div>
+          <div className="text-[10px] font-semibold tracking-wider" style={{ color: C.textMuted }}>Predicted I_pa</div>
           <div className="mt-1 text-[15px] font-semibold tabular-nums" style={{ color: C.text }}>
             <ScrambleValue value={validation.predicted_ipa} active={scrambling} suffix=" uA" />
           </div>
         </div>
         <div className={cn("rounded-lg border p-3", dev < 10 ? "glow-mint" : dev < 30 ? "glow-amber" : "")} style={{ borderColor: `${devColor}30`, background: `${devColor}08` }}>
-          <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: devColor }}>Measured I_pa</div>
+          <div className="text-[10px] font-semibold tracking-wider" style={{ color: devColor }}>Measured I_pa</div>
           <div className="mt-1 text-[15px] font-semibold tabular-nums" style={{ color: devColor }}>
             <ScrambleValue value={validation.measured_ipa} active={scrambling} suffix=" uA" />
           </div>

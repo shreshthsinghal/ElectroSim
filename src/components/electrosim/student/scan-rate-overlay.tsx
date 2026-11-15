@@ -554,7 +554,7 @@ export function ScanRateOverlay() {
             {/* kcat slider */}
             <div className="lg:col-span-5">
               <div className="flex items-center justify-between mb-2">
-                <label className="text-[11.5px] font-semibold uppercase tracking-wider" style={{ color: T.textSec }}>k_cat <span className="normal-case">(s⁻¹)</span></label>
+                <label className="text-[11.5px] font-semibold tracking-wider" style={{ color: T.textSec }}>k_cat <span className="normal-case">(s⁻¹)</span></label>
                 <span className="text-[13px] tabular-nums" style={{ color: T.text, fontFamily: SANS }}>{kcat}</span>
               </div>
               <input
@@ -939,9 +939,9 @@ export function ScanRateOverlay() {
                   <TableHeader>
                     <TableRow className="hover:bg-transparent" style={{ borderColor: T.border }}>
                       <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>Scan Rate <span className="normal-case">(mV/s)</span></TableHead>
-                      <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>iₚ <span className="normal-case">(µA)</span></TableHead>
+                      <TableHead className="text-[11px] tracking-wider" style={{ color: T.textSec }}>iₚ <span className="normal-case">(µA)</span></TableHead>
                       <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>√v <span className="normal-case">(√(mV/s))</span></TableHead>
-                      <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>iₚ / √v</TableHead>
+                      <TableHead className="text-[11px] tracking-wider" style={{ color: T.textSec }}>iₚ / √v</TableHead>
                       <TableHead className="text-[11px] uppercase tracking-wider" style={{ color: T.textSec }}>Regime</TableHead>
                     </TableRow>
                   </TableHeader>

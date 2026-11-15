@@ -896,11 +896,11 @@ export function GuidedFowa() {
                   </p>
                   <div className="mt-3 grid grid-cols-2 gap-3">
                     <div className="rounded-lg border p-3" style={{ borderColor: C.border, background: C.bg }}>
-                      <div className="text-[10.5px] uppercase tracking-wider" style={{ color: C.textDim }}>Extracted ψ_cat</div>
+                      <div className="text-[10.5px] tracking-wider" style={{ color: C.textDim }}>Extracted ψ_cat</div>
                       <div className="mt-0.5 text-[18px] tabular-nums" style={{ color: C.success, fontFamily: SANS }}>{fmt(psiCat, 4)}</div>
                     </div>
                     <div className="rounded-lg border p-3" style={{ borderColor: C.border, background: C.bg }}>
-                      <div className="text-[10.5px] uppercase tracking-wider" style={{ color: C.textDim }}>ε½ <span className="normal-case">(potential at half-max)</span></div>
+                      <div className="text-[10.5px] tracking-wider" style={{ color: C.textDim }}>ε½ <span className="normal-case">(potential at half-max)</span></div>
                       <div className="mt-0.5 text-[18px] tabular-nums" style={{ color: C.warning, fontFamily: SANS }}>{fmt(epsHalf, 1)} mV</div>
                     </div>
                   </div>
@@ -1007,11 +1007,11 @@ export function GuidedFowa() {
                 </p>
                 <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div className="rounded-lg border p-3" style={{ borderColor: C.border, background: C.bg }}>
-                    <div className="text-[10.5px] uppercase tracking-wider" style={{ color: C.textDim }}>Input k_cat</div>
+                    <div className="text-[10.5px] tracking-wider" style={{ color: C.textDim }}>Input k_cat</div>
                     <div className="mt-0.5 text-[18px] tabular-nums" style={{ color: C.accent, fontFamily: SANS }}>{SIM_PARAMS.kcat} s⁻¹</div>
                   </div>
                   <div className="rounded-lg border p-3" style={{ borderColor: C.border, background: C.bg }}>
-                    <div className="text-[10.5px] uppercase tracking-wider" style={{ color: C.textDim }}>Extracted k_cat</div>
+                    <div className="text-[10.5px] tracking-wider" style={{ color: C.textDim }}>Extracted k_cat</div>
                     <div className="mt-0.5 text-[18px] tabular-nums" style={{ color: C.success, fontFamily: SANS }}>{fmt(kCatExtracted, 2)} s⁻¹</div>
                   </div>
                   <div className="rounded-lg border p-3" style={{ borderColor: C.border, background: C.bg }}>
