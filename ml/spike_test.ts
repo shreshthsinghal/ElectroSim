@@ -1,0 +1,3 @@
+import { NextRequest } from "next/server";
+import { POST } from "../src/app/api/simulate/route";
+(async () => { for (const solver of ["bdf","newton","rk4"]) for (const [v,k] of [[500,50],[100,0.001],[10,50]]) { const t=Date.now(); const r=await (await POST(new NextRequest("http://x",{method:"POST",headers:{"x-electrosim-internal":"1"},body:JSON.stringify({scanRate:v,kcat:k,solver,nPoints:100})}))).json(); const c=r.curveData.map((d:any)=>d.current); console.log(solver,v,k,Date.now()-t+"ms","first3",c.slice(0,3).map((x:number)=>x.toFixed(2)).join(","),"peak",JSON.stringify(r.peakData).slice(0,120),"tafel",r.validation?.tafel_slope); } })();

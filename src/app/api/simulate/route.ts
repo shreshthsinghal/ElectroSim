@@ -245,6 +245,10 @@ function simulateCN(lambdaVal: number, NChi: number = 200, D_M: number = 0.45, g
   // Wider potential window for high λ to allow full plateau development
   const epsRange = lambdaVal > 10 ? 8.0 : 5.0;
   // Forward sweep
+  // Hold at the starting potential for one dimensionless time unit before
+  // sweeping, as an experiment starts from rest. Without this, the surface
+  // jump at t = 0 produces a spurious current spike at the start of the scan.
+  for (let k = 0, nHold = Math.ceil(1.0 / deltaTau); k < nHold; k++) cnStep(epsRange);
   let epsilon = epsRange;
   while (epsilon > -epsRange) {
     epsilon -= deltaTau;
@@ -305,6 +309,10 @@ function simulateEFD(lambdaVal: number, NChi: number = 200, D_M: number = 0.45):
     return (-11*C_O[0] + 18*C_O[1] - 9*C_O[2] + 2*C_O[3]) / (6*deltaChi);
   }
 
+  // Hold at the starting potential for one dimensionless time unit before
+  // sweeping, as an experiment starts from rest. Without this, the surface
+  // jump at t = 0 produces a spurious current spike at the start of the scan.
+  for (let k = 0, nHold = Math.ceil(1.0 / deltaTau); k < nHold; k++) efdStep(5.0);
   let epsilon = 5.0;
   while (epsilon > -5.0) {
     epsilon -= deltaTau;
@@ -411,6 +419,10 @@ function simulateFIRM(lambdaVal: number, NChi: number = 50, D_M: number = 1.0, g
   }
 
   const epsRange = lambdaVal > 10 ? 8.0 : 5.0;
+  // Hold at the starting potential for one dimensionless time unit before
+  // sweeping, as an experiment starts from rest. Without this, the surface
+  // jump at t = 0 produces a spurious current spike at the start of the scan.
+  for (let k = 0, nHold = Math.ceil(1.0 / deltaTau); k < nHold; k++) firmStep(epsRange);
   let epsilon = epsRange;
   while (epsilon > -epsRange) {
     epsilon -= deltaTau;
@@ -688,7 +700,7 @@ export async function POST(req: NextRequest) {
       tafel = tafelAnalysis(result.epsilon, result.psi, epsHalf, psiCat, nE);
       // Tafel slope: d(log i)/d(η). Convert to mV/decade: slope = 1 / (tafel.slope)
       // (slope is in log(i)/mV, so decade = 1/slope mV)
-      const tafelSlope = tafel && tafel.slope !== 0 ? 1 / tafel.slope : null; // mV/decade
+      const tafelSlope = tafel && tafel.slope !== 0 ? Math.abs(1 / tafel.slope) : null; // mV/decade (magnitude; reduction waves have a negative raw slope)
 
       // ── TOF calculation (Phase 1.5) ─────────────────────────────────────────
       // For EC' mechanism: TOF = k_cat (the catalytic rate constant)
