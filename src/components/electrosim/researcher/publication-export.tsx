@@ -459,7 +459,7 @@ export function PublicationExport() {
 
   // Figure options
   const [options, setOptions] = useState<FigureOptions>({
-    xLabel: "Potential / V vs. Ag/AgCl",
+    xLabel: "E − E°′ / mV",
     yLabel: "Current / µA",
     showLegend: false,
     showReference: true,
@@ -1044,7 +1044,7 @@ export function PublicationExport() {
                 </div>
                 <div className="mt-3 flex items-center justify-between text-[10.5px] text-[var(--text-secondary)]">
                   <span>
-                    Preview shown in dark mode. Exported files use the journal&apos;s white background.
+                    Exported files use the journal&apos;s white background.
                   </span>
                   <span className="font-mono">
                     {options.widthIn}" × {(options.widthIn * 0.75).toFixed(2)}" · {options.fontSize}pt

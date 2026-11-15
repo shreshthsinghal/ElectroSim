@@ -333,7 +333,7 @@ function simulateEFD(lambdaVal: number, NChi: number = 200, D_M: number = 0.45):
 // ════════════════════════════════════════════════════════════════════════════
 // SOLVER 3: FIRM (CN on sinh grid, fewer nodes)
 // ════════════════════════════════════════════════════════════════════════════
-function simulateFIRM(lambdaVal: number, NChi: number = 50, D_M: number = 1.0, gamma: number = 4.0): SimulationResult {
+function simulateFIRM(lambdaVal: number, NChi: number = 50, D_M: number = 1.0, gamma: number = 4.0, epsRangeOverride?: number): SimulationResult {
   const chiMax = 6.0;
   const { chi, h } = sinhGrid(NChi, chiMax, gamma);
 
@@ -418,7 +418,7 @@ function simulateFIRM(lambdaVal: number, NChi: number = 50, D_M: number = 1.0, g
     return (-11*C_O[0] + 18*C_O[1] - 9*C_O[2] + 2*C_O[3]) / (6*h[0]);
   }
 
-  const epsRange = lambdaVal > 10 ? 8.0 : 5.0;
+  const epsRange = epsRangeOverride ?? (lambdaVal > 10 ? 8.0 : 5.0);
   // Hold at the starting potential for one dimensionless time unit before
   // sweeping, as an experiment starts from rest. Without this, the surface
   // jump at t = 0 produces a spurious current spike at the start of the scan.
@@ -511,7 +511,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Reversible reference (λ=0)
-    const ref = simulateFIRM(0.0, 50, 1.0, 4.0);
+    // Same potential window as the result, so the reference covers every point.
+    const ref = simulateFIRM(0.0, 50, 1.0, 4.0, Math.round((result.epsilon[0] ?? 5) * 10) / 10);
 
     // Convert to physical units and build curve data
     const curveData: { potential: number; current: number; currentRef: number }[] = [];

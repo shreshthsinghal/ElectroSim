@@ -530,7 +530,7 @@ function RetinaGraph({ result, loading, reducedMotion }: { result: SimulationRes
         ))}
 
         {/* Axis labels */}
-        <text x={W / 2} y={H - 6} textAnchor="middle" fill="var(--text-primary)" fontSize="12" fontFamily="system-ui, sans-serif" fontWeight="500">Potential (mV vs Ag/AgCl)</text>
+        <text x={W / 2} y={H - 6} textAnchor="middle" fill="var(--text-primary)" fontSize="12" fontFamily="system-ui, sans-serif" fontWeight="500">E − E°′ (mV)</text>
         <text x={14} y={H / 2} textAnchor="middle" fill="var(--text-primary)" fontSize="12" fontFamily="system-ui, sans-serif" fontWeight="500" transform={`rotate(-90 14 ${H / 2})`}>Current (µA)</text>
 
         {/* Fill under curve */}
