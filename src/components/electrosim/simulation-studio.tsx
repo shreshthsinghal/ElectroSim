@@ -467,17 +467,27 @@ function RetinaGraph({ result, loading, reducedMotion }: { result: SimulationRes
   const zeroY = y(0);
 
   // Generate numerical ticks (reversed: maxP first on left, minP on right)
-  const xTicks = Array.from({ length: 7 }, (_, i) => maxP - (i * (maxP - minP)) / 6);
-  const yRange = maxC - minC;
-  const yTicks = Array.from({ length: 5 }, (_, i) => minC + (i * yRange) / 4);
-  const fmtNum = (v: number) => (v >= 1000 ? (v / 1000).toFixed(1) + "k" : v.toFixed(0));
+  // Round tick values (1, 2, 2.5, 5 x 10^n) inside the data range.
+  const niceTicks = (lo: number, hi: number, target: number) => {
+    const span = hi - lo || 1;
+    const raw = span / target;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((st) => span / st <= target) ?? 10 * mag;
+    const out: number[] = [];
+    for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) out.push(Math.abs(t) < 1e-9 ? 0 : t);
+    return out;
+  };
+  const xTicks = niceTicks(minP, maxP, 6).reverse();
+  const yTicks = niceTicks(minC, maxC, 5);
+  const fmtNum = (v: number) => (Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + "k" : Number(v.toFixed(1)).toString());
 
   // Find peak data for pinning
   const pd = result.peakData;
   const isCat = pd.regime === "catalytic";
   const ipcVal = pd.ipc;
   const epcVal = typeof pd.Epc === "number" ? pd.Epc : null;
-  const ipaVal = pd.ipa;
+  // Anodic current is negative in this sign convention; the API reports |i_pa|.
+  const ipaVal = typeof pd.ipa === "number" ? -Math.abs(pd.ipa) : null;
   const epaVal = typeof pd.Epa === "number" ? pd.Epa : null;
 
   return (
@@ -570,9 +580,9 @@ function RetinaGraph({ result, loading, reducedMotion }: { result: SimulationRes
             <line x1={x(epaVal)} y1={y(ipaVal)} x2={x(epaVal)} y2={H - PAD_B} stroke={C.accentSoft} strokeWidth="1" strokeDasharray="3 3" opacity="0.5" />
             <circle cx={x(epaVal)} cy={y(ipaVal)} r="6" fill="none" stroke={C.accentSoft} strokeWidth="2" />
             <circle cx={x(epaVal)} cy={y(ipaVal)} r="3" fill={C.accentSoft} />
-            <rect x={x(epaVal) + 8} y={y(ipaVal) - 26} width="130" height="36" rx="4" fill="rgba(96, 165, 250, 0.12)" stroke={C.accentSoft} strokeWidth="0.5" />
-            <text x={x(epaVal) + 14} y={y(ipaVal) - 10} fill={C.accentSoft} fontSize="11" fontFamily="system-ui, sans-serif" fontWeight="600">E_pa: {epaVal} mV</text>
-            <text x={x(epaVal) + 14} y={y(ipaVal) + 4} fill={C.accentSoft} fontSize="11" fontFamily="system-ui, sans-serif" fontWeight="600">I_pa: {ipaVal} µA</text>
+            <rect x={x(epaVal) + 8} y={y(ipaVal) - 46} width="130" height="36" rx="4" fill="rgba(96, 165, 250, 0.12)" stroke={C.accentSoft} strokeWidth="0.5" />
+            <text x={x(epaVal) + 14} y={y(ipaVal) - 30} fill={C.accentSoft} fontSize="11" fontFamily="system-ui, sans-serif" fontWeight="600">E_pa: {epaVal} mV</text>
+            <text x={x(epaVal) + 14} y={y(ipaVal) - 16} fill={C.accentSoft} fontSize="11" fontFamily="system-ui, sans-serif" fontWeight="600">I_pa: {Math.abs(ipaVal)} µA</text>
           </g>
         )}
         {/* Catalytic plateau pin */}
@@ -825,7 +835,7 @@ function PeakAnalysisBlock({ result, scrambling }: { result: SimulationResponse;
       <div className="mt-1 pt-2 border-t" style={{ borderColor: C.border }}>
         <p className="text-[10px] leading-relaxed flex items-start gap-1" style={{ color: C.textMuted }}>
           <HelpCircle className="h-3 w-3 mt-0.5 shrink-0" />
-          I_pa and I_pc are measured from the zero-current axis. Baseline-corrected values (per Nicholson, 1966) may differ.
+          I_pa and I_pc are measured from the zero-current axis. The ratio I_pa/I_pc uses Nicholson&apos;s (1966) correction for the decaying cathodic baseline, so it is close to 1 for a reversible couple.
         </p>
       </div>
     </div>

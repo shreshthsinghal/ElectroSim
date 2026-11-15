@@ -253,7 +253,7 @@ export function LectureMode() {
 
     if (annState.cathodic && cat) {
       out.push({
-        x: cat.potential, y: cat.current, color: C.primary, dir: "down",
+        x: cat.potential, y: cat.current, color: C.primary, dir: isCat ? "left" : "down",
         label: isCat
           ? `i_cat (plateau)\n${fmt(cat.current, 1)} µA`
           : `E_pc = ${fmt(Epc ?? cat.potential, 0)} mV\ni_pc = ${fmt(cat.current, 2)} µA`,
@@ -503,9 +503,9 @@ export function LectureMode() {
 
           {/* Quick readouts */}
           <div className="border-t border-[var(--border)] p-3 space-y-1.5">
-            <ReadoutRow label="i_pc" value={ipc != null ? `${ipc.toFixed(2)} µA` : "—"} color={C.primary} />
+            <ReadoutRow label={isCat ? "i_cat" : "i_pc"} value={ipc != null ? `${ipc.toFixed(2)} µA` : "—"} color={C.primary} />
             <ReadoutRow label="i_pa" value={ipa != null ? `${ipa.toFixed(2)} µA` : "—"} color={C.secondary} />
-            <ReadoutRow label="E_pc" value={Epc != null ? `${Epc.toFixed(0)} mV` : "—"} color={C.primary} />
+            <ReadoutRow label="E_pc" value={!isCat && Epc != null ? `${Epc.toFixed(0)} mV` : "—"} color={C.primary} />
             <ReadoutRow label="E_pa" value={Epa != null ? `${Epa.toFixed(0)} mV` : "—"} color={C.secondary} />
             <ReadoutRow label="ΔE_p" value={deltaEp != null ? `${deltaEp.toFixed(1)} mV` : "—"} color={C.ref} />
           </div>

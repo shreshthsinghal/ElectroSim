@@ -612,7 +612,7 @@ function Lesson1() {
     if (typeof pd.Epa === "number" && pd.ipa != null && Number.isFinite(pd.ipa)) {
       annotations.push({
         x: pd.Epa,
-        y: pd.ipa,
+        y: -Math.abs(pd.ipa), // anodic current is negative; API gives |i_pa|
         label: `Anodic peak\nE_pa=${pd.Epa.toFixed(0)} mV`,
         color: C.anodic,
         dir: "up",
