@@ -652,8 +652,8 @@ export function AiAnalysis() {
                               className="mt-0.5 flex items-center justify-between text-[10.5px]"
                               style={{ color: T.textSec, fontFamily: SANS }}
                             >
-                              <span>±{p.uncertainty}</span>
-                              <span className="tabular-nums">{p.confidence.toFixed(1)}%</span>
+                              <span>{p.uncertainty === "—" ? "" : /^\d/.test(p.uncertainty) ? `±${p.uncertainty}` : p.uncertainty}</span>
+                              <span className="tabular-nums">{p.confidence > 0 ? `${p.confidence.toFixed(1)}%` : ""}</span>
                             </div>
                           </div>
                         ))}

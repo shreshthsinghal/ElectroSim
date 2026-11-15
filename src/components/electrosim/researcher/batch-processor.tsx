@@ -118,8 +118,9 @@ function mechColor(m: string): string {
 }
 
 /* ══ Parameter finder (parses "0.182 cm/s" → "0.182") ════════════════════════ */
-function findParam(params: { name: string; value: string }[], name: string): string {
-  const p = params.find((x) => x.name === name);
+function findParam(params: { name: string; value: string }[], name: string | string[]): string {
+  const names = Array.isArray(name) ? name : [name];
+  const p = params.find((x) => names.includes(x.name));
   return p?.value ?? "—";
 }
 
@@ -239,7 +240,7 @@ export function BatchProcessor() {
                   result: {
                     mechanism: top.type,
                     confidence: top.confidence,
-                    E0: findParam(json.parameters, "E°"),
+                    E0: findParam(json.parameters, ["E½", "E_cat/2", "E_p", "E°"]),
                     k0: findParam(json.parameters, "k₀"),
                     alpha: findParam(json.parameters, "α"),
                     D: findParam(json.parameters, "D"),
@@ -544,7 +545,7 @@ export function BatchProcessor() {
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">File</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Mechanism</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] text-right">Conf.</TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">E° <span className="normal-case">(mV)</span></TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">E½ <span className="normal-case">(mV)</span></TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">k₀ <span className="normal-case">(cm/s)</span></TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">α</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">D <span className="normal-case">(cm²/s)</span></TableHead>

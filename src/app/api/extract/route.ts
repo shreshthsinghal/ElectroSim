@@ -304,55 +304,83 @@ export async function POST(req: NextRequest) {
     });
 
     // ── Parameter extraction (data-driven) ──────────────────────────────────
+    // Electrode area and concentration cannot be read from a CV, so they are
+    // inputs (defaults: 3 mm disk, 1 mM) and labelled as assumed. D and k₀
+    // are only reported where the classic diffusion-peak analysis applies.
     const nE = 1;
-    const Acm2 = 0.07;
-    const CmolCm3 = 1e-6;
+    const Acm2 = typeof body.area === "number" && body.area > 0 ? body.area : 0.0707;
+    const CmM = typeof body.concentration === "number" && body.concentration > 0 ? body.concentration : 1.0;
+    const CmolCm3 = CmM * 1e-6;
+    const assumedNote = `assumes A = ${Acm2} cm², C = ${CmM} mM`;
     const vVs = scanRate / 1000.0;
     const R = 8.314, F = 96485.0, T = 298.15;
+    const topType = mechanisms[0].type;
+    const catalytic = topType === "EC'" || topType === "ECEC";
+    const peakShaped = !catalytic && topType !== "CE";
 
     const E0 = ipaAbs > 0 && ipcAbs > 0 ? (Epa + Epc) / 2.0 : Epc;
 
-    let D_est = 1e-6;
-    if (ipcAbs > 0 && vVs > 0) {
+    // Randles–Ševčík (reversible peak): i_p = 2.69e5 n^1.5 A D^½ v^½ C
+    let D_est: number | null = null;
+    if (peakShaped && ipcAbs > 0 && vVs > 0) {
       const denom = 2.69e5 * Math.pow(nE, 1.5) * Acm2 * Math.sqrt(vVs) * CmolCm3;
-      const ipcA = ipcAbs * 1e-6;
-      D_est = denom > 0 ? Math.pow(ipcA / denom, 2) : 1e-6;
-    }
-    D_est = Math.max(1e-9, Math.min(1e-4, D_est));
-
-    let k0_est: number;
-    if (deltaE > 59) {
-      const psiNich = Math.max(0.01, 0.45 * Math.exp(-(deltaE - 59) / 25.0));
-      k0_est = psiNich * Math.sqrt((Math.PI * D_est * nE * F * vVs) / (R * T));
-      k0_est = Math.max(1e-4, Math.min(0.5, k0_est));
-    } else {
-      k0_est = 0.18;
+      D_est = Math.pow((ipcAbs * 1e-6) / denom, 2);
     }
 
-    let alpha_est = 0.5;
-    if (deltaE > 90 && fwhm > 0) {
-      const alphaFromFwhm = 47.7 / fwhm;
-      if (alphaFromFwhm > 0.25 && alphaFromFwhm < 0.85) alpha_est = alphaFromFwhm;
+    // k₀ from ΔEp via Nicholson's ψ (Lavagnini et al. 2004 fit, valid for
+    // ~61 < ΔEp < 212 mV): ψ = (−0.6288 + 0.0021ΔEp) / (1 − 0.017ΔEp),
+    // k₀ = ψ·√(πDnFv/RT). Below ~61 mV the couple is reversible at this scan
+    // rate and only a lower bound (ψ ≥ 7) can be given.
+    let k0Value = "n/a";
+    let k0Unc = "—";
+    let k0Conf = 0;
+    const Dk = D_est ?? 1e-5;
+    const kScale = Math.sqrt((Math.PI * Dk * nE * F * vVs) / (R * T));
+    if (!catalytic && hasAnodicPeak && deltaE > 0) {
+      if (deltaE <= 61.5) {
+        k0Value = `> ${(7 * kScale).toPrecision(2)} cm/s (reversible)`;
+        k0Unc = "lower bound";
+        k0Conf = 70;
+      } else if (deltaE < 212) {
+        const psi = (-0.6288 + 0.0021 * deltaE) / (1 - 0.017 * deltaE);
+        const k0 = psi * kScale;
+        k0Value = `${k0 < 0.01 ? k0.toExponential(2) : k0.toFixed(3)} cm/s`;
+        k0Unc = `${(k0 * 0.2).toExponential(1)}`;
+        k0Conf = 80;
+      } else {
+        const psi = (-0.6288 + 0.0021 * 212) / (1 - 0.017 * 212);
+        k0Value = `< ${(psi * kScale).toExponential(1)} cm/s (irreversible)`;
+        k0Unc = "upper bound";
+        k0Conf = 70;
+      }
+    }
+
+    // α from the forward-peak width |Ep − Ep/2| = 47.7/(αn) mV (irreversible waves).
+    let alpha_est: number | null = null;
+    if (!catalytic && deltaE > 90 && fwhm > 0) {
+      const a = 47.7 / fwhm;
+      if (a > 0.25 && a < 0.85) alpha_est = a;
     }
 
     const E0_conf = ipaAbs > 0 ? Math.round((90.0 + Math.min(8.0, (1.0 - Math.abs(ratio - 1.0)) * 8.0)) * 10) / 10 : 80.0;
-    const D_conf = Math.round((78.0 + Math.min(15.0, (ipcAbs / 10.0) * 5.0)) * 10) / 10;
-    const k0_conf = deltaE > 0 ? Math.round((82.0 + Math.min(12.0, Math.max(0, 1.0 - Math.abs(deltaE - 70.0) / 70.0) * 12.0)) * 10) / 10 : 75.0;
-    const alpha_conf = Math.round((80.0 + Math.min(12.0, (1.0 - Math.abs(alpha_est - 0.5) * 2.0) * 12.0)) * 10) / 10;
-    const Cs_conf = 76.5;
 
     const parameters: ExtractResponse["parameters"] = [
-      { name: "k₀", value: `${k0_est < 0.01 ? k0_est.toExponential(2) : k0_est.toFixed(3)} cm/s`, uncertainty: `${k0_est < 0.01 ? (k0_est * 0.18).toExponential(1) : (k0_est * 0.18).toFixed(3)}`, confidence: k0_conf },
-      { name: "α", value: alpha_est.toFixed(2), uncertainty: "0.05", confidence: alpha_conf },
-      { name: "E°", value: `${E0.toFixed(1)} mV`, uncertainty: "5.0", confidence: E0_conf },
-      { name: "D", value: `${D_est.toExponential(2)} cm²/s`, uncertainty: `${(D_est * 0.2).toExponential(1)}`, confidence: D_conf },
-      { name: "Cₛ", value: "1.00 mM", uncertainty: "0.10", confidence: Cs_conf },
+      { name: catalytic ? "E_cat/2" : ipaAbs > 0 ? "E½" : "E_p", value: `${E0.toFixed(1)} mV`, uncertainty: "5.0", confidence: E0_conf },
+      { name: "k₀", value: k0Value, uncertainty: k0Unc, confidence: k0Conf },
+      { name: "α", value: alpha_est != null ? alpha_est.toFixed(2) : "n/a", uncertainty: alpha_est != null ? "0.05" : "—", confidence: alpha_est != null ? 80 : 0 },
+      {
+        name: "D",
+        value: D_est != null ? `${D_est.toExponential(2)} cm²/s` : "n/a",
+        uncertainty: D_est != null ? `${(D_est * 0.2).toExponential(1)} (${assumedNote})` : catalytic ? "catalytic plateau: use FOWA" : "—",
+        confidence: D_est != null ? 75 : 0,
+      },
     ];
 
     // ── Confidence breakdown ────────────────────────────────────────────────
     const avgPeakConf = peaks.length > 0 ? mean(peaks.map((p) => p.confidence)) : 80.0;
     const mechConf = mechanisms[0].confidence;
-    const avgParamConf = mean(parameters.map((p) => p.confidence));
+    const scored = parameters.filter((p) => p.confidence > 0);
+    const avgParamConf = scored.length ? mean(scored.map((p) => p.confidence)) : 80;
     const nPts = data.length;
     const dq = Math.round(Math.min(99.0, 85.0 + nPts * 0.4 + Math.min(10.0, (ipcAbs / 5.0) * 2.0)) * 10) / 10;
     const overall = Math.round(((avgPeakConf + mechConf + avgParamConf + dq) / 4.0) * 10) / 10;
