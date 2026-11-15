@@ -23,13 +23,18 @@ export const useThemeStore = create<ThemeState>()(
       setTheme: (theme) => set({ theme }),
       toggleTheme: () => set((s) => ({ theme: s.theme === "light" ? "dark" : "light" })),
     }),
-    { name: "electrosim-theme" }
+    // Read the saved choice only after mount, so the server (always light) and
+    // the browser's first render match; useBodyTheme triggers the read.
+    { name: "electrosim-theme", skipHydration: true }
   )
 );
 
 /** Keep the page behind every view (overscroll, short pages) in the theme. */
 export function useBodyTheme(): void {
   const theme = useThemeStore((s) => s.theme);
+  useEffect(() => {
+    void useThemeStore.persist.rehydrate();
+  }, []);
   useEffect(() => {
     const bg = theme === "light" ? "#FFFFFF" : "#0A0A0B";
     const fg = theme === "light" ? "#0A0A0A" : "#F5F5F5";

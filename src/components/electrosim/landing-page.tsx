@@ -819,7 +819,12 @@ function Footer() {
 export function LandingPage() {
   // Gate splash to first-ever visit per browser session (sessionStorage).
   // Subsequent mounts in the same session skip the splash entirely.
-  const [showSplash, setShowSplash] = useState<boolean>(() => shouldShowSplash());
+  // null until mounted: the server cannot read sessionStorage, so deciding in
+  // the first render made server and client HTML differ (React error #418).
+  const [showSplash, setShowSplash] = useState<boolean | null>(null);
+  useEffect(() => {
+    queueMicrotask(() => setShowSplash(shouldShowSplash()));
+  }, []);
   // One shared theme for every page: light by default, the visitor's choice remembered.
   const theme = useThemeStore((st) => st.theme);
   const toggleTheme = useThemeStore((st) => st.toggleTheme);
@@ -848,7 +853,7 @@ export function LandingPage() {
   return (
     <>
       <AnimatePresence>
-        {showSplash && <Splash onComplete={() => setShowSplash(false)} />}
+        {showSplash === true && <Splash onComplete={() => setShowSplash(false)} />}
       </AnimatePresence>
 
       {/* Page content: hidden until splash completes */}
@@ -860,10 +865,10 @@ export function LandingPage() {
           color: "var(--text-primary)",
           minHeight: "100vh",
           transition: "background 0.3s, color 0.3s",
-          visibility: showSplash ? "hidden" : "visible",
+          visibility: showSplash === false ? "visible" : "hidden",
         }}
         initial={{ opacity: 0 }}
-        animate={{ opacity: showSplash ? 0 : 1 }}
+        animate={{ opacity: showSplash === false ? 1 : 0 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
       >
         <Nav theme={theme} toggleTheme={toggleTheme} />
