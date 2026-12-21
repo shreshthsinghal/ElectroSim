@@ -37,6 +37,16 @@ yarn-error.log*
 # vercel
 .vercel
 
+# python
+__pycache__/
+*.pyc
+venv/
+.pytest_cache/
+
+# local dev runtime files
+.zscripts/*.pid
+*.log
+
 
 # typescript
 *.tsbuildinfo

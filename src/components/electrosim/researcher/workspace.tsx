@@ -609,7 +609,7 @@ export function Workspace() {
               <Save className="h-4 w-4 text-[var(--accent)]" /> Save Current Session
             </DialogTitle>
             <DialogDescription className="text-[var(--text-secondary)] text-[12px]">
-              Pick a name and choose what to include. Saved sessions are stored in the database and can be reloaded later.
+              Pick a name and choose what to include. Saved sessions are stored in the database and can be reloaded later. There are no accounts yet, so every visitor can see, load and delete saved sessions: don&apos;t save anything confidential.
             </DialogDescription>
           </DialogHeader>
 

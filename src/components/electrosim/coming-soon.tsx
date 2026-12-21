@@ -27,21 +27,21 @@ export function ComingSoon({ title, description, phase }: ComingSoonProps) {
           {phase}
         </div>
 
-        <h1 className="mb-3 text-2xl font-bold text-[#E5E5E5]">
+        <h1 className="mb-3 text-2xl font-bold" style={{ color: "var(--text-primary)" }}>
           {title}
         </h1>
 
-        <p className="mb-8 text-[14px] leading-relaxed text-[#737373]">
+        <p className="mb-8 text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
           {description}
         </p>
 
         <div className="rounded-xl border p-6 text-left" style={{ borderColor: "var(--border)", background: "var(--bg-subtle)" }}>
-          <div className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-[#525252]">
+          <div className="mb-2 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>
             What to expect
           </div>
-          <p className="text-[13px] text-[#A3A3A3]">
-            This feature is part of the upcoming {phase} release. The core simulation
-            and AI analysis engines are fully functional — explore them now from the sidebar.
+          <p className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
+            This feature will return with {phase.toLowerCase()}. The simulator and the
+            mechanism analysis work now: open them from the sidebar.
           </p>
         </div>
       </motion.div>

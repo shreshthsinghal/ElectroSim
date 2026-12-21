@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { ASSIGNMENTS_ENABLED } from "@/lib/features";
+import { assignmentsDisabled } from "@/lib/feature-guard";
 import { ensureUser } from "@/lib/ensure-user";
 
 export const runtime = "nodejs";
@@ -11,6 +13,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    if (!ASSIGNMENTS_ENABLED) return assignmentsDisabled();
     const { id } = await params;
     const submissions = await db.submission.findMany({
       where: { assignmentId: id },
@@ -30,6 +33,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    if (!ASSIGNMENTS_ENABLED) return assignmentsDisabled();
     const { id } = await params;
     const body = await req.json();
 

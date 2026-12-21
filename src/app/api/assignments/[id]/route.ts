@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { ASSIGNMENTS_ENABLED } from "@/lib/features";
+import { assignmentsDisabled } from "@/lib/feature-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,6 +12,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    if (!ASSIGNMENTS_ENABLED) return assignmentsDisabled();
     const { id } = await params;
     const assignment = await db.assignment.findUnique({
       where: { id },
@@ -31,6 +34,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    if (!ASSIGNMENTS_ENABLED) return assignmentsDisabled();
     const { id } = await params;
     const body = await req.json();
 
@@ -60,6 +64,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    if (!ASSIGNMENTS_ENABLED) return assignmentsDisabled();
     const { id } = await params;
     // Manually cascade-delete submissions (Prisma schema doesn't have onDelete: Cascade)
     await db.submission.deleteMany({ where: { assignmentId: id } });

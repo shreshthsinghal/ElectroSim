@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { ASSIGNMENTS_ENABLED } from "@/lib/features";
+import { assignmentsDisabled } from "@/lib/feature-guard";
 import { ensureUser } from "@/lib/ensure-user";
 
 export const runtime = "nodejs";
@@ -7,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 /** GET /api/assignments — list all assignments */
 export async function GET(req: NextRequest) {
+  if (!ASSIGNMENTS_ENABLED) return assignmentsDisabled();
   try {
     const url = new URL(req.url);
     const professorId = url.searchParams.get("professorId");
@@ -32,6 +35,7 @@ export async function GET(req: NextRequest) {
 
 /** POST /api/assignments — create a new assignment */
 export async function POST(req: NextRequest) {
+  if (!ASSIGNMENTS_ENABLED) return assignmentsDisabled();
   try {
     const body = await req.json();
 

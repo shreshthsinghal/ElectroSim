@@ -52,6 +52,8 @@ import { MultiScanFowa } from "./researcher/multi-scan-fowa";
 import { PublicationExport } from "./researcher/publication-export";
 import { CatalystComparison } from "./researcher/catalyst-comparison";
 import { Workspace } from "./researcher/workspace";
+import { ComingSoon } from "./coming-soon";
+import { ASSIGNMENTS_ENABLED } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -278,8 +280,21 @@ export function AppShell() {
       case "glossary": return <Glossary />;
       case "progress": return <StudentProgress />;
       // Professor views
-      case "assignments": return <Assignments />;
-      case "grading": return <Grading />;
+      // Off until instructor sign-in exists: without accounts anyone could read or edit them.
+      case "assignments": return ASSIGNMENTS_ENABLED ? <Assignments /> : (
+        <ComingSoon
+          title="Assignments"
+          phase="Instructor accounts"
+          description="Assignments need instructor sign-in so that only you can create, edit and grade them. Until then, use Lecture Mode and the Mechanism Quiz with your class."
+        />
+      );
+      case "grading": return ASSIGNMENTS_ENABLED ? <Grading /> : (
+        <ComingSoon
+          title="Grading"
+          phase="Instructor accounts"
+          description="Grading needs instructor and student sign-in so that submissions and grades stay private. It will return once accounts are available."
+        />
+      );
       case "lecture": return <LectureMode />;
       // Researcher views
       case "batch": return <BatchProcessor />;

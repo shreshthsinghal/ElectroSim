@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { ASSIGNMENTS_ENABLED } from "@/lib/features";
+import { assignmentsDisabled } from "@/lib/feature-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** GET /api/grading — get all submissions across all assignments for grading */
 export async function GET(req: NextRequest) {
+  if (!ASSIGNMENTS_ENABLED) return assignmentsDisabled();
   try {
     const url = new URL(req.url);
     const professorId = url.searchParams.get("professorId");

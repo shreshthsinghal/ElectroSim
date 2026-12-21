@@ -226,6 +226,10 @@ export function AiAnalysis() {
           <p className="mt-1 text-[14px]" style={{ color: T.textSec }}>
             Drop a CV CSV to automatically detect peaks, identify the reaction mechanism, and extract kinetic parameters.
           </p>
+          <p className="mt-1 text-[12px]" style={{ color: T.textSec }}>
+            Your file is analysed on the server and then discarded; it is not stored. See the{" "}
+            <a href="/privacy" className="underline">privacy notice</a>.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -501,6 +505,11 @@ export function AiAnalysis() {
                         Automated analysis is a starting point — verify against known controls
                         before relying on it for publication or grading.
                       </div>
+                      {result.engineVersion && (
+                        <div className="mt-1 text-[11px]" style={{ color: T.textSec, fontFamily: SANS }}>
+                          Engine {result.engineVersion}. Cite this version when reporting results.
+                        </div>
+                      )}
                     </motion.div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">

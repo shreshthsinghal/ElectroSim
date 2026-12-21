@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use ElectroSim, please cite it using the metadata below."
+title: "ElectroSim: a free web platform for simulating cyclic voltammograms and identifying electrochemical reaction mechanisms"
+type: software
+authors:
+  - family-names: Singhal
+    given-names: Shreshth
+    affiliation: "Department of Chemistry, BITS Pilani, K K Birla Goa Campus, India"
+version: 1.0.0
+date-released: 2026-12-22
+license: MIT
+repository-code: "https://github.com/shreshthsinghal/ElectroSim"
+url: "https://electrosim.vercel.app"
+abstract: >-
+  ElectroSim is a browser-based tool that simulates cyclic voltammograms from
+  Fick's law, Butler-Volmer kinetics and first-order chemistry, and identifies
+  the mechanism of an uploaded voltammogram (E, quasi-reversible E, EC, CE, ECE,
+  EE, EC' or ECEC) with an ensemble of neural networks trained on simulated
+  curves. Each answer is reported with classical diagnostics and a close-call
+  warning. Mechanism engine version es-mech-v1.1.
+keywords:
+  - cyclic voltammetry
+  - electrochemistry
+  - reaction mechanism
+  - digital simulation
+  - machine learning
+  - chemistry education
