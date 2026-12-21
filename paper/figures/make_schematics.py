@@ -143,6 +143,57 @@ def diffusion_layer():
     save(fig, "fig_diffusion_layer")
 
 
+def diffusion_layer_wide():
+    """Wide single-row variant (particle strip + concentration profile) for slide 6."""
+    fig, (left, right) = plt.subplots(1, 2, figsize=(7.6, 2.25),
+                                      gridspec_kw={"width_ratios": [1.25, 1]})
+    x = np.linspace(0, 1, 400)
+    delta = 0.32
+    c_o = erf(x / delta)
+    c_r = 1 - c_o
+
+    rng = np.random.default_rng(4)
+    pts = rng.uniform([0, 0], [1, 1], size=(650, 2))
+    kind = []
+    for px, _ in pts:
+        u = rng.uniform()
+        po = erf(px / delta)
+        kind.append("O" if u < po * 0.55 else "R" if u < 0.55 * (po + (1 - po) * 0.45) else "")
+    kind = np.array(kind)
+    for k, col in (("O", BLUE), ("R", ORANGE)):
+        sel = kind == k
+        left.scatter(pts[sel, 0], pts[sel, 1], s=7, color=col, lw=0)
+    left.add_patch(Rectangle((-0.07, 0), 0.07, 1, color="#111827", clip_on=False))
+    left.axvspan(0, delta * 1.5, color="#eff6ff", zorder=-1)
+    left.set_xlim(-0.07, 1)
+    left.set_ylim(0, 1)
+    left.set_yticks([])
+    left.set_xticks([])
+    left.text(0.24, 1.05, "diffusion layer", ha="center", fontsize=8.5, color=INK)
+    left.text(0.75, 1.05, "bulk solution", ha="center", fontsize=8.5, color=INK)
+    left.text(-0.035, 1.05, "WE", ha="center", fontsize=8.5, fontweight="bold", color=INK)
+    for yarr in (0.25, 0.52, 0.78):
+        left.annotate("", xy=(0.35, yarr), xytext=(0.53, yarr),
+                      arrowprops=dict(arrowstyle="->", color=GREY, lw=1))
+    for side in ("top", "right", "left"):
+        left.spines[side].set_visible(False)
+
+    right.plot(x, c_o, color=BLUE, lw=1.8, label="O (oxidised)")
+    right.plot(x, c_r, color=ORANGE, lw=1.8, label="R (reduced)")
+    right.axvline(delta * 1.5, color=GREY, ls="--", lw=0.8)
+    right.set_ylim(0, 1.08)
+    right.set_xlim(0, 1)
+    right.set_ylabel("C / C*", fontsize=8.5)
+    right.set_xlabel("distance from electrode →", fontsize=8.5)
+    right.set_xticks([])
+    right.tick_params(axis="y", labelsize=8)
+    right.legend(frameon=False, fontsize=7.8, loc="center right")
+    for side in ("top", "right"):
+        right.spines[side].set_visible(False)
+    fig.tight_layout(w_pad=1.6)
+    save(fig, "fig_diffusion_layer_wide")
+
+
 # ─── Fig 6.1: training-data pipeline ──────────────────────────────────────────
 def _mini_cv(ax, x0, y0, w, h, noisy=False, seed=0):
     th = np.linspace(-1, 1, 200)
@@ -199,7 +250,50 @@ def pipeline():
     save(fig, "fig_training_pipeline")
 
 
+def pipeline_strip():
+    """Icon-only horizontal strip matching slide 11's 4 caption columns."""
+    fig, ax = plt.subplots(figsize=(9.6, 2.2))
+    ax.set_xlim(0, 16)
+    ax.set_ylim(0, 3.6)
+    ax.axis("off")
+    xs_box = [0.2, 4.2, 8.2, 12.2]
+    for k, x in enumerate(xs_box):
+        ax.add_patch(FancyBboxPatch((x, 0.25), 3.35, 3.1, boxstyle="round,pad=0.04,rounding_size=0.18",
+                                    facecolor="#fffdf8", edgecolor="#d1d5db", lw=1.1))
+        if k < 3:
+            ax.add_patch(FancyArrowPatch((x + 3.45, 1.8), (x + 3.92, 1.8), arrowstyle="-|>",
+                                         mutation_scale=13, color=INK, lw=1.2))
+    # 1. Equations
+    eqs = [r"$\partial C/\partial t = D\,\partial^2 C/\partial x^2 + R$",
+           r"$k_f = k^\circ e^{-\alpha f(E - E^{\circ\prime})}$",
+           r"$\Lambda,\; K,\; \alpha,\; D_R/D_O$"]
+    for y, eq in zip([2.55, 1.75, 0.95], eqs):
+        ax.text(1.88, y, eq, ha="center", va="center", fontsize=8.8, color=INK)
+    # 2. Clean CVs & 3. Roughened CVs
+    for i in range(2):
+        for j in range(3):
+            _mini_cv(ax, 4.45 + j * 0.98, 0.65 + i * 1.25, 0.85, 0.95)
+            _mini_cv(ax, 8.45 + j * 0.98, 0.65 + i * 1.25, 0.85, 0.95, noisy=True, seed=3 * i + j)
+    # 4. Neural network
+    layers = [5, 4, 3, 3]
+    xs = np.linspace(12.7, 15.05, len(layers))
+    coords = []
+    for xl, n in zip(xs, layers):
+        ys = np.linspace(2.95, 0.65, n)
+        coords.append([(xl, y) for y in ys])
+    for a, b in zip(coords[:-1], coords[1:]):
+        for p in a:
+            for q in b:
+                ax.plot([p[0], q[0]], [p[1], q[1]], color="#cbd5e1", lw=0.6, zorder=1)
+    for li, layer in enumerate(coords):
+        for p in layer:
+            ax.add_patch(Circle(p, 0.13, color=ORANGE if li == len(coords) - 1 else BLUE, zorder=2))
+    save(fig, "fig_training_pipeline_strip")
+
+
 if __name__ == "__main__":
     three_electrode_cell()
     diffusion_layer()
+    diffusion_layer_wide()
     pipeline()
+    pipeline_strip()
