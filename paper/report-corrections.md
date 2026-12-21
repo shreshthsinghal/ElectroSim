@@ -48,7 +48,7 @@ New captions should drop "(Illustration generated with Google Gemini)". Slides 3
 ## 4. Disclosures the paper will need
 
 - **AI assistance (draft, edit to match what actually happened):** "Parts of the ElectroSim source code were written with the assistance of AI coding tools (Anthropic Claude; the Z.ai development environment), as recorded in the repository history. The authors reviewed, tested and take responsibility for all code, and made all scientific and design decisions. [Language editing of the manuscript used … / no AI tools were used to write the manuscript.]" ACS asks for this in the Acknowledgments or Methods; JOSS needs a dedicated AI-usage section.
-- **Data availability:** code, trained weights and test set on Zenodo (DOI after the v1.0.0 release); experimental data from ECINN (GPL-3.0, not redistributed) and Zenodo 10587576 (cite with its licence).
+- **Data availability:** code and trained weights archived on Zenodo at DOI `10.5281/zenodo.25504215` (v1.0.0, `es-mech-v1.1`, weights SHA-256 `AF65D54CBB049D10A86D2921BADFB53608FEAABFBFB45428667A18F5808E5477`); experimental data from ECINN (GPL-3.0, not redistributed) and Zenodo 10587576 (cite with its licence).
 - **Contributions:** the Summer 2026 Python prototype (`electrosim/`, `python_api/`) was co-developed with another student (see git history and `electrosim/__init__.py`). Decide with your supervisor whether this is acknowledged in the paper; reviewers and the repository history will show it either way.
 
 ## 5. References to fix
