@@ -24,15 +24,27 @@ jobs:
         run: |
           python - << 'EOF'
           import hashlib, pathlib
+          # Single-line weights JSON is OS-independent; multi-line manifests are checked
+          # against both raw LF (Linux/macOS Git checkout) and CRLF (original Windows freeze).
           checks = {
-              "src/lib/mechanism/model-weights.json": "B71768CF74CFACACE96397AFFBA1BA9508236F6644D4F83AD17002BF4C70A39A",
-              "paper/phase2/blind_manifest.json": "E5D350AF8FF2910B0257B6A84D78C86710459F4EEF7E3705FB52898572663977",
-              "paper/phase2/phase2b_manifest.json": "93958AA2CEDFB8AA2F668991AE11E3B2C509EDAC1E4C65AD002341D10A91A625",
+              "src/lib/mechanism/model-weights.json": {
+                  "B71768CF74CFACACE96397AFFBA1BA9508236F6644D4F83AD17002BF4C70A39A",
+              },
+              "paper/phase2/blind_manifest.json": {
+                  "E5D350AF8FF2910B0257B6A84D78C86710459F4EEF7E3705FB52898572663977",
+                  "BE3DFFE86676691C23092E565AC73DA250DE77816041BEF799355F6D48762160",
+              },
+              "paper/phase2/phase2b_manifest.json": {
+                  "93958AA2CEDFB8AA2F668991AE11E3B2C509EDAC1E4C65AD002341D10A91A625",
+                  "54701F61C437F27A1BBFC38E015B89536266ACCCF40D79EAAD47A85646B21B27",
+              },
           }
-          for path, expected in checks.items():
-              actual = hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest().upper()
-              assert actual == expected, f"{path}: {actual} != {expected}"
-              print(f"OK {path}: {actual[:16]}...")
+          for path, valid in checks.items():
+              raw = pathlib.Path(path).read_bytes()
+              h_raw = hashlib.sha256(raw).hexdigest().upper()
+              h_crlf = hashlib.sha256(raw.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")).hexdigest().upper()
+              assert h_raw in valid and h_crlf in valid, f"{path}: raw={h_raw}, crlf={h_crlf}"
+              print(f"OK {path}: raw={h_raw[:16]}... crlf={h_crlf[:16]}...")
           EOF
 
   typescript-web-verification:
