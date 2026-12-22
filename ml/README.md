@@ -1,4 +1,4 @@
-# ElectroSim mechanism engine — training pipeline
+# ElectroSim mechanism engine: training pipeline
 
 The live engine (`src/lib/mechanism/`, used by `POST /api/extract`) is an
 ensemble of 3 small neural networks trained entirely on simulated cyclic
@@ -14,7 +14,7 @@ voltammograms. Everything needed to reproduce it lives here.
 | `train_v2.py` / `train_v21.py` | Trains the `es-mech-v2.0` (`221` features) and pure-simulator remediated `es-mech-v2.1` (`269` features, widened `EE` prior + pre-wave baseline/Cycle-2 tail augmentations) 3-MLP ensembles with disjoint validation early stopping, temperature scaling, and PCA(24) + class-conditional Mahalanobis OOD detector. |
 | `baselines.py` / `ablations.py` / `eval_multiscan.py` | Benchmark classical rules, Logistic Regression, Random Forest, HistGradientBoosting vs. `v2.0`; 8-condition lab-artifact ablations; 1,200 physical 6-scan-rate series. |
 | `real_datasets.py` / `eval_real.py` / `eval_sheng.py` | Score models on published experimental dev sets (ECINN & Sheng et al.). |
-| `phase2_parsers.py` / `build_phase2*_manifest.py` / `eval_blind_phase2*.py` / `eval_remediation_v21.py` | Strictly pre-registered external blind evaluation across 408 experimental CVs (19 peer-reviewed publications): Phase 2A (`355` CVs, frozen `v2.0` blind + `v2.1` post-hoc remediation) and Phase 2B (`53` CVs from four 2025 *Nat. Commun.* papers, prospective blind). |
+| `phase2_parsers.py` / `build_phase2*_manifest.py` / `eval_blind_phase2*.py` / `eval_remediation_v21.py` | Strictly pre-registered external blind evaluation across 408 experimental CVs (20 open-access sources): Phase 2A (`355` CVs, frozen `v2.0` blind + `v2.1` post-hoc remediation) and Phase 2B (`53` CVs from four 2025 *Nat. Commun.* papers, prospective blind). |
 | `parity_check.ts` / `quiz_check.ts` / `parse_test.ts` | Verify exact Python ↔ TypeScript parity (features, probabilities, OOD score), 24 quiz curves, and CV file parsing. Run with `bun` or `npx tsx`. |
 
 ## Classes and simulated parameter ranges (dimensionless)
@@ -51,7 +51,7 @@ Augmentation (`v2.1`): pre-wave flat-baseline padding (`+2` to `+32 RT/F`, all c
 - **Calibration & selective classification:** Temperature scaling ($T = 0.931$) reduces test ECE from `0.0085` → `0.0054`; unflagged predictions ($p_2 \le 10\%$) achieve **99.23% accuracy at 81.27% coverage**.
 - **Out-of-domain (OOD) detection:** PCA ($k = 24$) reconstruction residual + class-conditional Mahalanobis distance achieves **AUROC `0.983`** across 5 out-of-scope curve families (`1.20%` ID test FPR, **`0/48` false flags** on ECINN + Sheng lab CVs).
 
-### Real data 1 — E family (Chen & Compton, `nmerovingian/ECINN`, GPL-3.0)
+### Real data 1: E family (Chen & Compton, `nmerovingian/ECINN`, GPL-3.0)
 
 | System | Expected | `v1.1` | `v2.0` |
 |---|---|---:|---:|
@@ -60,7 +60,7 @@ Augmentation (`v2.1`): pre-wave flat-baseline padding (`+2` to `+32 RT/F`, all c
 | Fe³⁺/Fe²⁺ / Pt, 1 M H₂SO₄, 10–200 mV/s | Quasi-E (ΔEp 78–115 mV) | 2 / 5 | **5 / 5** |
 | **Total** | | 15 / 18 | **18 / 18** (95% CI 82.4–100.0%, `0/18` OOD) |
 
-### Real data 2 — EC development set (Sheng et al., *Nat. Commun.* 15, 2781 (2024), Zenodo 10587576)
+### Real data 2: EC development set (Sheng et al., *Nat. Commun.* 15, 2781 (2024), Zenodo 10587576)
 
 Co(II/I)TPP in DMF with 0–20 mM n-BuBr, 6 scan rates per concentration (30 CVs). Reported as a **development set** (influenced `v1.1` augmentation design; never claimed as a blind test).
 
@@ -77,6 +77,6 @@ E from CE, weak EC from ECE, reversible-C $E_r C_r E_r$ square schemes from
 normalized Quasi-E, or substrate-depleted zone-K EC′ from ECEC; the API warns
 when the top two are close or when a curve is out of domain. See
 `paper/phase2/PHASE2_SUMMARY.md` for full blind external validation across
-`408` experimental CVs from `19` open-access publications (`es-mech-v2.0`
+`408` experimental CVs from `20` open-access sources (`es-mech-v2.0`
 frozen blind Phase 2A + `es-mech-v2.1` pure-simulator remediation & prospective
 blind Phase 2B).

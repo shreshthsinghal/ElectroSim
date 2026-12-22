@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 
 const EASE = [0.25, 1, 0.5, 1] as const;
 
-// Theme tokens — resolve via CSS custom properties on the root wrapper so the
+// Theme tokens - resolve via CSS custom properties on the root wrapper so the
 // same value adapts to light/dark theme. Only ONE accent color exists.
 const C = {
   bg: "var(--bg)",
@@ -148,9 +148,9 @@ function MiniStat({ label, value, sub, icon: Icon, color }: { label: string; val
  * STUDENT DASHBOARD
  * ════════════════════════════════════════════════════════════════════════════ */
 const STUDENT_LESSONS = [
-  { id: 0, title: "Lesson 1 — Cyclic Voltammetry Basics", view: "tutorials" as const },
-  { id: 1, title: "Lesson 2 — Reversible vs. Catalytic Regimes", view: "tutorials" as const },
-  { id: 2, title: "Lesson 3 — Reading a CV Like a Pro", view: "tutorials" as const },
+  { id: 0, title: "Lesson 1 - Cyclic Voltammetry Basics", view: "tutorials" as const },
+  { id: 1, title: "Lesson 2 - Reversible vs. Catalytic Regimes", view: "tutorials" as const },
+  { id: 2, title: "Lesson 3 - Reading a CV Like a Pro", view: "tutorials" as const },
 ];
 
 const STUDENT_BADGES = [
@@ -164,7 +164,7 @@ const STUDENT_BADGES = [
   { id: "scan-rate-scholar", name: "Scan Rate Scholar", desc: "Complete the scan rate overlay exercise", icon: Layers },
 ];
 
-/** Populated example state — used by the "View: Populated" toggle to preview a
+/** Populated example state - used by the "View: Populated" toggle to preview a
  * fully-stocked student dashboard without touching real localStorage data. */
 const MOCK_PROGRESS = {
   tutorialsCompleted: 2,
@@ -183,7 +183,7 @@ function StudentDashboard() {
     mechanismsIdentified: string[];
   }>({ tutorialsCompleted: 0, currentStreak: 0, badges: [], mechanismsIdentified: [] });
 
-  // Preview toggle — switch between real localStorage data (Empty) and a
+  // Preview toggle - switch between real localStorage data (Empty) and a
   // fully-populated mock state so both designs are reviewable in one click.
   const [useMock, setUseMock] = useState(false);
 
@@ -280,7 +280,7 @@ function StudentDashboard() {
               {progress.tutorialsCompleted === 0
                 ? "Start with Lesson 1 to begin your journey."
                 : progress.tutorialsCompleted === 3
-                ? "All tutorials complete — try the Mechanism Quiz next!"
+                ? "All tutorials complete - try the Mechanism Quiz next!"
                 : `${3 - progress.tutorialsCompleted} lesson${3 - progress.tutorialsCompleted === 1 ? "" : "s"} to go.`}
             </p>
           </div>
@@ -356,7 +356,7 @@ function StudentDashboard() {
           </div>
         </div>
 
-        {/* Badge Collection — full grid of all 8 badges (earned + unearned) */}
+        {/* Badge Collection - full grid of all 8 badges (earned + unearned) */}
         <div className="mt-5 rounded-2xl p-6" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }}>
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
@@ -523,7 +523,7 @@ function ProfessorDashboard() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-[13px] font-semibold truncate" style={{ color: C.text }}>{s.assignmentTitle}</div>
-                      <div className="text-[11px] mt-0.5" style={{ color: C.textMuted }}>Student: {s.studentId} · {s.detectedMechanism || "—"}</div>
+                      <div className="text-[11px] mt-0.5" style={{ color: C.textMuted }}>Student: {s.studentId} · {s.detectedMechanism || "-"}</div>
                     </div>
                     <div className="text-right shrink-0">
                       {s.grade == null ? (
@@ -635,7 +635,7 @@ function ResearcherDashboard({ apiOnline, dbOnline }: { apiOnline: boolean; dbOn
           </div>
 
           <div className="space-y-5">
-            {/* System status — moved here from the sidebar footer, researcher-only */}
+            {/* System status - moved here from the sidebar footer, researcher-only */}
             <div className="rounded-2xl p-5" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: "0 8px 30px rgba(255,255,255,0.04)" }}>
               <h2 className="text-[15px] font-semibold mb-3" style={{ color: C.text }}>System Status</h2>
               <div className="space-y-2">
@@ -705,7 +705,7 @@ function ResearcherDashboard({ apiOnline, dbOnline }: { apiOnline: boolean; dbOn
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * MAIN — role-aware dispatch
+ * MAIN - role-aware dispatch
  * ════════════════════════════════════════════════════════════════════════════ */
 export function DashboardHome({ apiOnline, dbOnline }: { apiOnline: boolean; dbOnline: boolean }) {
   const role = useElectrosimStore((s) => s.role) || "researcher";

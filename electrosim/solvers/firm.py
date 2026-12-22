@@ -1,5 +1,5 @@
 # electrosim/solvers/firm.py
-# FIRM — CN on sinh-stretched non-uniform grid
+# FIRM - CN on sinh-stretched non-uniform grid
 # Fine resolution near electrode, coarse far away
 # Publication novelty: N=50 matches EFD/CN at N=200
 
@@ -12,7 +12,7 @@ def simulate_firm(lambda_val=0.0, N_chi=50, D_M=1.0, gamma=4.0):
 
     Parameters:
         lambda_val : catalytic rate parameter
-        N_chi      : grid points (50 is enough — vs 200 for EFD/CN)
+        N_chi      : grid points (50 is enough - vs 200 for EFD/CN)
         D_M        : stability parameter
         gamma      : grid stretching factor (larger = finer near electrode)
     """
@@ -39,7 +39,7 @@ def simulate_firm(lambda_val=0.0, N_chi=50, D_M=1.0, gamma=4.0):
     C_O = np.ones(N_chi)
     C_R = np.zeros(N_chi)
 
-    # ── 5. BUILD TRIDIAGONAL MATRIX (once — reused every step) ──────────────
+    # ── 5. BUILD TRIDIAGONAL MATRIX (once - reused every step) ──────────────
     dt2   = delta_tau / 2.0
     N_int = N_chi - 2
 

@@ -16,7 +16,7 @@ When you use Mechanism Analysis or Batch Processing, the file is read in the bro
 |---|---|---|---|
 | Workspace sessions: name, Simulation Studio parameters and results | Only when a visitor clicks "Save" | Every visitor | Someone deletes it |
 | Activity log: short event label (e.g. "Simulation · reversible · 100 mV/s") and timestamp | Each simulation or report export | Dashboard counters | Not yet pruned |
-| Assignments, submissions, grades | Switched off (`NEXT_PUBLIC_ENABLE_ASSIGNMENTS` unset) until instructor sign-in exists | — | — |
+| Assignments, submissions, grades | Switched off (`NEXT_PUBLIC_ENABLE_ASSIGNMENTS` unset) until instructor sign-in exists | n/a | n/a |
 
 The database is hosted by Supabase (PostgreSQL) in Mumbai, India.
 

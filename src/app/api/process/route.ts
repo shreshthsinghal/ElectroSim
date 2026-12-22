@@ -10,11 +10,11 @@ export const dynamic = "force-dynamic";
  *
  * Pre-processes raw CV data with three classical electrochemistry operations:
  *
- *   1. Savitzky-Golay smoothing — polynomial least-squares convolution filter
+ *   1. Savitzky-Golay smoothing - polynomial least-squares convolution filter
  *      that preserves peak height/area better than a moving average.
- *   2. Baseline subtraction — fits a linear (or polynomial) baseline to the
+ *   2. Baseline subtraction - fits a linear (or polynomial) baseline to the
  *      non-Faradaic regions (first/last 10% of the sweep) and subtracts it.
- *   3. Capacitive-current subtraction — removes the double-layer charging
+ *   3. Capacitive-current subtraction - removes the double-layer charging
  *      current i_cap = C_dl · v, modelled here as i_cap = slope · |E − E_start|.
  *
  * The operations are applied in the order specified by the caller. Each
@@ -187,7 +187,7 @@ function smoothSavGol(
   order: number
 ): DataPoint[] {
   if (data.length < windowSize) {
-    // Not enough points — return as-is (can't smooth meaningfully)
+    // Not enough points - return as-is (can't smooth meaningfully)
     return data.map((p) => ({ ...p }));
   }
   const coeffs = savitzkyGolayCoeffs(windowSize, order);

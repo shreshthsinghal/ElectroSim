@@ -1,5 +1,5 @@
 /**
- * Mechanism-engine preprocessing — TypeScript port of ml/features.py.
+ * Mechanism-engine preprocessing - TypeScript port of ml/features.py.
  * Keep the two files in lock-step: the model was trained on the Python output
  * and ml/parity_check.ts verifies both produce the same vector.
  */

@@ -75,9 +75,10 @@ def tex_accents_to_unicode(s: str, is_bib_title: bool = False) -> str:
         (r'\"a', "ä"), (r'\"o', "ö"), (r'\"u', "ü"), (r'\"{a}', "ä"), (r'\"{o}', "ö"), (r'\"{u}', "ü"),
         (r"\v{S}", "Š"), (r"\v{s}", "š"), (r"\v{c}", "č"), (r"\v{C}", "Č"),
         (r"\v{r}", "ř"), (r"\v{e}", "ě"), (r"\v{Z}", "Ž"), (r"\v{z}", "ž"),
+        (r"\c{c}", "ç"), (r"\c{C}", "Ç"),
         (r"\&", "&amp;"), (r"\%", "%"), (r"\_", "_"), (r"\#", "#"),
-        (r"\textendash", "–"), (r"\textemdash", "—"),
-        (r"``", "“"), (r"''", "”"), (r"---", "—"), (r"--", "–"), (r"~", "&nbsp;"),
+        (r"\textendash", "–"), (r"\textemdash", " - "),
+        (r"``", "“"), (r"''", "”"), (r"--", "–"), (r"~", "&nbsp;"),
     ]
     for a, b in reps:
         s = s.replace(a, b)
@@ -757,7 +758,14 @@ def render_document(tex_path: pathlib.Path, bib: dict[str, dict[str, str]], pdf_
     leaked_tex = sorted(set(re.findall(r"\\[a-zA-Z]{2,}", body_no_pre)))
     leaked_html = full_html.count("‖ &lt;") + full_html.count("‖ <")
     leaked_colspec = len(re.findall(r"@\}", body_no_pre))
-    print(f"[{pdf_out.name}] cites={len(cite_order)} missing={missing_cites} unresolved_refs={full_html.count('??')} leaked_tex={leaked_tex} leaked_colspec={leaked_colspec} leaked_pipe={leaked_html}")
+    em_dash_cnt = full_html.count("\u2014")
+    abs_words = 0
+    if abs_html:
+        abs_plain = re.sub(r"<[^>]+>", "", abs_html)
+        abs_plain = re.sub(r"&[a-z]+;", " ", abs_plain)
+        abs_plain = re.sub(r"^Abstract\s*", "", abs_plain.strip())
+        abs_words = len(abs_plain.split())
+    print(f"[{pdf_out.name}] cites={len(cite_order)} missing={missing_cites} unresolved_refs={full_html.count('??')} leaked_tex={leaked_tex} leaked_colspec={leaked_colspec} leaked_pipe={leaked_html} em_dashes={em_dash_cnt} abs_words={abs_words}")
 
     html_tmp = MAN_DIR / f"{pdf_out.stem}.html"
     html_tmp.write_text(full_html, encoding="utf-8")

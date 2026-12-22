@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * Runs a CV simulation (delegating to /api/simulate) and then adds Gaussian
  * (white) noise to the current signal. The noise magnitude is scaled by the
  * peak cathodic current |iₚ| so that "5% noise" means 5% of |iₚ| as the
- * 1-σ amplitude — this is the convention used in real potentiostats.
+ * 1-σ amplitude - this is the convention used in real potentiostats.
  *
  * Useful for:
  *   • Generating realistic test datasets for students
@@ -30,7 +30,7 @@ export const dynamic = "force-dynamic";
 
 // ── Seeded PRNG: mulberry32 ──────────────────────────────────────────────────
 // Tiny, fast, deterministic PRNG that produces a uniform float in [0, 1).
-// Reproducible across V8/Node/browsers — same seed → same sequence.
+// Reproducible across V8/Node/browsers - same seed → same sequence.
 function mulberry32(seed: number): () => number {
   let s = seed >>> 0;
   return function () {
@@ -118,7 +118,7 @@ export async function POST(req: NextRequest) {
         0
       );
     } else if (sim.peakData && typeof sim.peakData.ipc === "number" && sim.peakData.ipc > 0) {
-      // Fallback: use peakData.ipc (psi units) — less accurate but better than 0
+      // Fallback: use peakData.ipc (psi units) - less accurate but better than 0
       ipc_uA = sim.peakData.ipc;
     } else {
       ipc_uA = 0;

@@ -672,6 +672,218 @@ def make_si_figures() -> None:
     save(fig, "figS5_u_start_stratification")
 
 
+def make_figS6_real_cv_gallery() -> None:
+    """6-panel gallery of real external experimental CVs (Phase 2A & 2B)
+    illustrating kinetic tracking, v2.0->v2.1 pure-simulator remediation,
+    real OOD rejection, and fundamental single-CV physics boundaries."""
+    import sys
+    sys.path.insert(0, str(ROOT / "ml"))
+    import phase2_parsers as pp
+
+    m2a = {e["id"]: e for e in json.loads((P2 / "blind_manifest.json").read_text(encoding="utf-8"))["entries"]}
+    m2b = {e["id"]: e for e in json.loads((P2 / "phase2b_manifest.json").read_text(encoding="utf-8"))["entries"]}
+    p2b_root = ROOT / "ml" / "realdata" / "phase2b_prospective"
+
+    def load_norm(eid: str, is_2b: bool = False):
+        e = m2b[eid] if is_2b else m2a[eid]
+        E_mV, I = pp.parse_entry(e, root=p2b_root) if is_2b else pp.parse_entry(e)
+        E_V = np.asarray(E_mV, dtype=float) / 1000.0
+        I_arr = np.asarray(I, dtype=float)
+        ok = np.isfinite(E_V) & np.isfinite(I_arr)
+        E_V, I_arr = E_V[ok], I_arr[ok]
+        I_n = I_arr / max(1e-12, np.max(np.abs(I_arr)))
+        return E_V, I_n
+
+    fig, axes = plt.subplots(2, 3, figsize=(13.0, 6.8))
+    axA, axB, axC = axes[0]
+    axD, axE, axF = axes[1]
+
+    def badge(ax, lines, loc="lower left", edge="#cbd5e1", bg="#f8fafc"):
+        x, ha = (0.04, "left") if "left" in loc else (0.96, "right")
+        y, va = (0.05, "bottom") if "lower" in loc else (0.95, "top")
+        ax.text(
+            x, y, "\n".join(lines), transform=ax.transAxes, ha=ha, va=va,
+            fontsize=7.3, color="#0f172a", linespacing=1.35,
+            bbox=dict(boxstyle="round,pad=0.35", facecolor=bg, edgecolor=edge, alpha=0.94, lw=1.0)
+        )
+
+    # (a) TEMPO EC kinetic crossover: 50 mV/s vs 15 V/s
+    e1, i1 = load_norm("nc79096_CpN3_TEMPO1mM_50mVs_EC")
+    e2, i2 = load_norm("nc79096_CpN3_TEMPO1mM_15000mVs_trans")
+    axA.plot(e1, i1, color=C_RUST, lw=1.8, label="50 mV/s (K=4.4): EC 94%")
+    axA.plot(e2, i2, color=C_BLUE, lw=1.6, ls="--", label="15 V/s (K=0.015): Quasi-E 93%")
+    axA.set_title("(a) Kinetic crossover: [CpN₃H]²⁺ + TEMPO", loc="left", fontsize=9.2)
+    axA.set_xlabel("Potential E (V)")
+    axA.set_ylabel("Normalized current (i / |i_max|)")
+    axA.grid(alpha=0.25)
+    axA.legend(loc="upper left", frameon=True, framealpha=0.92, edgecolor="#e2e8f0", fontsize=7.2)
+
+    # (b) BPT N2 wide-DeltaE0 EE remediation (nc_70444)
+    e, i = load_norm("nc70444_BPT_N2_100mVs")
+    axB.axvspan(-1.48, -0.50, color="#fef3c7", alpha=0.55, zorder=0)
+    axB.plot(e, i, color=C_BLUE, lw=1.8, zorder=2)
+    axB.text(-0.99, 0.56, "Wide flat baseline\n(u_start = 30 RT/F)", ha="center", va="center",
+             fontsize=7.0, style="italic", color="#92400e")
+    axB.set_title("(b) Phase 2A rescue: BPT under N₂ (EE)", loc="left", fontsize=9.2)
+    axB.set_xlabel("Potential E (V)")
+    axB.grid(alpha=0.25)
+    badge(axB, ["CHI660E · ΔE° ≈ 510 mV", "v2.0: CE 62% (OOD 1.11 FP)", "v2.1: EE 91% (OOD 0.74)"],
+          loc="lower right", edge=C_TEAL, bg="#f0fdfa")
+
+    # (c) Phase 2B Prospective Blind Flavin C-PF (nc_58957)
+    e, i = load_norm("p2b_flavin_red_C-PF", is_2b=True)
+    axC.plot(e, i, color=C_TEAL, lw=1.8)
+    axC.set_title("(c) Phase 2B blind: Flavin C-PF (Rev.)", loc="left", fontsize=9.2)
+    axC.set_xlabel("Potential E (V)")
+    axC.grid(alpha=0.25)
+    badge(axC, ["2025 Nat. Commun. (unseen)", "v2.0: EC 84% (OOD 0.29)", "v2.1: Reversible 100% (0.18)"],
+          loc="upper left", edge=C_TEAL, bg="#f0fdfa")
+
+    # (d) Phase 2B Prospective Blind Wide-Baseline DHAQ (nc_59962)
+    e, i = load_norm("p2b_dhaq_Fig1c_1_5_DHAQ", is_2b=True)
+    axD.axvspan(-1.195, -0.83, color="#fef3c7", alpha=0.55, zorder=0)
+    axD.plot(e, i, color=C_BLUE, lw=1.8, zorder=2)
+    axD.text(-1.01, 0.55, "Pre-wave baseline\n(u_start = 18.5 RT/F)", ha="center", va="center",
+             fontsize=7.0, style="italic", color="#92400e")
+    axD.set_title("(d) Phase 2B blind: 1,5-DHAQ (wide base)", loc="left", fontsize=9.2)
+    axD.set_xlabel("Potential E (V)")
+    axD.set_ylabel("Normalized current (i / |i_max|)")
+    axD.grid(alpha=0.25)
+    badge(axD, ["CHI760E · 2025 Nat. Commun.", "v2.0: Spurious CE 49%", "v2.1: Quasi-E 91% (E-fam)"],
+          loc="lower right", edge=C_TEAL, bg="#f0fdfa")
+
+    # (e) Real Single-Crystal OOD Rejection (echemdb Pt(111))
+    e, i = load_norm("ood_echemdb_strmcnik_2010_enhanced_880_f1tl_black")
+    axE.plot(e, i, color=C_PURPLE, lw=1.8)
+    axE.set_title("(e) Real OOD rejected: Pt(111) crystal", loc="left", fontsize=9.2)
+    axE.set_xlabel("Potential E (V)")
+    axE.grid(alpha=0.25)
+    badge(axE, ["echemdb (Strmcnik 2010)", "Raw v2.1 MLP: ECEC 100%", "OOD gate: s_OOD = 9.59 > 1.0"],
+          loc="upper right", edge=C_PURPLE, bg="#f5f3ff")
+
+    # (f) Fundamental Physics Boundary: BPT CO2 reversible-C ECE (nc_70444)
+    e, i = load_norm("nc70444_BPT_CO2_100mVs")
+    axF.plot(e, i, color=C_RUST, lw=1.8)
+    axF.set_title("(f) Physics limit: BPT under CO₂ (rev-C ECE)", loc="left", fontsize=9.2)
+    axF.set_xlabel("Potential E (V)")
+    axF.grid(alpha=0.25)
+    badge(axF, ["ErCrEr square scheme (ipa/ipc ≈ 0.89)", "v2.0: CE 100% (u_start bug)", "v2.1: Quasi-E 85% (merged 2e⁻)"],
+          loc="lower right", edge=C_RUST, bg="#fff7ed")
+
+    fig.tight_layout(h_pad=1.8, w_pad=1.5)
+    save(fig, "figS6_real_cv_gallery")
+
+
+def make_toc_graphic() -> None:
+    """RSC Digital Discovery Table-of-Contents (TOC) Graphical Abstract.
+    Exact physical size: 8.0 cm x 4.0 cm at 600 DPI (1890 x 945 px) LZW TIFF + PNG.
+    """
+    w_in, h_in = 8.0 / 2.54, 4.0 / 2.54
+    fig = plt.figure(figsize=(w_in, h_in), dpi=600, facecolor="white")
+    ax = fig.add_axes([0.0, 0.0, 1.0, 1.0])
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 50)
+    ax.axis("off")
+
+    # Subtle outer frame
+    ax.add_patch(FancyBboxPatch(
+        (0.9, 0.9), 98.2, 48.2, boxstyle="round,pad=0.2,rounding_size=1.8",
+        facecolor="#ffffff", edgecolor="#cbd5e1", linewidth=0.75
+    ))
+
+    # Top title banner (fits comfortably inside 98 units!)
+    ax.text(50, 46.1, "ElectroSim: Calibrated Pure-Simulator ML & OOD Detection for Cyclic Voltammetry",
+            ha="center", va="center", fontsize=4.65, fontweight="bold", color="#0f172a")
+
+    # Left card: Pure PDE Simulations + authentic CV duck & catalytic sigmoid
+    ax.add_patch(FancyBboxPatch(
+        (2.4, 3.6), 27.6, 39.2, boxstyle="round,pad=0.2,rounding_size=1.6",
+        facecolor="#eff6ff", edgecolor=C_BLUE, linewidth=0.85
+    ))
+    ax.text(16.2, 40.5, "Pure PDE Sims", ha="center", va="top", fontsize=5.1, fontweight="bold", color=C_BLUE)
+    ax.text(16.2, 35.4, "8 mechanisms · 0 real CVs", ha="center", va="top", fontsize=3.85, color="#334155")
+
+    # Authentic stylized IUPAC CV duck + EC' catalytic sigmoid inside mini axes box
+    ax.add_patch(mpatches.Rectangle((4.8, 13.8), 22.8, 18.2, facecolor="white", edgecolor="#bfdbfe", lw=0.55))
+    t = np.linspace(0, 1, 160)
+    x_cv = 5.8 + 20.8 * t
+    # Forward anodic duck wave (baseline -> peak -> diffusional tail)
+    y_an = 22.0 + 7.2 * np.exp(-((t - 0.56) / 0.11) ** 2) + 2.2 / (1 + np.exp(-(t - 0.56) / 0.06))
+    # Reverse cathodic wave (diffusional tail -> cathodic peak -> return)
+    y_ca = 22.0 - 6.6 * np.exp(-((t - 0.44) / 0.11) ** 2) + 2.2 / (1 + np.exp(-(t - 0.62) / 0.10)) - 1.2 * (1 - t)
+    # Catalytic EC' sigmoid
+    y_cat = 20.8 + 8.6 / (1 + np.exp(-(t - 0.54) / 0.075))
+    ax.plot(x_cv, y_cat, color=C_TEAL, lw=0.85, ls="--", alpha=0.9)
+    ax.plot(x_cv, y_an, color=C_BLUE, lw=1.15)
+    ax.plot(x_cv, y_ca, color=C_BLUE, lw=1.15)
+    ax.text(16.2, 5.4, "Lab-artifact priors\n(charging, iR, baselines)",
+            ha="center", va="bottom", fontsize=3.75, color="#1e293b", linespacing=1.25)
+
+    # Center top card: Calibrated 3-MLP
+    ax.add_patch(FancyBboxPatch(
+        (34.4, 24.4), 27.8, 18.4, boxstyle="round,pad=0.2,rounding_size=1.6",
+        facecolor="#f5f3ff", edgecolor=C_PURPLE, linewidth=0.85
+    ))
+    ax.text(48.3, 40.5, "Calibrated 3-MLP", ha="center", va="top", fontsize=4.95, fontweight="bold", color=C_PURPLE)
+    ax.text(48.3, 34.4, "94.5% sim acc · ECE 0.007\n1.2 ms browser inference\nMIT open web platform",
+            ha="center", va="top", fontsize=3.75, color="#1e293b", linespacing=1.35)
+
+    # Center bottom card: PCA-Mahalanobis OOD Gate
+    ax.add_patch(FancyBboxPatch(
+        (34.4, 3.6), 27.8, 18.4, boxstyle="round,pad=0.2,rounding_size=1.6",
+        facecolor="#fffbeb", edgecolor=C_AMBER, linewidth=0.85
+    ))
+    ax.text(48.3, 19.7, "PCA-Mahalanobis OOD", ha="center", va="top", fontsize=4.55, fontweight="bold", color=C_AMBER)
+    ax.text(48.3, 13.8, "Unsupervised guard gate\nRejects blanks, crystals,\nstripping & devices",
+            ha="center", va="top", fontsize=3.75, color="#1e293b", linespacing=1.32)
+
+    # Right card: 408 Blind Lab CVs + real-vs-real ROC
+    ax.add_patch(FancyBboxPatch(
+        (66.6, 3.6), 31.0, 39.2, boxstyle="round,pad=0.2,rounding_size=1.6",
+        facecolor="#f0fdfa", edgecolor=C_TEAL, linewidth=0.85
+    ))
+    ax.text(82.1, 40.5, "408 Blind Lab CVs", ha="center", va="top", fontsize=5.1, fontweight="bold", color=C_TEAL)
+    ax.text(82.1, 35.4, "20 open sources · 6+ brands", ha="center", va="top", fontsize=3.8, color="#334155")
+
+    # Mini ROC inset box inside right card
+    rx0, ry0, rw, rh = 70.6, 14.0, 23.0, 18.0
+    ax.add_patch(mpatches.Rectangle((rx0, ry0), rw, rh, facecolor="white", edgecolor="#94a3b8", lw=0.55))
+    ax.plot([rx0, rx0 + rw], [ry0, ry0 + rh], ":", color="#cbd5e1", lw=0.65)
+    fpr_s = np.array([0.0, 0.0, 0.052, 0.052, 0.158, 1.0])
+    tpr_s = np.array([0.0, 0.853, 0.912, 0.971, 1.0, 1.0])
+    ax.plot(rx0 + fpr_s * rw, ry0 + tpr_s * rh, color=C_TEAL, lw=1.45)
+    ax.fill_between(rx0 + fpr_s * rw, ry0, ry0 + tpr_s * rh, color="#99f6e4", alpha=0.35)
+    ax.text(rx0 + rw * 0.56, ry0 + rh * 0.36, "OOD AUROC\n0.992", ha="center", va="center",
+            fontsize=4.5, fontweight="bold", color=C_TEAL, linespacing=1.2)
+    ax.text(rx0 + rw / 2, ry0 - 1.5, "FPR", ha="center", va="top", fontsize=3.2, color="#64748b")
+    ax.text(rx0 - 1.2, ry0 + rh / 2, "TPR", ha="right", va="center", fontsize=3.2, color="#64748b", rotation=90)
+    ax.text(82.1, 5.2, "Pure-sim fix: EE +47% (p=0.008)\nProspective E-fam +26% · ρ=0.98",
+            ha="center", va="bottom", fontsize=3.55, fontweight="bold", color="#0f172a", linespacing=1.28)
+
+    # Crisp connecting arrows
+    for (x1, y1, x2, y2, col) in [
+        (30.3, 32.0, 34.1, 33.6, C_BLUE),
+        (30.3, 14.4, 34.1, 12.8, C_BLUE),
+        (62.5, 33.6, 66.3, 32.0, C_PURPLE),
+        (62.5, 12.8, 66.3, 14.4, C_AMBER),
+    ]:
+        ax.add_patch(FancyArrowPatch(
+            (x1, y1), (x2, y2),
+            arrowstyle="-|>,head_length=2.8,head_width=1.8",
+            color=col, linewidth=0.95
+        ))
+
+    png_path = OUT / "toc_graphic.png"
+    tif_path = OUT / "toc_graphic.tif"
+    svg_path = OUT / "toc_graphic.svg"
+    fig.savefig(png_path, dpi=600)
+    fig.savefig(svg_path)
+    plt.close(fig)
+    im = Image.open(png_path).convert("RGB")
+    im.save(tif_path, format="TIFF", compression="tiff_lzw", dpi=(600, 600))
+    print(f"Saved toc_graphic.png/.tif/.svg ({im.size[0]}x{im.size[1]} px @ 600 DPI)")
+
+
 if __name__ == "__main__":
     make_fig1()
     make_fig2()
@@ -680,4 +892,6 @@ if __name__ == "__main__":
     make_fig5()
     make_fig6()
     make_si_figures()
-    print("ALL 11 PUBLICATION FIGURES GENERATED SUCCESSFULLY.")
+    make_figS6_real_cv_gallery()
+    make_toc_graphic()
+    print("ALL 13 PUBLICATION FIGURES + TOC GRAPHIC GENERATED SUCCESSFULLY.")

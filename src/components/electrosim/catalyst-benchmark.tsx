@@ -25,7 +25,7 @@ import {
 } from "recharts";
 import { cn } from "@/lib/utils";
 
-/* ══ Theme tokens — fully CSS-variable driven (AppShell injects
+/* ══ Theme tokens - fully CSS-variable driven (AppShell injects
  *   --bg / --bg-subtle / --border / --text-primary / --text-secondary /
  *   --accent / --accent-contrast for both light & dark themes). ══════════ */
 const T = {
@@ -55,7 +55,7 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-/* ══ Tier badge styling — muted taxonomy colors (theme-agnostic, muted
+/* ══ Tier badge styling - muted taxonomy colors (theme-agnostic, muted
  *   enough for WCAG AA in both light & dark). Same pattern as the glossary
  *   screen's CATEGORY_META. Separate from the brand accent per the app-wide
  *   single-accent rule (these are categorical indicators, not accents). ══ */
@@ -95,7 +95,7 @@ type CatalystData = {
   updatedAt: string;
 };
 
-/* ══ Metric definitions — single source of truth for tab UI, chart axis,
+/* ══ Metric definitions - single source of truth for tab UI, chart axis,
  *   table sort direction, and legend. "higher is better" sorts desc,
  *   "lower is better" sorts asc. ═══════════════════════════════════════ */
 type MetricKey = "tof" | "overpotential" | "tafel" | "stability" | "selectivity" | "costEfficiency";
@@ -140,7 +140,7 @@ function formatDate(iso: string): string {
   }
 }
 
-/* ══ 2D Ranking Bar Chart — single accent color, leader highlighted.
+/* ══ 2D Ranking Bar Chart - single accent color, leader highlighted.
  *   Replaces the former "3D Comparison Chart" (Fix 2): a clear 2D
  *   horizontal bar chart ranking catalysts by whichever single metric is
  *   currently selected via the η / Tafel / TOF tabs. Sorted in the correct
@@ -186,7 +186,7 @@ function RankingBarChart({
 
   // Trigger the grow-in animation on metric change. The reset is done via
   // the key prop on the chart container (see render) so we don't call
-  // setState synchronously inside an effect — instead the visibility flag
+  // setState synchronously inside an effect - instead the visibility flag
   // flips to true after a short delay (skipped when reduced-motion is set).
   useEffect(() => {
     const t = setTimeout(() => setVisible(true), reduced ? 0 : 80);
@@ -408,7 +408,7 @@ export function CatalystBenchmark() {
           updatedAt: c.updatedAt as string,
         }));
         setCatalysts(mapped);
-        // Default sort: by TOF desc (higher is better) — matches the
+        // Default sort: by TOF desc (higher is better) - matches the
         // default selected tab.
         setSortKey("tof");
         setSortDir("desc");
@@ -454,7 +454,7 @@ export function CatalystBenchmark() {
     return arr;
   }, [filtered, sortKey, sortDir]);
 
-  // Best value per metric (for highlighting in the table — using the FULL
+  // Best value per metric (for highlighting in the table - using the FULL
   // catalyst set, not the filtered one, so highlights remain stable across
   // filter changes).
   const bestVal = useMemo(() => {
@@ -467,7 +467,7 @@ export function CatalystBenchmark() {
     return out;
   }, [catalysts]);
 
-  // Most-recent updatedAt across the dataset (for the "Last updated" note —
+  // Most-recent updatedAt across the dataset (for the "Last updated" note -
   // replaces the former "community benchmark v2.4" version string).
   const lastUpdated = useMemo(() => {
     if (!catalysts.length) return "";
@@ -507,7 +507,7 @@ export function CatalystBenchmark() {
     [catalysts],
   );
 
-  // ── Radar data (kept — multi-series overlay needs categorical colors) ──
+  // ── Radar data (kept - multi-series overlay needs categorical colors) ──
   const radarData = useMemo(() => {
     if (!catalysts.length) return [];
     const tofs = catalysts.map((c) => c.tof);
@@ -641,7 +641,7 @@ export function CatalystBenchmark() {
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             {/* Neutral breadcrumb pill (Fix 5): --bg-subtle bg, --text-secondary
-                text, --border outline — only the icon differs per section.
+                text, --border outline - only the icon differs per section.
                 No orange / teal / purple variation. */}
             <div
               className="mb-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider"
@@ -800,7 +800,7 @@ export function CatalystBenchmark() {
           </div>
         ) : (
           <>
-            {/* ══ Radar Chart (multi-series overlay — categorical colors kept) ══ */}
+            {/* ══ Radar Chart (multi-series overlay - categorical colors kept) ══ */}
             {radarData.length > 0 && (
               <div
                 className="mb-6 rounded-2xl p-6"
@@ -1073,7 +1073,7 @@ export function CatalystBenchmark() {
               </div>
 
               {/* Footer: provenance + last-updated (replaces "community
-                  benchmark v2.4" version string — Fix 3). */}
+                  benchmark v2.4" version string - Fix 3). */}
               <div
                 className="mt-5 flex flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-between"
                 style={{ borderTop: `1px solid ${T.border}` }}

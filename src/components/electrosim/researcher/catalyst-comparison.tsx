@@ -85,7 +85,7 @@ interface CatalystWithCurve extends Catalyst {
 
 /* ══ Helpers ═════════════════════════════════════════════════════════════════ */
 function fmt(v: number | null | undefined, digits = 2): string {
-  if (v == null || Number.isNaN(v)) return "—";
+  if (v == null || Number.isNaN(v)) return "-";
   if (Math.abs(v) >= 1000) return v.toExponential(digits);
   if (Math.abs(v) < 0.001 && v !== 0) return v.toExponential(digits);
   return v.toFixed(digits);
@@ -135,7 +135,7 @@ function parseCsvCv(text: string): { potential: number; current: number }[] {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * MultiCvChart — overlay multiple CV curves on one SVG canvas
+ * MultiCvChart - overlay multiple CV curves on one SVG canvas
  * ════════════════════════════════════════════════════════════════════════════ */
 function MultiCvChart({
   series,
@@ -230,7 +230,7 @@ function MultiCvChart({
   );
 }
 
-/* ══ MetricBarChart — side-by-side bar chart for one metric ══════════════════ */
+/* ══ MetricBarChart - side-by-side bar chart for one metric ══════════════════ */
 function MetricBarChart({
   title,
   unit,
@@ -764,7 +764,7 @@ export function CatalystComparison() {
               <div className="flex items-center gap-2 mb-3">
                 <Layers className="h-4 w-4 text-[var(--accent)]" />
                 <h2 className="text-[13px] font-semibold text-[var(--text-primary)]">CV Overlay</h2>
-                <span className="text-[11px] text-[var(--text-secondary)]">— simulated at 100 mV/s with k_cat = TOF</span>
+                <span className="text-[11px] text-[var(--text-secondary)]">- simulated at 100 mV/s with k_cat = TOF</span>
               </div>
               <MultiCvChart
                 series={generated
@@ -827,7 +827,7 @@ export function CatalystComparison() {
               </Table>
               <div className="px-5 py-2 border-t border-[var(--border)] text-[10.5px] text-[var(--text-secondary)]">
                 <strong className="text-[var(--text-secondary)]">Note:</strong> D (diffusion coefficient) and k₀ (standard rate constant)
-                require experimental extraction and aren&apos;t stored in the catalyst database — marked as N/A.
+                require experimental extraction and aren&apos;t stored in the catalyst database - marked as N/A.
               </div>
             </div>
 

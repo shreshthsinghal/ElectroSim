@@ -10,14 +10,14 @@ export const dynamic = "force-dynamic";
  * ════════════════════════════════════════════════════════════════════════════
  *
  * Persistent session storage for researchers. Uses the existing SavedAnalysis
- * Prisma model — the `name` field carries the session name, and `cvData`
+ * Prisma model - the `name` field carries the session name, and `cvData`
  * carries a JSON-stringified payload that may include CV data, simulation
  * parameters, and analysis results. The remaining JSON columns (peaks,
  * mechanisms, parameters, confidence) are kept for backward compatibility
  * with the Batch Processor / Extract endpoint but are unused here.
  *
- *   GET  /api/workspace?userId=xxx  — list a user's saved sessions
- *   POST /api/workspace             — save a new session
+ *   GET  /api/workspace?userId=xxx  - list a user's saved sessions
+ *   POST /api/workspace             - save a new session
  * ════════════════════════════════════════════════════════════════════════════
  */
 
@@ -26,11 +26,11 @@ interface SaveSessionBody {
   name: string;
   /** Free-form session type label (e.g. "simulation", "extraction", "fowa"). */
   sessionType?: string;
-  /** Payload — JSON-serializable object containing CV / params / results. */
+  /** Payload - JSON-serializable object containing CV / params / results. */
   payload?: Record<string, unknown>;
 }
 
-/** GET /api/workspace?userId=xxx — list saved sessions for a user. */
+/** GET /api/workspace?userId=xxx - list saved sessions for a user. */
 export async function GET(req: NextRequest) {
   try {
     const url = new URL(req.url);
@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
         sessionType = payload?.sessionType || payload?.type || "simulation";
         summary = payload?.summary || {};
       } catch {
-        // ignore parse errors — older records may not be valid JSON
+        // ignore parse errors - older records may not be valid JSON
       }
       return {
         id: s.id,
@@ -82,7 +82,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-/** POST /api/workspace — save a new session. */
+/** POST /api/workspace - save a new session. */
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as SaveSessionBody;
@@ -130,7 +130,7 @@ export async function POST(req: NextRequest) {
         userId,
         name: body.name.slice(0, 200), // cap name length
         cvData: cvDataJson,
-        // Leave the legacy JSON columns as empty arrays — they're unused by the
+        // Leave the legacy JSON columns as empty arrays - they're unused by the
         // workspace feature but required NOT NULL by the schema.
         peaks: "[]",
         mechanisms: "[]",

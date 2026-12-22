@@ -1,7 +1,7 @@
-# ElectroSim — Phase 2 Pre-Registered Blind External Experimental Validation Protocol
+# ElectroSim: Phase 2 Pre-Registered Blind External Experimental Validation Protocol
 
 > [!IMPORTANT]
-> **STRICT BLINDNESS STATUS: LOCKED — ZERO INFERENCE PERFORMED.**  
+> **STRICT BLINDNESS STATUS: LOCKED (ZERO INFERENCE PERFORMED).**  
 > Not a single curve in `paper/phase2/blind_manifest.json` has been evaluated by `es-mech-v2.0` (or any baseline classifier). All dataset selections, exclusions, and ground-truth labels below were frozen strictly from peer-reviewed publication text and raw-file data-integrity checks prior to running `ml/eval_blind_phase2.py`.
 
 ---
@@ -20,7 +20,7 @@
 
 ---
 
-## 2. Locked Benchmark Overview (`355` Experimental CVs Across `15` Open-Access Sources)
+## 2. Locked Benchmark Overview (`355` Experimental CVs Across `16` Open-Access Sources)
 
 ### 2A. Primary Blind In-Domain Mechanism Set (`n = 129` CVs, `6` Mechanisms, `9` Publications, `5+` Potentiostats)
 
@@ -31,7 +31,7 @@
 | **`EC`** | **6** | 2 | *(+6 fast-scan transition)* | `[CpN3H]2+` + 10 mM TEMPO (`nc_79096` Fig. S20A), + 1 mM TEMPO slow-scan $K \ge 2.2$ (`Fig. S21`, Savéant −30 mV/decade proof, $k_{\text{HAT}} = 8.6\text{ s}^{-1}$), air / $\text{O}_2 + \text{Et}_3\text{NH}^+$ without catalysis (`Fig. S5`); `cyclam(OH)4` anodic $E_r C_i$ (`nc_43530` Fig. 8b) |
 | **`EE`** | **17** | 3 | 1 (`9` scans) | Pure single-molecule stepwise 2e⁻ couples under $\text{N}_2$: `B-2,5-DHPV` 2e⁻ (`17671488` Fig. S2); `7` isoindigo derivatives (`nc_45410` Fig. 2c & 4a); `BPT` 9-scan series `10–300 mV/s` (`nc_70444` Fig. S31/S28a, Fc-free) |
 | **`ECE`** | **23** | 2 | 1 (`9` scans) | Electrochemically mediated $\text{CO}_2$ capture explicitly assigned as `ECE`: `7` isoindigo derivatives under $\text{CO}_2$ (`nc_45410` Fig. 2c & 4a); `BPT` under pure $\text{CO}_2$ 9-scan series (`nc_70444` Fig. S31/S28b = Fig. 2a) + `3–100% CO2` series (`Fig. 2d`, Fc-free) |
-| **`EC'`** | **28** | 2 | 1 (`8` scans) | Molecular ORR electrocatalysis (`nc_79096` `[CpN3H]2+` + $\text{O}_2$ + `[p-BrC6H4NH3][BF4]`: Fig. 2A air/$\text{O}_2$, Fig. 2C acid titration, Fig. S13 $\text{O}_2$ titration, Fig. S15 `0.1–20 V/s` series, Fig. S20B — FOWA `EC'` in Savéant zone K); enzymatic mediated catalysis (`nc_70815` `FcMeOH + GDH + 4 mM D-glucose`, Fig. 2b) |
+| **`EC'`** | **28** | 2 | 1 (`8` scans) | Molecular ORR electrocatalysis (`nc_79096` `[CpN3H]2+` + $\text{O}_2$ + `[p-BrC6H4NH3][BF4]`: Fig. 2A air/$\text{O}_2$, Fig. 2C acid titration, Fig. S13 $\text{O}_2$ titration, Fig. S15 `0.1–20 V/s` series, Fig. S20B; FOWA `EC'` in Savéant zone K); enzymatic mediated catalysis (`nc_70815` `FcMeOH + GDH + 4 mM D-glucose`, Fig. 2b) |
 | **Total In-Domain** | **129** | **9** | **8 series** | **Potentiostats:** Gamry (`43`), CHI660E (`28`), CHI760E (`24`), BioLogic (`15`), Metrohm Autolab (`13`), Ivium (`6`) |
 
 > [!NOTE]
@@ -76,7 +76,7 @@
 
 1. **Corrupted source-spreadsheet columns:** `nc_79096` Fig. S4 `700Vs` / `800Vs` (Excel zero-padded `E = 0.0 V` tails) and Fig. 2C `1.6 mM acid` (Excel drag-fill artifact reaching `+8.55 V`).
 2. **Fragmented ADC potential readback (`span < 150 mV`):** `aryl_viologens_17671488` `AV-3d.txt` (`WE(1).Potential` ADC jitter breaks monotonic sweep splitting at `22.6 mV < 150 mV`; automatically excluded by the pre-registered geometric integrity gate in `ml/build_phase2_manifest.py` without modifying frozen `ml/features.py`).
-3. **Dual-analyte internal-standard windows:** Scans containing an added ferrocene internal standard alongside the target analyte in the same potential window (`nc_45410` Fig. 2c Fc; `nc_70444` Fig. 1, Fig. 4d, Fig. 5g; `cu_fc_11230180` `[Cu(TMGqu)2]+Fc`) — excluded so every `EE` entry is a pure single-molecule stepwise 2e⁻ system and every `OOD` blank is truly analyte-free.
+3. **Dual-analyte internal-standard windows:** Scans containing an added ferrocene internal standard alongside the target analyte in the same potential window (`nc_45410` Fig. 2c Fc; `nc_70444` Fig. 1, Fig. 4d, Fig. 5g; `cu_fc_11230180` `[Cu(TMGqu)2]+Fc`), excluded so every `EE` entry is a pure single-molecule stepwise 2e⁻ system and every `OOD` blank is truly analyte-free.
 4. **Solid-state / precipitation / solvent-wall curves:** `cv_s1_s3_s4_23645553` (solid-state OLED thin films), `17671488` `AV-3a/3b/PV` (electrode precipitation/stripping spikes), `nc_43530` Fig. 8c/8d (dominated by solvent oxidation wall at `+1.18 V`), `tempo_22938928` `DEA-TEMPO` (degradation wave without mechanistic rate assignment), `16752252` full 2.1 V dual-redox-center windows.
 5. **Exact duplicates removed:** `nc_70444` Fig. 2a (duplicated verbatim in Fig. S31 S28b); `nc_79096` Fig. 1A col 0 (duplicated verbatim in Fig. S4 col 0); `diaza_rfb_4670042` `Pz` & `5-MQUI` duplicate `50 mV/s` file.
 

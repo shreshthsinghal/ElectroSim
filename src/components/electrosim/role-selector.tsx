@@ -15,7 +15,7 @@ import { useElectrosimStore, type UserRole } from "@/lib/store";
 import { useThemeStore } from "@/lib/theme";
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Role Selector — matches landing page design system exactly
+ * Role Selector - matches landing page design system exactly
  * Single accent color, same logo, theme carryover
  * ════════════════════════════════════════════════════════════════════════════ */
 
@@ -42,7 +42,7 @@ function LogoMark({ size = 28, color = "currentColor" }: { size?: number; color?
   );
 }
 
-// ── Role data (no per-card colors — single accent only) ─────────────────────
+// ── Role data (no per-card colors - single accent only) ─────────────────────
 const ROLES: {
   id: UserRole;
   title: string;
@@ -92,7 +92,7 @@ export function RoleSelector() {
   const setRole = useElectrosimStore((s) => s.setRole);
   const setView = useElectrosimStore((s) => s.setView);
 
-  // Theme — carry over from landing page via a shared event system
+  // Theme - carry over from landing page via a shared event system
   // One shared theme for every page: light by default, the visitor's choice remembered.
   const theme = useThemeStore((st) => st.theme);
   const toggleTheme = useThemeStore((st) => st.toggleTheme);
@@ -230,7 +230,7 @@ export function RoleSelector() {
             Choose your role to get a tailored experience. You can switch anytime.
           </p>
           <p className="mt-1.5 text-sm" style={{ color: "var(--text-secondary)", opacity: 0.85 }}>
-            Role sets your default view — every feature remains accessible from any role.
+            Role sets your default view - every feature remains accessible from any role.
           </p>
         </motion.div>
 
@@ -251,11 +251,11 @@ export function RoleSelector() {
               style={{
                 background: "var(--bg-subtle)",
                 border: "1px solid var(--border)",
-                // @ts-expect-error — CSS custom property
+                // @ts-expect-error - CSS custom property
                 "--focus-ring-color": "var(--accent)",
               }}
             >
-              {/* Icon badge — same treatment for ALL cards (no per-card hue) */}
+              {/* Icon badge - same treatment for ALL cards (no per-card hue) */}
               <div
                 className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-lg transition-colors group-hover:border-[var(--accent)]"
                 style={{
@@ -299,7 +299,7 @@ export function RoleSelector() {
                 ))}
               </ul>
 
-              {/* Get Started link — same accent for ALL cards */}
+              {/* Get Started link - same accent for ALL cards */}
               <div
                 className="flex items-center gap-1 text-sm font-semibold transition-colors"
                 style={{ color: "var(--accent)" }}
@@ -327,7 +327,7 @@ export function RoleSelector() {
         >
           All roles include access to the Simulation Studio and Automated Mechanism Analysis.
           <br />
-          Role-specific features can be mixed — switch anytime from the sidebar.
+          Role-specific features can be mixed - switch anytime from the sidebar.
         </motion.p>
 
         {/* Skip option */}

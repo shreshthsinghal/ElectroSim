@@ -29,7 +29,7 @@ import {
 import { CV_CHART_COLORS as C } from "../student/cv-chart";
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Types — mirrors the /api/grading response contract
+ * Types - mirrors the /api/grading response contract
  * ════════════════════════════════════════════════════════════════════════════ */
 interface SubmissionRow {
   id: string;
@@ -216,28 +216,28 @@ export function Grading() {
           <SummaryCard
             icon={ClipboardList}
             label="Total assignments"
-            value={summary?.totalAssignments?.toString() ?? "—"}
+            value={summary?.totalAssignments?.toString() ?? "-"}
             color={C.secondary}
             loading={loading}
           />
           <SummaryCard
             icon={Users}
             label="Total submissions"
-            value={summary?.totalSubmissions?.toString() ?? "—"}
+            value={summary?.totalSubmissions?.toString() ?? "-"}
             color={C.primary}
             loading={loading}
           />
           <SummaryCard
             icon={TrendingUp}
             label="Average grade"
-            value={summary ? `${summary.averageGrade.toFixed(1)}%` : "—"}
+            value={summary ? `${summary.averageGrade.toFixed(1)}%` : "-"}
             color={gradeColor(summary?.averageGrade ?? null)}
             loading={loading}
           />
           <SummaryCard
             icon={Target}
             label="Pass rate"
-            value={summary ? `${summary.passRate.toFixed(1)}%` : "—"}
+            value={summary ? `${summary.passRate.toFixed(1)}%` : "-"}
             color={summary && summary.passRate >= 70 ? C.ref : C.warning}
             loading={loading}
             hint={summary ? `pass = grade ≥ 50` : undefined}
@@ -274,7 +274,7 @@ export function Grading() {
               {!loading && (!summary?.mechanismStats || summary.mechanismStats.length === 0) && (
                 <TableRow className="border-[var(--border)]">
                   <TableCell colSpan={5} className="text-center text-[12px] text-[var(--text-secondary)] py-8">
-                    No submissions yet — mechanism stats will appear here once students start submitting.
+                    No submissions yet - mechanism stats will appear here once students start submitting.
                   </TableCell>
                 </TableRow>
               )}
@@ -375,7 +375,7 @@ export function Grading() {
                       <span className="font-mono text-[11.5px] text-[var(--text-primary)]">{s.studentId}</span>
                     </TableCell>
                     <TableCell className="px-3 py-2.5">
-                      <span className="text-[12.5px] text-[var(--text-secondary)] truncate block max-w-[200px]">{s.assignmentTitle ?? "—"}</span>
+                      <span className="text-[12.5px] text-[var(--text-secondary)] truncate block max-w-[200px]">{s.assignmentTitle ?? "-"}</span>
                     </TableCell>
                     <TableCell className="px-3 py-2.5">
                       <Badge
@@ -387,7 +387,7 @@ export function Grading() {
                           background: `${detectedColor}10`,
                         }}
                       >
-                        {detected || "—"}
+                        {detected || "-"}
                       </Badge>
                     </TableCell>
                     <TableCell className="px-3 py-2.5">
@@ -400,7 +400,7 @@ export function Grading() {
                           background: `${expectedColor}10`,
                         }}
                       >
-                        {expected || "—"}
+                        {expected || "-"}
                       </Badge>
                     </TableCell>
                     <TableCell className="px-3 py-2.5 text-right">
@@ -409,7 +409,7 @@ export function Grading() {
                           className="text-[13px] font-bold tabular-nums"
                           style={{ color: gradeClr }}
                         >
-                          {grade != null ? `${grade.toFixed(0)}%` : "—"}
+                          {grade != null ? `${grade.toFixed(0)}%` : "-"}
                         </span>
                         {isCorrect ? (
                           <span className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--accent)]" title="Correct" />
@@ -420,7 +420,7 @@ export function Grading() {
                     </TableCell>
                     <TableCell className="px-3 py-2.5 max-w-[260px]">
                       <span className="text-[11.5px] text-[var(--text-secondary)] block truncate" title={s.feedback ?? ""}>
-                        {s.feedback ?? "—"}
+                        {s.feedback ?? "-"}
                       </span>
                     </TableCell>
                     <TableCell className="px-3 py-2.5 text-[11px] text-[var(--text-secondary)] tabular-nums whitespace-nowrap">

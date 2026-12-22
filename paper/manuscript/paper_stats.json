@@ -1,0 +1,243 @@
+{
+  "phase2a_mcnemar": {
+    "mcnemar_strict_all": {
+      "n": 129,
+      "v20_count": 49,
+      "v21_count": 57,
+      "both_true": 36,
+      "both_false": 59,
+      "fixed_by_v21_n01": 21,
+      "broken_by_v21_n10": 13,
+      "p_value_exact": 0.22948101302608848
+    },
+    "mcnemar_efam_all": {
+      "n": 129,
+      "v20_count": 60,
+      "v21_count": 68,
+      "both_true": 46,
+      "both_false": 47,
+      "fixed_by_v21_n01": 22,
+      "broken_by_v21_n10": 14,
+      "p_value_exact": 0.24298495403490966
+    },
+    "mcnemar_spurious_ce": {
+      "n": 129,
+      "v20_count": 25,
+      "v21_count": 6,
+      "both_true": 6,
+      "both_false": 104,
+      "fixed_by_v21_n01": 0,
+      "broken_by_v21_n10": 19,
+      "p_value_exact": 3.814697265625e-06
+    },
+    "mcnemar_id_ood_fp": {
+      "n": 129,
+      "v20_count": 14,
+      "v21_count": 2,
+      "both_true": 0,
+      "both_false": 113,
+      "fixed_by_v21_n01": 2,
+      "broken_by_v21_n10": 14,
+      "p_value_exact": 0.004180908203125
+    },
+    "mcnemar_ee_recall": {
+      "n": 17,
+      "v20_count": 5,
+      "v21_count": 13,
+      "both_true": 5,
+      "both_false": 4,
+      "fixed_by_v21_n01": 8,
+      "broken_by_v21_n10": 0,
+      "p_value_exact": 0.0078125
+    },
+    "mcnemar_ece_recall": {
+      "n": 23,
+      "v20_count": 1,
+      "v21_count": 9,
+      "both_true": 1,
+      "both_false": 14,
+      "fixed_by_v21_n01": 8,
+      "broken_by_v21_n10": 0,
+      "p_value_exact": 0.0078125
+    },
+    "mcnemar_quasie_recall": {
+      "n": 33,
+      "v20_count": 23,
+      "v21_count": 14,
+      "both_true": 12,
+      "both_false": 8,
+      "fixed_by_v21_n01": 2,
+      "broken_by_v21_n10": 11,
+      "p_value_exact": 0.0224609375
+    },
+    "mcnemar_top2_all": {
+      "n": 129,
+      "v20_count": 66,
+      "v21_count": 87,
+      "both_true": 60,
+      "both_false": 36,
+      "fixed_by_v21_n01": 27,
+      "broken_by_v21_n10": 6,
+      "p_value_exact": 0.0003240634687244892
+    }
+  },
+  "phase2a_auroc_bootstrap": {
+    "v20_all_ood": {
+      "auroc": 0.9128,
+      "ci95": [
+        0.8796,
+        0.9434
+      ],
+      "n_boot": 10000
+    },
+    "v21_all_ood": {
+      "auroc": 0.8862,
+      "ci95": [
+        0.8512,
+        0.9174
+      ],
+      "n_boot": 10000
+    },
+    "paired_diff_all_ood": {
+      "auroc_v20": 0.9128,
+      "auroc_v21": 0.8862,
+      "delta": -0.0266,
+      "delta_ci95": [
+        -0.0612,
+        0.0072
+      ],
+      "p_value_paired_boot": 0.1236
+    },
+    "v20_Capacitive / Blank": {
+      "auroc": 0.8821,
+      "ci95": [
+        0.8352,
+        0.9238
+      ],
+      "n_boot": 10000
+    },
+    "v21_Capacitive / Blank": {
+      "auroc": 0.984,
+      "ci95": [
+        0.9692,
+        0.9946
+      ],
+      "n_boot": 10000
+    },
+    "v20_Surface-adsorbed": {
+      "auroc": 0.9649,
+      "ci95": [
+        0.9298,
+        0.99
+      ],
+      "n_boot": 10000
+    },
+    "v21_Surface-adsorbed": {
+      "auroc": 0.9115,
+      "ci95": [
+        0.814,
+        0.9845
+      ],
+      "n_boot": 10000
+    },
+    "v20_Electrodeposition / Stripping": {
+      "auroc": 0.9232,
+      "ci95": [
+        0.8904,
+        0.9511
+      ],
+      "n_boot": 10000
+    },
+    "v21_Electrodeposition / Stripping": {
+      "auroc": 0.828,
+      "ci95": [
+        0.7781,
+        0.8739
+      ],
+      "n_boot": 10000
+    }
+  },
+  "phase2b_mcnemar": {
+    "mcnemar_efam": {
+      "n": 19,
+      "v20_count": 6,
+      "v21_count": 11,
+      "both_true": 4,
+      "both_false": 6,
+      "fixed_by_v21_n01": 7,
+      "broken_by_v21_n10": 2,
+      "p_value_exact": 0.1796875
+    },
+    "mcnemar_strict": {
+      "n": 19,
+      "v20_count": 6,
+      "v21_count": 6,
+      "both_true": 4,
+      "both_false": 11,
+      "fixed_by_v21_n01": 2,
+      "broken_by_v21_n10": 2,
+      "p_value_exact": 1.0
+    },
+    "mcnemar_dhaq_efam": {
+      "n": 7,
+      "v20_count": 0,
+      "v21_count": 5,
+      "both_true": 0,
+      "both_false": 2,
+      "fixed_by_v21_n01": 5,
+      "broken_by_v21_n10": 0,
+      "p_value_exact": 0.0625
+    },
+    "mcnemar_ood_tpr": {
+      "n": 34,
+      "v20_count": 23,
+      "v21_count": 31,
+      "both_true": 23,
+      "both_false": 3,
+      "fixed_by_v21_n01": 8,
+      "broken_by_v21_n10": 0,
+      "p_value_exact": 0.0078125
+    }
+  },
+  "phase2b_auroc_bootstrap": {
+    "v20_all_ood": {
+      "auroc": 0.9474,
+      "ci95": [
+        0.8808,
+        0.9923
+      ],
+      "n_boot": 10000
+    },
+    "v21_all_ood": {
+      "auroc": 0.9923,
+      "ci95": [
+        0.9721,
+        1.0
+      ],
+      "n_boot": 10000
+    },
+    "paired_diff": {
+      "auroc_v20": 0.9474,
+      "auroc_v21": 0.9923,
+      "delta": 0.0449,
+      "delta_ci95": [
+        0.0077,
+        0.0975
+      ],
+      "p_value_paired_boot": 0.0272
+    }
+  },
+  "environment": {
+    "python": "3.14.5",
+    "os": "Windows 11",
+    "cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "packages": {
+      "numpy": "2.5.3",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "matplotlib": "3.11.2",
+      "openpyxl": "3.1.5",
+      "pillow": "13.0.0"
+    }
+  }
+}

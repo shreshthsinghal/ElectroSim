@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { CvPoint } from "./cv-chart";
 
-/* ══ Palette — fully theme-token driven (CSS custom properties
+/* ══ Palette - fully theme-token driven (CSS custom properties
  *   injected by the AppShell root wrapper for both light & dark).
  *   Semantic warning / danger / success kept as hex literals per spec. ══ */
 const C = {
@@ -65,7 +65,7 @@ const T = 298.15;
 /* ══ Pre-set simulation parameters (kcat=50, scanRate=100, solver=newton) ════ */
 const SIM_PARAMS = {
   scanRate: 100, // mV/s
-  kcat: 50,     // s⁻¹ — the "true" value the student is trying to recover
+  kcat: 50,     // s⁻¹ - the "true" value the student is trying to recover
   solver: "newton" as const,
   nElectrons: 1,
 };
@@ -82,7 +82,7 @@ const STEPS = [
 
 /* ══ Helpers ═════════════════════════════════════════════════════════════════ */
 function fmt(v: number | null | undefined, digits = 2): string {
-  if (v == null || Number.isNaN(v)) return "—";
+  if (v == null || Number.isNaN(v)) return "-";
   if (Math.abs(v) >= 1000) return v.toExponential(digits);
   if (Math.abs(v) < 0.001 && v !== 0) return v.toExponential(digits);
   return v.toFixed(digits);
@@ -114,7 +114,7 @@ function niceTicks(min: number, max: number, count = 5): number[] {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * usePrefersReducedMotion — lazy initial read + live listener.
+ * usePrefersReducedMotion - lazy initial read + live listener.
  * Returns true when the user has requested reduced motion.
  * ════════════════════════════════════════════════════════════════════════════ */
 function usePrefersReducedMotion(): boolean {
@@ -133,7 +133,7 @@ function usePrefersReducedMotion(): boolean {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * InteractiveCvChart — CV with click-to-select-potential support.
+ * InteractiveCvChart - CV with click-to-select-potential support.
  *
  * Click handling: onClick reads SVG coords via getBoundingClientRect and
  * inverse-maps to potential using the chart layout. We expose onPick callback
@@ -151,7 +151,7 @@ interface InteractiveCvChartProps {
   data: CvPoint[];
   loading?: boolean;
   height?: number;
-  /** Click handler — receives the clicked potential (mV) and current (µA) */
+  /** Click handler - receives the clicked potential (mV) and current (µA) */
   onPick?: (potential: number, current: number) => void;
   /** When true, render the hover guideline + crosshair cursor (picking mode). */
   picking?: boolean;
@@ -592,7 +592,7 @@ export function GuidedFowa() {
     }
   }, [footStart, footEnd]);
 
-  /* Click handler for Step 1 — pick start and end of foot.
+  /* Click handler for Step 1 - pick start and end of foot.
    * Selection cycle: first click → start, second click → end,
    * third click → restart with the new click as the new start. */
   const handlePick = useCallback(
@@ -783,7 +783,7 @@ export function GuidedFowa() {
                   </p>
                   <p className="mt-2 text-[12.5px] leading-relaxed" style={{ color: C.textSec }}>
                     The key idea: instead of fitting the entire catalytic wave (which can be distorted by side reactions,
-                    ohmic drop, or substrate depletion), FOWA fits only the <em style={{ color: C.warning }}>foot</em> — the
+                    ohmic drop, or substrate depletion), FOWA fits only the <em style={{ color: C.warning }}>foot</em> - the
                     rising part of the wave near the onset, where the current is small enough that the response remains
                     kinetically pure. From the foot, one extracts a plateau current{" "}
                     <span style={{ fontFamily: SANS, color: C.accent }}>ψ_cat</span>, from which{" "}
@@ -811,7 +811,7 @@ export function GuidedFowa() {
                   </h2>
                   <p className="mt-2 text-[12.5px] leading-relaxed" style={{ color: C.textSec }}>
                     The <strong style={{ color: C.text }}>foot</strong> is the rising part of the catalytic wave, just
-                    before the curve begins to bend toward the plateau. Click on the chart twice — first to mark the{" "}
+                    before the curve begins to bend toward the plateau. Click on the chart twice - first to mark the{" "}
                     <em>start</em> of the foot, then the <em>end</em>. The selected region will be highlighted.
                   </p>
                   <div className="mt-3 flex items-center gap-2 text-[11.5px]">
@@ -853,7 +853,7 @@ export function GuidedFowa() {
                         type="number"
                         value={footStart ?? ""}
                         onChange={(e) => setFootStart(e.target.value === "" ? null : Number(e.target.value))}
-                        placeholder="—"
+                        placeholder="-"
                         className="w-28 rounded-md border px-2 py-1 text-[12px] tabular-nums outline-none focus:border-[var(--accent)]"
                         style={{ borderColor: C.border, background: C.bg, color: C.text, fontFamily: SANS }}
                       />
@@ -864,7 +864,7 @@ export function GuidedFowa() {
                         type="number"
                         value={footEnd ?? ""}
                         onChange={(e) => setFootEnd(e.target.value === "" ? null : Number(e.target.value))}
-                        placeholder="—"
+                        placeholder="-"
                         className="w-28 rounded-md border px-2 py-1 text-[12px] tabular-nums outline-none focus:border-[var(--accent)]"
                         style={{ borderColor: C.border, background: C.bg, color: C.text, fontFamily: SANS }}
                       />
@@ -891,7 +891,7 @@ export function GuidedFowa() {
                     ψ = ψ_cat / (1 + exp(ε − ε½))
                   </div>
                   <p className="mt-2 text-[12.5px] leading-relaxed" style={{ color: C.textSec }}>
-                    In the pure-kinetic regime, the plateau current equals ψ_max — the maximum observed current. The
+                    In the pure-kinetic regime, the plateau current equals ψ_max - the maximum observed current. The
                     half-wave potential ε½ is the potential at which ψ = ψ_cat / 2.
                   </p>
                   <div className="mt-3 grid grid-cols-2 gap-3">
@@ -944,7 +944,7 @@ export function GuidedFowa() {
                   </div>
                 </div>
                 <p className="mt-3 text-[11.5px]" style={{ color: C.textDim }}>
-                  λ ≫ 0.5 indicates the catalytic regime — the chemical step dominates over diffusion. For kcat=50 s⁻¹ at
+                  λ ≫ 0.5 indicates the catalytic regime - the chemical step dominates over diffusion. For kcat=50 s⁻¹ at
                   100 mV/s, λ is well above the reversible/catalytic threshold.
                 </p>
               </div>
@@ -1109,7 +1109,7 @@ export function GuidedFowa() {
           </motion.div>
         </AnimatePresence>
 
-        {/* Footer navigation — the ONLY place "Step N of 6" numbering appears. */}
+        {/* Footer navigation - the ONLY place "Step N of 6" numbering appears. */}
         <div className="flex items-center justify-between pt-2">
           <Button
             onClick={() => setStep((s) => Math.max(0, s - 1))}

@@ -7,7 +7,7 @@ import { ensureUser } from "@/lib/ensure-user";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** GET /api/assignments/[id]/submissions — list all submissions for an assignment */
+/** GET /api/assignments/[id]/submissions - list all submissions for an assignment */
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -27,7 +27,7 @@ export async function GET(
   }
 }
 
-/** POST /api/assignments/[id]/submissions — submit a student's analysis */
+/** POST /api/assignments/[id]/submissions - submit a student's analysis */
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }

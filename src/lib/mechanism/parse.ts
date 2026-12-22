@@ -77,7 +77,7 @@ export function parseCvText(text: string): ParsedCv {
       iCol = c;
     }
   } else if (width >= 3) {
-    // No header: a strictly increasing first column is time — skip it.
+    // No header: a strictly increasing first column is time - skip it.
     const first = table.map((r) => r[0]);
     const increasing = first.every((v, k) => k === 0 || v > first[k - 1]);
     if (increasing) {

@@ -12,7 +12,7 @@ def simulate_efd(lambda_val=0.0, N_chi=200, D_M=0.45):
     Parameters:
         lambda_val : dimensionless kinetic parameter (0 = reversible)
         N_chi      : number of spatial grid points
-        D_M        : stability parameter — must stay <= 0.5
+        D_M        : stability parameter - must stay <= 0.5
     """
 
     # ── 1. GRID SETUP ──────────────────────────────────────────────────────
@@ -37,7 +37,7 @@ def simulate_efd(lambda_val=0.0, N_chi=200, D_M=0.45):
 
     while epsilon > epsilon_switch:
 
-        # Nernst equation — sets surface concentrations
+        # Nernst equation - sets surface concentrations
         exp_term = np.exp(-epsilon)
         C_O_surf = 1.0 / (1.0 + exp_term)
         C_R_surf = exp_term / (1.0 + exp_term)
@@ -62,7 +62,7 @@ def simulate_efd(lambda_val=0.0, N_chi=200, D_M=0.45):
         # Boundary conditions
         C_O_new[0]  = C_O_surf  # electrode surface (Nernst)
         C_R_new[0]  = C_R_surf
-        C_O_new[-1] = 1.0       # bulk — always unchanged
+        C_O_new[-1] = 1.0       # bulk - always unchanged
         C_R_new[-1] = 0.0
 
         C_O      = C_O_new

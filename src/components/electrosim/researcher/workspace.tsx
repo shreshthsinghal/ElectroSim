@@ -228,7 +228,7 @@ export function Workspace() {
       }
       // If nothing selected, refuse
       if (!payload.simRequest && !payload.cvData && !payload.simResult) {
-        throw new Error("Nothing to save — select at least one of CV data / parameters / analysis.");
+        throw new Error("Nothing to save - select at least one of CV data / parameters / analysis.");
       }
 
       const resp = await fetch("/api/workspace", {
@@ -257,7 +257,7 @@ export function Workspace() {
     }
   }, [sessionName, sessionType, includeCv, includeParams, includeAnalysis, store]);
 
-  /* Load a session — restore simRequest + simResult to the store and navigate to studio */
+  /* Load a session - restore simRequest + simResult to the store and navigate to studio */
   const handleLoad = useCallback(
     async (s: SavedSession) => {
       setLoadingId(s.id);
@@ -282,7 +282,7 @@ export function Workspace() {
         store.setSimLoading(false);
         // Navigate to studio so the user sees the restored data
         store.setView("studio");
-        setToast({ kind: "success", msg: `Loaded "${s.name}" — opening Simulation Studio…` });
+        setToast({ kind: "success", msg: `Loaded "${s.name}" - opening Simulation Studio…` });
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
       } finally {
@@ -353,19 +353,19 @@ export function Workspace() {
                   <span className="font-mono tabular-nums text-[var(--text-primary)]">
                     {store.simRequest
                       ? `v=${store.simRequest.scanRate} · kcat=${store.simRequest.kcat} · ${store.simRequest.solver}`
-                      : "—"}
+                      : "-"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-[12px]">
                   <span className="text-[var(--text-secondary)]">CV data:</span>
                   <span className="font-mono tabular-nums text-[var(--text-primary)]">
-                    {store.simResult ? `${store.simResult.curveData?.length ?? 0} points` : "—"}
+                    {store.simResult ? `${store.simResult.curveData?.length ?? 0} points` : "-"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-[12px]">
                   <span className="text-[var(--text-secondary)]">Regime / λ:</span>
                   <span className="font-mono tabular-nums text-[var(--text-primary)]">
-                    {store.simResult ? `${store.simResult.regime} · λ=${store.simResult.lambda?.toFixed(2)}` : "—"}
+                    {store.simResult ? `${store.simResult.regime} · λ=${store.simResult.lambda?.toFixed(2)}` : "-"}
                   </span>
                 </div>
               </div>
@@ -395,14 +395,14 @@ export function Workspace() {
               {!canSave && (
                 <div className="rounded-lg border border-[var(--warning)]/30 bg-[var(--warning)]/10 px-3 py-2 text-[11px] text-[var(--warning)] flex items-start gap-2">
                   <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                  Run a simulation in the Simulation Studio first — there&apos;s nothing to save yet.
+                  Run a simulation in the Simulation Studio first - there&apos;s nothing to save yet.
                 </div>
               )}
             </div>
           </div>
         </div>
 
-        {/* Error toast — Fix 1: user-friendly error with Retry */}
+        {/* Error toast - Fix 1: user-friendly error with Retry */}
         <AnimatePresence>
           {error && (
             <motion.div
@@ -429,7 +429,7 @@ export function Workspace() {
                 We couldn&apos;t load your saved sessions right now.
               </p>
               <p className="mx-auto mt-1.5 max-w-sm text-[12.5px]" style={{ color: T.textSec, fontFamily: SYS_FONT }}>
-                Your sessions are still on the server — this is a temporary connection issue.
+                Your sessions are still on the server - this is a temporary connection issue.
               </p>
               <button
                 type="button"
@@ -455,7 +455,7 @@ export function Workspace() {
               <FolderOpen className="h-4 w-4 text-[var(--accent)]" />
               <h2 className="text-[13px] font-semibold text-[var(--text-primary)]">Saved Sessions</h2>
               <span className="text-[11px] text-[var(--text-secondary)]">
-                <span className="font-mono text-[var(--accent)]">{error ? "—" : sessions.length}</span> stored
+                <span className="font-mono text-[var(--accent)]">{error ? "-" : sessions.length}</span> stored
               </span>
             </div>
             <Button
@@ -526,7 +526,7 @@ export function Workspace() {
                             <div>mech: {s.summary.mechanism}</div>
                           )}
                           {!s.summary.cvPoints && s.summary.scanRate == null && s.summary.mechanism == null && (
-                            <div className="text-[var(--text-secondary)]">—</div>
+                            <div className="text-[var(--text-secondary)]">-</div>
                           )}
                         </div>
                       </TableCell>
@@ -594,7 +594,7 @@ export function Workspace() {
             <li className="flex items-start gap-2">
               <span className="inline-block h-1 w-1 rounded-full bg-[var(--accent)] mt-1.5 shrink-0" />
               <span>
-                Note: session saving is currently shared across all users of this preview — everyone sees the same saved sessions. Individual accounts are planned.
+                Note: session saving is currently shared across all users of this preview - everyone sees the same saved sessions. Individual accounts are planned.
               </span>
             </li>
           </ul>
@@ -753,7 +753,7 @@ export function Workspace() {
   );
 }
 
-/* ══ IncludeCheckbox — small sub-component for the save dialog ═══════════════ */
+/* ══ IncludeCheckbox - small sub-component for the save dialog ═══════════════ */
 function IncludeCheckbox({
   checked,
   onChange,

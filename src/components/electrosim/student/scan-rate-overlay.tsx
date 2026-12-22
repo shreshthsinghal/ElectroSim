@@ -26,7 +26,7 @@ import {
 import type { SolverId, SimulationResponse } from "@/lib/electrosim-types";
 import { useElectrosimStore } from "@/lib/store";
 
-/* ══ Theme tokens — single unified accent system ══════════════════════════ */
+/* ══ Theme tokens - single unified accent system ══════════════════════════ */
 const T = {
   bg: "var(--bg)",
   surface: "var(--bg-subtle)",
@@ -42,7 +42,7 @@ const T = {
 /* ══ Sans font stack (replaces font-mono everywhere) ═══════════════════════ */
 const SANS = "system-ui, sans-serif";
 
-/* ══ Chart curve palette — all derived from var(--accent) for unity ════════ */
+/* ══ Chart curve palette - all derived from var(--accent) for unity ════════ */
 const CURVE_COLORS = [
   "var(--accent)",
   "color-mix(in srgb, var(--accent) 78%, var(--text-secondary))",
@@ -52,7 +52,7 @@ const CURVE_COLORS = [
   "color-mix(in srgb, var(--accent) 52%, var(--bg-subtle))",
 ];
 
-/* ══ Solver definitions — role-aware ══════════════════════════════════════ */
+/* ══ Solver definitions - role-aware ══════════════════════════════════════ */
 const SOLVER_TECHNICAL: Record<SolverId, { label: string; desc: string }> = {
   bdf: { label: "FIRM (BDF)", desc: "Non-uniform sinh grid · 50 nodes" },
   newton: { label: "Crank-Nicolson", desc: "Implicit · 200 nodes" },
@@ -90,7 +90,7 @@ interface MultiScanResponse {
 
 /* ══ Formatting helpers ══════════════════════════════════════════════════════ */
 function fmt(v: number | null | undefined, digits = 2): string {
-  if (v == null || Number.isNaN(v)) return "—";
+  if (v == null || Number.isNaN(v)) return "-";
   if (Math.abs(v) >= 1000) return v.toExponential(digits);
   if (Math.abs(v) < 0.001 && v !== 0) return v.toExponential(digits);
   return v.toFixed(digits);
@@ -122,7 +122,7 @@ function niceTicks(min: number, max: number, count = 5): number[] {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * usePrefersReducedMotion — lazy initial read + live listener.
+ * usePrefersReducedMotion - lazy initial read + live listener.
  * Returns true when the user has requested reduced motion.
  * ════════════════════════════════════════════════════════════════════════════ */
 function usePrefersReducedMotion(): boolean {
@@ -141,7 +141,7 @@ function usePrefersReducedMotion(): boolean {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * MultiCvChart — overlays multiple CV curves on a single SVG canvas
+ * MultiCvChart - overlays multiple CV curves on a single SVG canvas
  * ════════════════════════════════════════════════════════════════════════════ */
 interface MultiCvChartProps {
   series: { scanRate: number; data: { potential: number; current: number }[]; color: string }[];
@@ -363,7 +363,7 @@ export function ScanRateOverlay() {
   const isResearcher = role === "researcher";
   const [showTechnical, setShowTechnical] = useState(isResearcher);
 
-  // Fix 6: kcat=0 default — this exercise demonstrates Randles-Ševčík linearity,
+  // Fix 6: kcat=0 default - this exercise demonstrates Randles-Ševčík linearity,
   // a diffusion-controlled phenomenon; kcat=0 ensures clean reversible CVs.
   const [kcat, setKcat] = useState(0);
   const [solver, setSolver] = useState<SolverId>("bdf");
@@ -406,7 +406,7 @@ export function ScanRateOverlay() {
       const results: MultiScanResult[] = [];
       for (let i = 0; i < selectedRates.length; i++) {
         const scanRate = selectedRates[i];
-        if (id !== reqIdRef.current) return; // superseded — abort silently
+        if (id !== reqIdRef.current) return; // superseded - abort silently
         setProgress({ current: i + 1, total: selectedRates.length, rate: scanRate });
 
         const resp = await fetch("/api/simulate", {
@@ -580,7 +580,7 @@ export function ScanRateOverlay() {
               </p>
             </div>
 
-            {/* Solver — role-aware with technical toggle */}
+            {/* Solver - role-aware with technical toggle */}
             <div className="lg:col-span-4">
               <div className="mb-2 flex items-center gap-1.5">
                 <Cpu className="h-3.5 w-3.5" style={{ color: T.accent }} />
@@ -602,7 +602,7 @@ export function ScanRateOverlay() {
                 {SOLVER_ORDER.map((sid) => {
                   const labels = (isResearcher || showTechnical ? SOLVER_TECHNICAL : SOLVER_PLAIN)[sid];
                   const active = solver === sid;
-                  // Fix 5: simple border styling — no glow/shadow on selected items.
+                  // Fix 5: simple border styling - no glow/shadow on selected items.
                   return (
                     <button
                       key={sid}
@@ -632,7 +632,7 @@ export function ScanRateOverlay() {
               </div>
             </div>
 
-            {/* nElectrons — same accent as solver (Fix 2) */}
+            {/* nElectrons - same accent as solver (Fix 2) */}
             <div className="lg:col-span-3">
               <label className="text-[11.5px] font-semibold uppercase tracking-wider mb-2 block" style={{ color: T.textSec }}>n Electrons</label>
               <div
@@ -738,7 +738,7 @@ export function ScanRateOverlay() {
             </div>
           </div>
 
-          {/* Run button row — Fix 3: no API endpoint in copy. Fix 8: progress text. */}
+          {/* Run button row - Fix 3: no API endpoint in copy. Fix 8: progress text. */}
           <div
             className="mt-5 pt-5 border-t flex flex-wrap items-center justify-between gap-3"
             style={{ borderColor: T.border }}
@@ -774,7 +774,7 @@ export function ScanRateOverlay() {
           )}
         </div>
 
-        {/* Loading state — Fix 8: progress indicator with current scan rate. */}
+        {/* Loading state - Fix 8: progress indicator with current scan rate. */}
         <AnimatePresence mode="wait">
           {loading && !data && (
             <motion.div
@@ -789,7 +789,7 @@ export function ScanRateOverlay() {
               <Loader2 className="h-6 w-6 animate-spin" style={{ color: T.accent }} />
               <span className="text-[12px]" style={{ color: T.textSec }}>
                 {progress
-                  ? `Running ${progress.current} of ${progress.total} — solving at ${progress.rate} mV/s…`
+                  ? `Running ${progress.current} of ${progress.total} - solving at ${progress.rate} mV/s…`
                   : `Solving diffusion equations for ${selectedRates.length} scan rates…`}
               </span>
               {progress && (
@@ -832,7 +832,7 @@ export function ScanRateOverlay() {
             </motion.div>
           )}
 
-          {/* Results — Fix 9: cross-fade from empty state to results. */}
+          {/* Results - Fix 9: cross-fade from empty state to results. */}
           {data && (
             <motion.div
               key="results"
@@ -906,7 +906,7 @@ export function ScanRateOverlay() {
                   <div className="flex items-center gap-2 mb-2">
                     <Layers className="h-4 w-4" style={{ color: T.accent }} />
                     <h2 className="text-[13px] font-semibold" style={{ color: T.text }}>CV Overlay</h2>
-                    <span className="text-[11px]" style={{ color: T.textSec }}>— {series.length} curves</span>
+                    <span className="text-[11px]" style={{ color: T.textSec }}>- {series.length} curves</span>
                   </div>
                   <MultiCvChart series={series} height={360} />
                 </div>

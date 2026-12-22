@@ -132,7 +132,7 @@ def line_chart(s, l, t, w, h, cats, series, title=""):
     return ch
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 1 — TITLE (dark)
+# SLIDE 1 - TITLE (dark)
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s, DARK)
 # Subtle CV curve in background
@@ -145,7 +145,7 @@ txt(s, 1.5, 3.9, 10, 0.4, "A Validation Walkthrough for Electrocatalysis Researc
 txt(s, 1.5, 5.8, 10, 0.3, "Presenter: _______________   Date: _______________", 10, RGBColor(0x50, 0x50, 0x50))
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 2 — AGENDA (numbered circles)
+# SLIDE 2 - AGENDA (numbered circles)
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 txt(s, 0.8, 0.5, 11, 0.6, "Four Steps: From the Science to the Proof", 28, CHARCOAL, True)
@@ -161,7 +161,7 @@ for i,(num,t,d,c) in enumerate(items):
 footer(s, 2)
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 3 — WHY CV (two-column: text + native line chart)
+# SLIDE 3 - WHY CV (two-column: text + native line chart)
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 txt(s, 0.8, 0.5, 11, 0.6, "CV Turns an Invisible Reaction Into a Readable Curve", 24, CHARCOAL, True)
@@ -179,7 +179,7 @@ line_chart(s, 6.8, 1.6, 5.8, 4.5, ["-0.6V","-0.3V","0V","+0.3V","+0.6V"],
 footer(s, 3)
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 4 — EC' MECHANISM (two-box process diagram)
+# SLIDE 4 - EC' MECHANISM (two-box process diagram)
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 txt(s, 0.8, 0.5, 11, 0.6, "One Molecule, Reused Again and Again \u2014 That's What Makes It Catalytic", 22, CHARCOAL, True)
@@ -204,7 +204,7 @@ txt(s, 0.8, 4.9, 11, 0.5, "This regeneration loop is why the current can climb m
 footer(s, 4, "Sav\u00e9ant & Costentin")
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 5 — TWO REGIMES (side-by-side comparison cards with native charts)
+# SLIDE 5 - TWO REGIMES (side-by-side comparison cards with native charts)
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 txt(s, 0.8, 0.5, 11, 0.6, "Fast Catalysis Turns a Peak Into a Plateau", 26, CHARCOAL, True)
@@ -223,7 +223,7 @@ txt(s, 7.0, 5.3, 5.0, 0.4, "\u03BB = k_cat \u00D7 RT / (nFv) \u2014 large k_cat 
 footer(s, 5, "Nicholson & Shain, 1964; Sav\u00e9ant & Costentin")
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 6 — MEET ELECTROSIM (horizontal sequence)
+# SLIDE 6 - MEET ELECTROSIM (horizontal sequence)
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 txt(s, 0.8, 0.5, 11, 0.6, "One Platform, From Raw Simulation to Validated Kinetics", 24, CHARCOAL, True)
@@ -241,7 +241,7 @@ for i in range(5):
 footer(s, 6)
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 7 — HOW WE'LL PROVE IT (3-step numbered flow)
+# SLIDE 7 - HOW WE'LL PROVE IT (3-step numbered flow)
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 txt(s, 0.8, 0.5, 11, 0.6, "We'll Type the Numbers Live \u2014 You'll Watch Them Match", 24, CHARCOAL, True)
@@ -257,7 +257,7 @@ for i,(num,t,d,c) in enumerate(steps):
 footer(s, 7)
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 8 — DEMO 1 SETUP (big-stat callout)
+# SLIDE 8 - DEMO 1 SETUP (big-stat callout)
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 txt(s, 0.8, 0.5, 11, 0.6, "First, the Classical Case Everyone Trusts", 26, CHARCOAL, True)
@@ -276,7 +276,7 @@ txt(s, 4.6, 5.65, 3.8, 0.5, "\u23F8 Pause \u2014 enter these values live", 11, A
 footer(s, 8, "Nicholson & Shain, 1964")
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 9 — DEMO 1 RESULT (native bar chart + table)
+# SLIDE 9 - DEMO 1 RESULT (native bar chart + table)
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 txt(s, 0.8, 0.5, 11, 0.6, "ElectroSim Matches Published Theory Within 5%", 24, CHARCOAL, True)
@@ -292,7 +292,7 @@ txt(s, 8.5, 4.6, 4, 0.6, "All three metrics pass with < 5% deviation against Nic
 footer(s, 9, "Nicholson & Shain, 1964")
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 10 — DEMO 2 SETUP (big-stat callout)
+# SLIDE 10 - DEMO 2 SETUP (big-stat callout)
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 txt(s, 0.8, 0.5, 11, 0.6, "Now, the Harder Case \u2014 No Peak to Measure", 26, CHARCOAL, True)
@@ -309,7 +309,7 @@ txt(s, 4.6, 6.05, 3.8, 0.5, "\u23F8 Pause \u2014 enter these values live", 11, A
 footer(s, 10, "Sav\u00e9ant & Costentin")
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 11 — DEMO 2 RESULT (native bar chart)
+# SLIDE 11 - DEMO 2 RESULT (native bar chart)
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 txt(s, 0.8, 0.5, 11, 0.6, "FOWA Recovers the Right Answer Within 6%", 26, CHARCOAL, True)
@@ -321,7 +321,7 @@ txt(s, 3.2, 5.7, 6.5, 0.6, "\u2713 6.10% deviation \u2014 well inside the accept
 footer(s, 11, "Sav\u00e9ant & Costentin")
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 12 — AI ENGINE: WHAT DATA (3-stage timeline)
+# SLIDE 12 - AI ENGINE: WHAT DATA (3-stage timeline)
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 txt(s, 0.8, 0.5, 11, 0.6, "Real-Time Data \u2014 Captured During the Reaction, Not Before or After", 20, CHARCOAL, True)
@@ -341,7 +341,7 @@ txt(s, 1.1, 4.5, 11, 1.8, "The AI Engine analyzes real cyclic voltammogram data:
 footer(s, 12)
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 13 — AI ENGINE LIVE RESULT
+# SLIDE 13 - AI ENGINE LIVE RESULT
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 txt(s, 0.8, 0.5, 11, 0.6, "The AI Engine Correctly Identifies the Reaction in Seconds", 22, CHARCOAL, True)
@@ -358,7 +358,7 @@ txt(s, 0.8, 6.3, 11, 0.3, "[Live screenshot area \u2014 insert during rehearsal]
 footer(s, 13, "J. Chem. Educ., 2024")
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 14 — FULL SCORECARD (full-width table)
+# SLIDE 14 - FULL SCORECARD (full-width table)
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 txt(s, 0.5, 0.3, 12, 0.5, "14 of 16 Literature Benchmarks Passed", 24, CHARCOAL, True)
@@ -379,7 +379,7 @@ txt(s, 3.7, 6.05, 5.5, 0.6, "14 of 16 passed (87.5%)", 14, GREEN, True, al=PP_AL
 footer(s, 14, "Nicholson & Shain, 1964; Sav\u00e9ant & Costentin; J. Chem. Educ., 2024")
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 15 — LIMITATIONS (2x2 grid)
+# SLIDE 15 - LIMITATIONS (2x2 grid)
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 txt(s, 0.8, 0.5, 11, 0.6, "Where ElectroSim Still Has Room to Grow", 26, CHARCOAL, True)
@@ -398,7 +398,7 @@ for i,(t,d) in enumerate(lims):
 footer(s, 15)
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 16 — WHERE NEXT
+# SLIDE 16 - WHERE NEXT
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 txt(s, 0.8, 0.5, 11, 0.6, "Next: Real Electron-Transfer Kinetics", 26, CHARCOAL, True)
@@ -415,7 +415,7 @@ for i,(t,d,c) in enumerate(roadmap):
 footer(s, 16)
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 17 — THANK YOU (dark, mirrors slide 1)
+# SLIDE 17 - THANK YOU (dark, mirrors slide 1)
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s, DARK)
 txt(s, 2.5, 2.5, 8, 1.0, "Thank You", 36, WHITE, True, al=PP_ALIGN.CENTER)
@@ -423,7 +423,7 @@ txt(s, 2.5, 3.5, 8, 0.5, "Questions & Discussion", 16, RGBColor(0x80, 0x80, 0x80
 txt(s, 2.5, 5.0, 8, 0.4, "https://es-fe-nu.vercel.app  |  github.com/shreshthsinghal/ElectroSim", 11, RGBColor(0x50, 0x50, 0x50), al=PP_ALIGN.CENTER)
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 18 — REFERENCES
+# SLIDE 18 - REFERENCES
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 txt(s, 0.8, 0.5, 11, 0.6, "References", 28, CHARCOAL, True)

@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { SimulationRequest, SimulationResponse, SolverId } from "@/lib/electrosim-types";
 
-/** User role — determines which features are visible. */
+/** User role - determines which features are visible. */
 export type UserRole = "student" | "professor" | "researcher";
 
 /** Top-level view. "landing" = marketing page, "role-select" = role picker. */

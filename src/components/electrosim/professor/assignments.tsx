@@ -53,7 +53,7 @@ import type { SimulationResponse, SolverId } from "@/lib/electrosim-types";
 import { cn } from "@/lib/utils";
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Theme tokens — fully CSS-variable driven (AppShell injects --bg / --bg-subtle
+ * Theme tokens - fully CSS-variable driven (AppShell injects --bg / --bg-subtle
  * / --border / --text-primary / --text-secondary / --accent / --accent-contrast
  * for both light & dark themes). Single accent color, no per-card hues.
  * ════════════════════════════════════════════════════════════════════════════ */
@@ -130,14 +130,14 @@ function useCountUp(value: number, duration = 600): number {
  * Mechanism options (must match quiz.tsx)
  * ════════════════════════════════════════════════════════════════════════════ */
 const MECHANISMS = [
-  { id: "E",        label: "E — Reversible electron transfer" },
-  { id: "Quasi-E",  label: "Quasi-E — Sluggish electron transfer" },
-  { id: "EC",       label: "EC — E followed by chemical step" },
-  { id: "CE",       label: "CE — Chemical step then E" },
-  { id: "ECE",      label: "ECE — E-C-E cascade" },
-  { id: "EE",       label: "EE — Two successive electron transfers" },
-  { id: "EC'",      label: "EC' — Catalytic regeneration" },
-  { id: "ECEC",     label: "ECEC — E-C-E-C chain" },
+  { id: "E",        label: "E - Reversible electron transfer" },
+  { id: "Quasi-E",  label: "Quasi-E - Sluggish electron transfer" },
+  { id: "EC",       label: "EC - E followed by chemical step" },
+  { id: "CE",       label: "CE - Chemical step then E" },
+  { id: "ECE",      label: "ECE - E-C-E cascade" },
+  { id: "EE",       label: "EE - Two successive electron transfers" },
+  { id: "EC'",      label: "EC' - Catalytic regeneration" },
+  { id: "ECEC",     label: "ECEC - E-C-E-C chain" },
 ] as const;
 
 const MECH_COLOR: Record<string, string> = {
@@ -159,7 +159,7 @@ const SOLVERS: { id: SolverId; label: string; short: string }[] = [
 ];
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Assignment type — matches Prisma schema
+ * Assignment type - matches Prisma schema
  * ════════════════════════════════════════════════════════════════════════════ */
 interface AssignmentRow {
   id: string;
@@ -459,7 +459,7 @@ export function Assignments() {
               <ClipboardList className="h-3 w-3" style={{ color: T.textSec }} />
               Teaching
             </div>
-            {/* Fix 4: page title uses var(--text-primary) — high contrast. */}
+            {/* Fix 4: page title uses var(--text-primary) - high contrast. */}
             <h1
               className="text-[22px] font-bold tracking-tight"
               style={{ color: T.text, fontFamily: SYS_FONT }}
@@ -503,7 +503,7 @@ export function Assignments() {
           </div>
         </div>
 
-        {/* ══ Stats row — Fix 2: three-state logic (loading/loaded/error) ══ */}
+        {/* ══ Stats row - Fix 2: three-state logic (loading/loaded/error) ══ */}
         <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <StatCard
             icon={ClipboardList}
@@ -531,7 +531,7 @@ export function Assignments() {
           />
         </div>
 
-        {/* ══ Content area — three distinct states ══════════════════════ */}
+        {/* ══ Content area - three distinct states ══════════════════════ */}
         <AnimatePresence mode="wait">
           {loading ? (
             // ── LOADING state: skeleton placeholders, not zeros ─────────
@@ -624,7 +624,7 @@ export function Assignments() {
                                 fontFamily: SYS_FONT,
                               }}
                             >
-                              {a.expectedMechanism || "—"}
+                              {a.expectedMechanism || "-"}
                             </Badge>
                           </TableCell>
                           <TableCell className="px-3 py-2.5 text-right text-[13px] tabular-nums" style={{ color: T.text, fontFamily: SYS_FONT }}>
@@ -658,7 +658,7 @@ export function Assignments() {
                             )}
                           </TableCell>
                           <TableCell className="px-3 py-2.5 text-[11.5px] tabular-nums" style={{ color: T.textSec, fontFamily: SYS_FONT }}>
-                            {a.dueDate ? formatDate(a.dueDate) : <span style={{ color: T.textMuted }}>—</span>}
+                            {a.dueDate ? formatDate(a.dueDate) : <span style={{ color: T.textMuted }}>-</span>}
                           </TableCell>
                           <TableCell className="px-3 py-2.5 text-right">
                             <div className="inline-flex items-center gap-1">
@@ -723,7 +723,7 @@ export function Assignments() {
                 <Input
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  placeholder="e.g. Lab 4 — Identify the catalytic mechanism"
+                  placeholder="e.g. Lab 4 - Identify the catalytic mechanism"
                   className="outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                   style={{ background: T.bg, color: T.text, border: `1px solid ${T.border}`, fontFamily: SYS_FONT }}
                 />
@@ -761,7 +761,7 @@ export function Assignments() {
                     {MECHANISMS.map((m) => (
                       <SelectItem key={m.id} value={m.id}>
                         <span className="mr-1.5 font-semibold" style={{ color: MECH_COLOR[m.id] }}>{m.id}</span>
-                        <span className="text-[12px]" style={{ color: T.textSec }}>{m.label.split("—")[1]?.trim()}</span>
+                        <span className="text-[12px]" style={{ color: T.textSec }}>{m.label.split("-")[1]?.trim()}</span>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1021,8 +1021,8 @@ export function Assignments() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * StatCard — neutral treatment (Fix 5: no per-card color variation).
- * Three-state: loading (skeleton), loaded (count-up number), error (—).
+ * StatCard - neutral treatment (Fix 5: no per-card color variation).
+ * Three-state: loading (skeleton), loaded (count-up number), error (-).
  * ════════════════════════════════════════════════════════════════════════════ */
 function StatCard({
   icon: Icon,
@@ -1059,7 +1059,7 @@ function StatCard({
             style={{ background: T.surfaceAlt }}
           />
         ) : state === "error" ? (
-          <span style={{ color: T.textMuted }}>—</span>
+          <span style={{ color: T.textMuted }}>-</span>
         ) : (
           displayValue
         )}
@@ -1069,7 +1069,7 @@ function StatCard({
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * TableSkeleton — loading state for the table (Fix 2: skeleton, not zeros).
+ * TableSkeleton - loading state for the table (Fix 2: skeleton, not zeros).
  * ════════════════════════════════════════════════════════════════════════════ */
 function TableSkeleton() {
   return (
@@ -1102,7 +1102,7 @@ function TableSkeleton() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * ErrorState — actionable copy + Retry button (Fix 1).
+ * ErrorState - actionable copy + Retry button (Fix 1).
  * Never shows the raw HTTP status code to the user.
  * ════════════════════════════════════════════════════════════════════════════ */
 function ErrorState({ onRetry, reduced }: { onRetry: () => void; reduced: boolean }) {
@@ -1144,7 +1144,7 @@ function ErrorState({ onRetry, reduced }: { onRetry: () => void; reduced: boolea
         We couldn&apos;t load your assignments right now.
       </p>
       <p className="mx-auto mt-1.5 max-w-sm text-[12.5px]" style={{ color: T.textSec, fontFamily: SYS_FONT }}>
-        Your assignments and submissions are still on the server — this is a temporary connection issue.
+        Your assignments and submissions are still on the server - this is a temporary connection issue.
       </p>
       <button
         type="button"
@@ -1170,7 +1170,7 @@ function ErrorState({ onRetry, reduced }: { onRetry: () => void; reduced: boolea
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * EmptyState — genuine empty case (fetch succeeded, zero assignments).
+ * EmptyState - genuine empty case (fetch succeeded, zero assignments).
  * Kept as-is per audit (clipboard icon + "No assignments yet" + next action).
  * ════════════════════════════════════════════════════════════════════════════ */
 function EmptyState({ onCreate }: { onCreate: () => void }) {
@@ -1216,7 +1216,7 @@ function EmptyState({ onCreate }: { onCreate: () => void }) {
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
- * CSV parser — accepts "potential,current" per line (comma, semicolon, or whitespace)
+ * CSV parser - accepts "potential,current" per line (comma, semicolon, or whitespace)
  * ────────────────────────────────────────────────────────────────────────── */
 function parseCsvCv(text: string): CvPoint[] {
   if (!text.trim()) return [];

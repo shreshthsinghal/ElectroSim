@@ -19,7 +19,7 @@ import QUIZ_CVS from "@/lib/quiz-cvs.json";
 import { cn } from "@/lib/utils";
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Theme tokens — fully CSS-variable driven (AppShell injects --bg / --bg-subtle
+ * Theme tokens - fully CSS-variable driven (AppShell injects --bg / --bg-subtle
  * / --border / --text-primary / --text-secondary / --accent / --accent-contrast
  * for both light & dark themes). Single accent color, no per-mechanism hues in
  * the UI chrome (mechanism colors are only used as small ID chips on the cards).
@@ -68,7 +68,7 @@ function useCountUp(value: number, duration = 600): number {
 
   useEffect(() => {
     if (reduced) {
-      // No animation — sync via the fromRef so the next non-reduced change
+      // No animation - sync via the fromRef so the next non-reduced change
       // starts from the right place. We DON'T call setDisplay here to avoid
       // a cascading-render lint violation; the render below handles it.
       fromRef.current = value;
@@ -77,7 +77,7 @@ function useCountUp(value: number, duration = 600): number {
     const from = fromRef.current;
     const to = value;
     if (from === to) {
-      // Already at the target — nothing to animate. Don't call setDisplay
+      // Already at the target - nothing to animate. Don't call setDisplay
       // (avoids cascading-render lint violation).
       return;
     }
@@ -129,7 +129,7 @@ const MECHANISMS: MechanismPreset[] = [
       "A single, fast electron transfer with no coupled chemistry. The hallmark is a perfectly symmetric 'duck' with |i_pa/i_pc| ≈ 1 and ΔE_p ≈ 59 mV (1 e⁻).",
     hints: ["Symmetric duck shape", "|i_pa/i_pc| ≈ 1", "ΔE_p ≈ 59/n mV", "Peaks grow as √v"],
     shapeExplanation:
-      "The forward and reverse peaks are mirror images — fast electron transfer means the reduced species is immediately re-oxidized on the return scan, giving equal peak heights and the canonical 59 mV separation.",
+      "The forward and reverse peaks are mirror images - fast electron transfer means the reduced species is immediately re-oxidized on the return scan, giving equal peak heights and the canonical 59 mV separation.",
     color: "#10B981",
   },
   {
@@ -173,7 +173,7 @@ const MECHANISMS: MechanismPreset[] = [
       "An electron transfer, then a chemical step, then a second electron transfer. The CV often shows a merged or shifted wave with reduced return peak and sometimes a shoulder.",
     hints: ["Forward current above a one-electron wave, or a second wave", "Reduced return peak for the first couple", "A new return peak may appear for the second couple", "Two electrons per molecule when the C step is fast"],
     shapeExplanation:
-      "The first electron transfer creates a species that reacts chemically, and the product of that reaction is itself electroactive — accepting a second electron. If the product is easier to reduce, both electrons flow in one enhanced wave; if it is harder, a second wave appears at more negative potential. Either way the first couple's return peak shrinks.",
+      "The first electron transfer creates a species that reacts chemically, and the product of that reaction is itself electroactive - accepting a second electron. If the product is easier to reduce, both electrons flow in one enhanced wave; if it is harder, a second wave appears at more negative potential. Either way the first couple's return peak shrinks.",
     color: "#A855F7",
   },
   {
@@ -184,7 +184,7 @@ const MECHANISMS: MechanismPreset[] = [
       "The classic catalytic mechanism. The chemical step regenerates the starting material, producing an S-shaped wave with a plateau and NO return peak.",
     hints: ["S-shape / plateau", "No return peak", "λ ≫ 0.5 (fully catalytic)", "Plateau current ∝ √k_cat (i = nFAC√(Dk_cat))"],
     shapeExplanation:
-      "The chemical step regenerates the oxidized starting material from the reduced product, so the electrode never depletes the electroactive species. Instead of a peaked duck, you see a sigmoidal wave that plateaus at a current proportional to √k_cat (independent of scan rate) — and no return peak at all.",
+      "The chemical step regenerates the oxidized starting material from the reduced product, so the electrode never depletes the electroactive species. Instead of a peaked duck, you see a sigmoidal wave that plateaus at a current proportional to √k_cat (independent of scan rate) - and no return peak at all.",
     color: "#F59E0B",
   },
   {
@@ -203,7 +203,7 @@ const MECHANISMS: MechanismPreset[] = [
     label: "ECEC",
     fullLabel: "ECEC (E-C-E-C chain)",
     description:
-      "Two electron transfers each followed by a chemical step. The CV shows a broad, asymmetric wave with a partially suppressed return — intermediate between ECE and EC'.",
+      "Two electron transfers each followed by a chemical step. The CV shows a broad, asymmetric wave with a partially suppressed return - intermediate between ECE and EC'.",
     hints: ["Broadened / merged forward wave", "Strongly suppressed return peak", "Catalytic-like plateau at high k_cat", "Asymmetric vs pure EE"],
     shapeExplanation:
       "Each of the two electron transfers is followed by a chemical step, so both forward waves are broadened and both return peaks are suppressed. The result is intermediate between ECE (single broadened wave) and EC' (full catalytic plateau).",
@@ -250,7 +250,7 @@ export function Quiz() {
   const [score, setScore] = useState({ correct: 0, total: 0 });
   const [streak, setStreak] = useState(0);
 
-  // Last N mechanism IDs shown — used to avoid immediate repetition.
+  // Last N mechanism IDs shown - used to avoid immediate repetition.
   const recentIdsRef = useRef<string[]>([]);
   const RECENT_LIMIT = 3;
 
@@ -322,7 +322,7 @@ export function Quiz() {
   }, []);
 
   // Keyboard support: number keys 1-8 select mechanisms. Enter/Space on the
-  // "Next Question" button are handled natively by the <button> element — we
+  // "Next Question" button are handled natively by the <button> element - we
   // don't capture them globally to avoid double-firing.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -370,7 +370,7 @@ export function Quiz() {
               <HelpCircle className="h-3 w-3" style={{ color: T.textSec }} />
               Mechanism Quiz
             </div>
-            {/* Fix 1: page title uses var(--text-primary) — high contrast in
+            {/* Fix 1: page title uses var(--text-primary) - high contrast in
                 both themes, matching Dashboard / Glossary / Progress. */}
             <h1
               className="text-[22px] font-bold tracking-tight"
@@ -383,7 +383,7 @@ export function Quiz() {
             </p>
           </div>
 
-          {/* ══ Stat cards — Fix 2: neutral by default, semantic color only
+          {/* ══ Stat cards - Fix 2: neutral by default, semantic color only
               after the student has actually answered ≥1 question. ═══════ */}
           <div className="flex items-center gap-2">
             <StatCard
@@ -545,7 +545,7 @@ export function Quiz() {
                       </div>
                     </div>
 
-                    {/* Real simulation parameters — now appropriate to show,
+                    {/* Real simulation parameters - now appropriate to show,
                         since the guessing part is over (CORRECTION fix). */}
                     {question.meta && (
                       <div
@@ -613,7 +613,7 @@ export function Quiz() {
             >
               <RefreshCw className="h-3.5 w-3.5" /> Reset score
             </button>
-            {/* Tooltip — clarifies this only resets the session, not lifetime stats. */}
+            {/* Tooltip - clarifies this only resets the session, not lifetime stats. */}
             <div
               className="pointer-events-none absolute bottom-full right-0 mb-2 w-56 rounded-lg p-2.5 text-[10.5px] opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100"
               style={{
@@ -624,7 +624,7 @@ export function Quiz() {
               }}
               role="tooltip"
             >
-              Resets this session&apos;s score only — your overall progress and badges are unaffected.
+              Resets this session&apos;s score only - your overall progress and badges are unaffected.
             </div>
           </div>
         </div>
@@ -656,7 +656,7 @@ export function Quiz() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * StatCard — neutral by default; semantic color only when explicitly passed
+ * StatCard - neutral by default; semantic color only when explicitly passed
  * (and only after the student has answered ≥1 question, per Fix 2).
  * Value uses count-up animation.
  * ════════════════════════════════════════════════════════════════════════════ */
@@ -716,7 +716,7 @@ function StatCard({
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * AnswerCard — clean neutral card with correct/wrong/selected reveal states.
+ * AnswerCard - clean neutral card with correct/wrong/selected reveal states.
  * Keyboard-accessible via the underlying <button> (Tab + Enter/Space).
  * Brief scale feedback on click before the reveal animates in.
  * ════════════════════════════════════════════════════════════════════════════ */
@@ -769,7 +769,7 @@ function AnswerCard({
       whileTap={reduced || disabled ? undefined : { scale: 0.96 }}
       onClick={onClick}
       disabled={disabled}
-      aria-label={`Answer ${index + 1}: ${label} — ${subLabel}`}
+      aria-label={`Answer ${index + 1}: ${label} - ${subLabel}`}
       className={cn(
         "relative rounded-lg border px-3 py-2.5 text-left outline-none transition-all duration-200",
         "focus-visible:ring-2 focus-visible:ring-[var(--accent)]",

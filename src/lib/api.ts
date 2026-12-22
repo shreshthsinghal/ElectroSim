@@ -49,7 +49,7 @@ export async function extractParameters(
   });
   if (!resp.ok) {
     const body = await resp.json().catch(() => null);
-    throw new Error(body?.error || "We couldn't analyse this file right now — please try again.");
+    throw new Error(body?.error || "We couldn't analyse this file right now - please try again.");
   }
   return (await resp.json()) as ExtractResponse;
 }

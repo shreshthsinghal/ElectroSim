@@ -42,7 +42,7 @@ const SEMANTIC = {
 
 const EASE = [0.25, 1, 0.5, 1] as const;
 
-/* ══ Backwards-compatible aliases — map old C.xxx references to CSS vars ═ */
+/* ══ Backwards-compatible aliases - map old C.xxx references to CSS vars ═ */
 const C = {
   bg: "var(--bg)",
   surface: "var(--bg-subtle)",
@@ -133,20 +133,20 @@ interface MultiScanResponse {
 
 /* ══ Number formatting helpers ═══════════════════════════════════════════════ */
 function fmt(v: number | null | undefined, digits = 2): string {
-  if (v == null || Number.isNaN(v)) return "—";
+  if (v == null || Number.isNaN(v)) return "-";
   if (Math.abs(v) >= 1000) return v.toExponential(digits);
   if (Math.abs(v) < 0.001 && v !== 0) return v.toExponential(digits);
   return v.toFixed(digits);
 }
 
 function fmtSigned(v: number | null | undefined, digits = 2, suffix = "%"): string {
-  if (v == null || Number.isNaN(v)) return "—";
+  if (v == null || Number.isNaN(v)) return "-";
   const s = v >= 0 ? "+" : "";
   return `${s}${v.toFixed(digits)}${suffix}`;
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * MultiCvChart — overlays multiple CV curves on a single SVG canvas
+ * MultiCvChart - overlays multiple CV curves on a single SVG canvas
  * ════════════════════════════════════════════════════════════════════════════ */
 interface MultiCvChartProps {
   series: { scanRate: number; data: { potential: number; current: number }[]; color: string }[];
@@ -1014,17 +1014,17 @@ function SummaryCard({ data }: { data: MultiScanResponse }) {
         />
         <SummaryItem
           label="Mean k_cat"
-          value={s.meanKCat != null ? `${fmt(s.meanKCat, 2)} s⁻¹` : "—"}
+          value={s.meanKCat != null ? `${fmt(s.meanKCat, 2)} s⁻¹` : "-"}
           color={C.accent2}
         />
         <SummaryItem
           label="k_cat CV%"
-          value={s.kCatCV != null ? `${s.kCatCV.toFixed(2)}%` : "—"}
+          value={s.kCatCV != null ? `${s.kCatCV.toFixed(2)}%` : "-"}
           color={s.kCatCV != null ? cvColor(s.kCatCV) : C.textMuted}
         />
         <SummaryItem
           label="Mean TOF"
-          value={s.meanTOF != null ? `${fmt(s.meanTOF, 2)} s⁻¹` : "—"}
+          value={s.meanTOF != null ? `${fmt(s.meanTOF, 2)} s⁻¹` : "-"}
           color={C.accent}
         />
       </div>
@@ -1067,7 +1067,7 @@ function FowaConsistencyView({
   if (!consistency) {
     return (
       <div className="text-[12px] text-[var(--text-secondary)] py-6 text-center">
-        No FOWA consistency data — need ≥2 catalytic scans with extracted k_cat &gt; 0. Try a higher k_cat value.
+        No FOWA consistency data - need ≥2 catalytic scans with extracted k_cat &gt; 0. Try a higher k_cat value.
       </div>
     );
   }
@@ -1099,12 +1099,12 @@ function FowaConsistencyView({
               <TableCell className="text-[11.5px] font-mono tabular-nums text-[var(--text-primary)]">{r.scanRate}</TableCell>
               <TableCell className="text-[11.5px] font-mono tabular-nums text-[var(--text-secondary)]">{fmt(r.lambda, 2)}</TableCell>
               <TableCell className="text-[11.5px] font-mono tabular-nums text-[var(--text-secondary)]">
-                {r.kCat != null ? fmt(r.kCat, 2) : "—"}
+                {r.kCat != null ? fmt(r.kCat, 2) : "-"}
               </TableCell>
               <TableCell className="text-[11.5px] font-mono tabular-nums text-right" style={{
                 color: r.deviation == null ? C.textMuted : Math.abs(r.deviation) < 10 ? C.accent3 : Math.abs(r.deviation) < 20 ? C.warning : C.danger,
               }}>
-                {r.deviation != null ? fmtSigned(r.deviation, 2) : "—"}
+                {r.deviation != null ? fmtSigned(r.deviation, 2) : "-"}
               </TableCell>
             </TableRow>
           ))}
@@ -1125,7 +1125,7 @@ function FowaConsistencyView({
         <span>
           <span className="text-[#10B981]">CV &lt; 10%</span> = strong scan-rate-independence (good FOWA).
           <span className="text-[#F59E0B]"> 10-20%</span> = acceptable.
-          <span className="text-[#EF4444]"> &gt; 20%</span> = inconsistent — check for kinetic complications.
+          <span className="text-[#EF4444]"> &gt; 20%</span> = inconsistent - check for kinetic complications.
         </span>
       </div>
     </div>

@@ -1,0 +1,17 @@
+# ElectroSim ML, PDE Simulation, and Manuscript Analysis Dependencies
+# Verified exact reference environment (paper/manuscript/paper_stats.json):
+#   OS: Windows 11 (x86-64 CPU, no GPU required)
+#   Python: 3.14.5
+#
+# To install exact reference versions (Python 3.14):
+#   pip install -r ml/requirements.txt
+#
+# All scripts also run cleanly on Python 3.11-3.14 with numpy>=1.26, scipy>=1.12,
+# scikit-learn>=1.4, matplotlib>=3.8, openpyxl>=3.1, pillow>=10.0.
+
+numpy==2.5.3
+scipy==1.18.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+openpyxl==3.1.5
+pillow==13.0.0

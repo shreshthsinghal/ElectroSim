@@ -20,7 +20,7 @@ import { CvChart, CV_CHART_COLORS as C, type CvPoint, type CvAnnotation } from "
 import type { SimulationRequest, SimulationResponse, SolverId } from "@/lib/electrosim-types";
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Solver definitions — labels match parameter-explorer.tsx
+ * Solver definitions - labels match parameter-explorer.tsx
  * ════════════════════════════════════════════════════════════════════════════ */
 const SOLVERS: { id: SolverId; short: string; label: string }[] = [
   { id: "newton", short: "CN",       label: "Crank-Nicolson" },
@@ -59,7 +59,7 @@ const ANN_TOGGLES: AnnToggle[] = [
 ];
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Lecture Mode — full-screen presentation
+ * Lecture Mode - full-screen presentation
  * ════════════════════════════════════════════════════════════════════════════ */
 export function LectureMode() {
   const [scanRate, setScanRate] = useState(DEFAULTS.scanRate);
@@ -260,7 +260,7 @@ export function LectureMode() {
           : `E_pc = ${fmt(Epc ?? cat.potential, 0)} mV\ni_pc = ${fmt(cat.current, 2)} µA`,
       });
     }
-    // A pure catalytic wave has no return peak — nothing to mark.
+    // A pure catalytic wave has no return peak - nothing to mark.
     if (annState.anodic && an && !isCat && an.current < 0) {
       out.push({
         x: an.potential, y: an.current, color: C.secondary, dir: "up",
@@ -411,10 +411,10 @@ export function LectureMode() {
               className="text-[12px] font-bold uppercase tracking-wider"
               style={{ color: isCat ? C.warning : C.ref }}
             >
-              {regime ?? "—"}
+              {regime ?? "-"}
             </span>
             <span className="text-[10.5px] text-[var(--text-secondary)]">
-              λ = {lambda != null ? lambda.toFixed(3) : "—"}
+              λ = {lambda != null ? lambda.toFixed(3) : "-"}
             </span>
           </div>
 
@@ -504,11 +504,11 @@ export function LectureMode() {
 
           {/* Quick readouts */}
           <div className="border-t border-[var(--border)] p-3 space-y-1.5">
-            <ReadoutRow label={isCat ? "i_cat" : "i_pc"} value={ipc != null ? `${ipc.toFixed(2)} µA` : "—"} color={C.primary} />
-            <ReadoutRow label="i_pa" value={ipa != null ? `${ipa.toFixed(2)} µA` : "—"} color={C.secondary} />
-            <ReadoutRow label="E_pc" value={!isCat && Epc != null ? `${Epc.toFixed(0)} mV` : "—"} color={C.primary} />
-            <ReadoutRow label="E_pa" value={Epa != null ? `${Epa.toFixed(0)} mV` : "—"} color={C.secondary} />
-            <ReadoutRow label="ΔE_p" value={deltaEp != null ? `${deltaEp.toFixed(1)} mV` : "—"} color={C.ref} />
+            <ReadoutRow label={isCat ? "i_cat" : "i_pc"} value={ipc != null ? `${ipc.toFixed(2)} µA` : "-"} color={C.primary} />
+            <ReadoutRow label="i_pa" value={ipa != null ? `${ipa.toFixed(2)} µA` : "-"} color={C.secondary} />
+            <ReadoutRow label="E_pc" value={!isCat && Epc != null ? `${Epc.toFixed(0)} mV` : "-"} color={C.primary} />
+            <ReadoutRow label="E_pa" value={Epa != null ? `${Epa.toFixed(0)} mV` : "-"} color={C.secondary} />
+            <ReadoutRow label="ΔE_p" value={deltaEp != null ? `${deltaEp.toFixed(1)} mV` : "-"} color={C.ref} />
           </div>
         </aside>
       </div>
@@ -520,7 +520,7 @@ export function LectureMode() {
             <ValidationChip
               icon={Activity}
               label="Deviation"
-              value={fowaDeviation != null ? `${fowaDeviation.toFixed(2)}%` : (isCat ? "—" : "n/a")}
+              value={fowaDeviation != null ? `${fowaDeviation.toFixed(2)}%` : (isCat ? "-" : "n/a")}
               color={fowaDeviation != null ? (fowaDeviation < 15 ? C.ref : C.warning) : C.textDim}
               hint={isCat ? "FOWA self-consistency" : "reversible regime"}
             />
@@ -700,6 +700,6 @@ function ShortcutRow({ keys, desc }: { keys: string[]; desc: string }) {
  * Helpers
  * ────────────────────────────────────────────────────────────────────────── */
 function fmt(v: number, decimals: number): string {
-  if (!Number.isFinite(v)) return "—";
+  if (!Number.isFinite(v)) return "-";
   return v.toFixed(decimals);
 }

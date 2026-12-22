@@ -249,12 +249,12 @@ def extract(req: AnalysisRequest):
         if delta_E < 100:  → "EC 89.2%, CE 8.4%, ECE 2.4%"   (hardcoded!)
     Since the reversible benchmark is ΔEp = 59 mV, almost every real CV landed
     in the `delta_E < 100` branch and the engine ALWAYS returned "89.2% EC"
-    regardless of input — even for CE signatures.
+    regardless of input - even for CE signatures.
 
     The new implementation uses a multi-feature, data-driven scoring system:
-      1. |ipa/ipc| ratio  — EC: <1 (product consumed); CE: >1 (regeneration)
-      2. ΔEp vs 59 mV     — CE with kinetic control: ΔEp << 59 mV (compressed)
-      3. Pre-wave / slow-foot detection — CE signature (chemical pre-equilibrium)
+      1. |ipa/ipc| ratio  - EC: <1 (product consumed); CE: >1 (regeneration)
+      2. ΔEp vs 59 mV     - CE with kinetic control: ΔEp << 59 mV (compressed)
+      3. Pre-wave / slow-foot detection - CE signature (chemical pre-equilibrium)
     Confidence values, parameters (k₀, α, E°, D) and the overall score are all
     computed FROM THE DATA, so different inputs now produce different outputs.
     ───────────────────────────────────────────────────────────────────────────
@@ -305,7 +305,7 @@ def extract(req: AnalysisRequest):
     delta_E = abs(Epa - Epc) if (ipa_abs > 0 and ipc_abs > 0) else 0.0
 
     # Pre-wave detection: a shoulder (local max) before the main cathodic peak
-    # that is 25–80% of the peak height — a CE pre-equilibrium signature.
+    # that is 25–80% of the peak height - a CE pre-equilibrium signature.
     pre_wave = False
     if len(fwd_cur) > 6 and ipc_abs > 0:
         abs_fwd  = np.abs(fwd_cur)
@@ -347,7 +347,7 @@ def extract(req: AnalysisRequest):
 
     # EC (E then C): following chemistry consumes the product → ipa/ipc < 1.
     # Strengthened when ΔEp > 60 mV (quasi-reversible EC kinetics). Penalised
-    # only when ΔEp is genuinely small (0 < ΔEp < 35) — a CE signature. A
+    # only when ΔEp is genuinely small (0 < ΔEp < 35) - a CE signature. A
     # degenerate ΔEp = 0 (peaks at the same potential, e.g. symmetric data)
     # does NOT penalise EC because it is not a CE indicator.
     if 0 < ratio < 0.90:

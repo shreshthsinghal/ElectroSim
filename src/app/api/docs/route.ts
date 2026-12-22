@@ -49,7 +49,7 @@ const endpoints: EndpointDoc[] = [
       catalystConc: { type: "number", default: 1.0, description: "Catalyst concentration in mM (for TOF calculation)" },
     },
     response: {
-      curveData: "Array<{potential: number, current: number, currentRef: number}> — mV, µA",
+      curveData: "Array<{potential: number, current: number, currentRef: number}> - mV, µA",
       peakData: "{Epa, ipa, Epc, ipc, deltaEp, ipRatio, regime}",
       kineticParams: "{kcat, alpha, k0, D, nElectrons, catalystConc}",
       validation: "Randles-Ševčík (reversible) or FOWA (catalytic) results",
@@ -81,10 +81,10 @@ const endpoints: EndpointDoc[] = [
     },
     response: {
       results: "Array of per-scan-rate results (curveData, ipc, Epc, lambda, regime, tafelSlope, tof, kCatExtracted)",
-      ipVsSqrtV: "Array<{scanRate, sqrtV, ipc}> — Randles-Ševčík plot data",
-      linearFit: "{slope, intercept, r2} — linear regression of iₚ vs √v",
+      ipVsSqrtV: "Array<{scanRate, sqrtV, ipc}> - Randles-Ševčík plot data",
+      linearFit: "{slope, intercept, r2} - linear regression of iₚ vs √v",
       isDiffusionControlled: "Boolean (R² > 0.95)",
-      fowaConsistency: "{kCatValues, meanKCat, stdKCat, cvPercent} — FOWA consistency check",
+      fowaConsistency: "{kCatValues, meanKCat, stdKCat, cvPercent} - FOWA consistency check",
       tafelSummary: "{slopes, meanSlope, stdSlope}",
       summary: "Aggregate statistics",
     },
@@ -97,7 +97,7 @@ const endpoints: EndpointDoc[] = [
     path: "/api/simulate/rde",
     method: "POST",
     description:
-      "Rotating Disk Electrode (RDE) simulation. Produces steady-state sigmoidal current–potential curves using the Levich equation for the mass-transport-limited current. Unlike CV (transient), RDE operates at steady state — the plateau current is set by the rotation rate.",
+      "Rotating Disk Electrode (RDE) simulation. Produces steady-state sigmoidal current–potential curves using the Levich equation for the mass-transport-limited current. Unlike CV (transient), RDE operates at steady state - the plateau current is set by the rotation rate.",
     parameters: {
       rotationRate: { type: "number", default: 400, description: "Rotation rate in RPM" },
       nElectrons: { type: "number", default: 1, description: "Electrons (1, 2, 3)" },
@@ -108,7 +108,7 @@ const endpoints: EndpointDoc[] = [
       nPoints: { type: "number", default: 100, description: "Number of points in the curve" },
     },
     response: {
-      curveData: "Array<{potential, current}> — mV, µA (sigmoid from +200 to -800 mV)",
+      curveData: "Array<{potential, current}> - mV, µA (sigmoid from +200 to -800 mV)",
       levichCurrent: "Limiting current i_L in µA",
       halfWavePotential: "E½ in mV (default -300 mV)",
       parameters: "Echoed input parameters with derived ω in rad/s",
@@ -133,7 +133,7 @@ const endpoints: EndpointDoc[] = [
       diffusionCoeff: { type: "number", default: 1e-5, description: "cm²/s" },
       electrodeArea: { type: "number", default: 0.0707, description: "cm²" },
       kinematicViscosity: { type: "number", default: 0.01, description: "cm²/s" },
-      kineticCurrent: { type: "number", description: "(Mode A) i_K in µA — supply this OR kCat+catalystConc OR measuredCurrents" },
+      kineticCurrent: { type: "number", description: "(Mode A) i_K in µA - supply this OR kCat+catalystConc OR measuredCurrents" },
       kCat: { type: "number", description: "(Mode A) Catalytic rate constant in s⁻¹ (requires catalystConc)" },
       catalystConc: { type: "number", description: "(Mode A) Catalyst concentration in mM" },
       measuredCurrents: { type: "number[]", description: "(Mode B) Measured currents in µA, one per rotation rate" },
@@ -141,10 +141,10 @@ const endpoints: EndpointDoc[] = [
     response: {
       mode: "'simulation' or 'analysis'",
       perRate: "Array<{rotationRate, omegaRadS, sqrtOmega, levichCurrent, measuredCurrent, invCurrent}>",
-      linearFit: "{slope, intercept, r2} — fit of 1/i vs 1/√ω",
+      linearFit: "{slope, intercept, r2} - fit of 1/i vs 1/√ω",
       kineticCurrent: "i_K in µA (extracted from intercept)",
       kCat: "k_cat in s⁻¹ (only if catalystConc provided)",
-      plotData: "{x, y, labels} — chart-ready K-L plot data",
+      plotData: "{x, y, labels} - chart-ready K-L plot data",
     },
     example: {
       request: { rotationRates: [100, 200, 400, 800, 1600], kCat: 50, catalystConc: 1.0, potential: -300 },
@@ -189,9 +189,9 @@ const endpoints: EndpointDoc[] = [
       scanRate: { type: "number", default: 100, description: "Scan rate in mV/s (used for D extraction)" },
     },
     response: {
-      peaks: "Array<{type, potential, current, confidence}> — detected cathodic + anodic peaks",
-      mechanisms: "Array<{type, confidence, reasoning}> — ranked mechanism hypotheses",
-      parameters: "Array<{name, value, uncertainty, confidence}> — extracted k₀, α, E°, D, Cₛ",
+      peaks: "Array<{type, potential, current, confidence}> - detected cathodic + anodic peaks",
+      mechanisms: "Array<{type, confidence, reasoning}> - ranked mechanism hypotheses",
+      parameters: "Array<{name, value, uncertainty, confidence}> - extracted k₀, α, E°, D, Cₛ",
       confidence: "{overall, peakDetection, mechanismID, parameterFit, dataQuality}",
       engineVersion: "'v5-trained (es-mech-v1.1)'",
     },
@@ -215,10 +215,10 @@ const endpoints: EndpointDoc[] = [
       capacitiveSlope: { type: "number", default: 0, description: "Capacitive slope in µA/mV (for subtract_capacitive)" },
     },
     response: {
-      processedData: "Array<{potential, current}> — processed CV data",
-      originalData: "Array<{potential, current}> — original input data",
+      processedData: "Array<{potential, current}> - processed CV data",
+      originalData: "Array<{potential, current}> - original input data",
       operationsApplied: "Array of operation names actually applied",
-      baselineFit: "{type, coefficients} — baseline fit (only if 'baseline' was applied)",
+      baselineFit: "{type, coefficients} - baseline fit (only if 'baseline' was applied)",
     },
     example: {
       request: {
@@ -382,13 +382,13 @@ export async function GET() {
     version: "v3",
     baseUrl: "/api",
     description:
-      "ElectroSim is a web-based electrochemistry simulation platform. This API exposes CV simulation (Crank-Nicolson, FIRM-BDF, FIRM-Adam solvers), RDE/Levich simulation, Koutecký-Levich analysis, AI mechanism detection, data processing (Savitzky-Golay smoothing, baseline correction), and assignment/grading management for professors. All endpoints accept and return JSON. Simulations run entirely on Vercel serverless — no Python backend required.",
+      "ElectroSim is a web-based electrochemistry simulation platform. This API exposes CV simulation (Crank-Nicolson, FIRM-BDF, FIRM-Adam solvers), RDE/Levich simulation, Koutecký-Levich analysis, AI mechanism detection, data processing (Savitzky-Golay smoothing, baseline correction), and assignment/grading management for professors. All endpoints accept and return JSON. Simulations run entirely on Vercel serverless - no Python backend required.",
     endpoints,
   };
 
   return NextResponse.json(docs, {
     headers: {
-      "Cache-Control": "public, max-age=300", // cache 5 min — docs are stable
+      "Cache-Control": "public, max-age=300", // cache 5 min - docs are stable
     },
   });
 }

@@ -25,7 +25,7 @@ const EASE = [0.25, 1, 0.5, 1] as const;
 const SANS = "system-ui, sans-serif";
 
 /* ════════════════════════════════════════════════════════════════════════════
- * THEME TOKENS — every CSS var is injected at runtime by AppShell's root
+ * THEME TOKENS - every CSS var is injected at runtime by AppShell's root
  * wrapper, so the same screen renders correctly in both light & dark mode.
  * Only the three semantic colors (danger/success/warning) are literals.
  * ════════════════════════════════════════════════════════════════════════════ */
@@ -64,16 +64,16 @@ function usePrefersReducedMotion() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * FILE VALIDATION — friendly, specific error messages
+ * FILE VALIDATION - friendly, specific error messages
  * ════════════════════════════════════════════════════════════════════════════ */
 function validateFile(f: File): { ok: true } | { ok: false; message: string } {
   if (f.size > MAX_FILE_SIZE) {
-    return { ok: false, message: "File is too large — please use a file under 1 MB" };
+    return { ok: false, message: "File is too large - please use a file under 1 MB" };
   }
   const name = f.name.toLowerCase();
   const hasValidExt = ACCEPTED_EXTENSIONS.some((ext) => name.endsWith(ext));
   if (!hasValidExt) {
-    return { ok: false, message: "This doesn't look like a CV data file — expected .csv, .txt, or .dat" };
+    return { ok: false, message: "This doesn't look like a CV data file - expected .csv, .txt, or .dat" };
   }
   return { ok: true };
 }
@@ -86,7 +86,7 @@ function parseCSV(text: string):
   } catch (e) {
     return {
       ok: false,
-      message: e instanceof Error ? e.message : "We couldn't read this file — check that it has potential and current columns",
+      message: e instanceof Error ? e.message : "We couldn't read this file - check that it has potential and current columns",
     };
   }
 }
@@ -174,7 +174,7 @@ export function AiAnalysis() {
         try {
           text = await f.text();
         } catch {
-          showError(`We couldn't read ${f.name} — check that it has potential and current columns`);
+          showError(`We couldn't read ${f.name} - check that it has potential and current columns`);
           return;
         }
         const r = parseCSV(text);
@@ -235,7 +235,7 @@ export function AiAnalysis() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* ══ LEFT PANE: Drag & Drop Receptacle ════════════════════════════ */}
           <div className="lg:col-span-5 space-y-4">
-            {/* Drop zone — marching-ants dashed border in idle, solid accent on drag,
+            {/* Drop zone - marching-ants dashed border in idle, solid accent on drag,
                 red border+message on error. */}
             <motion.div
               key={shakeKey}
@@ -276,7 +276,7 @@ export function AiAnalysis() {
 
               <div className="relative p-8 flex flex-col items-center justify-center text-center" style={{ minHeight: 320 }}>
                 {isBusy ? (
-                  /* ── Loading state — same pattern as the rest of the app ── */
+                  /* ── Loading state - same pattern as the rest of the app ── */
                   <div className="flex flex-col items-center gap-3">
                     <Loader2 className="h-10 w-10 animate-spin" style={{ color: T.accent }} />
                     <span className="text-[13px]" style={{ color: T.textSec, fontFamily: SANS }}>
@@ -284,7 +284,7 @@ export function AiAnalysis() {
                     </span>
                   </div>
                 ) : dropHasError ? (
-                  /* ── Error state — red border + message inside the drop zone,
+                  /* ── Error state - red border + message inside the drop zone,
                         user can try again immediately (no reload). ── */
                   <button
                     onClick={() => inputRef.current?.click()}
@@ -299,7 +299,7 @@ export function AiAnalysis() {
                     </div>
                   </button>
                 ) : file ? (
-                  /* ── Upload success state — checkmark scale-in ── */
+                  /* ── Upload success state - checkmark scale-in ── */
                   <motion.div
                     initial={reducedMotion ? false : { scale: 0.6, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
@@ -404,7 +404,7 @@ export function AiAnalysis() {
             >
               <AnimatePresence mode="wait">
                 {phase === "idle" && (
-                  /* ── Empty state — clean, no glow, no orb ── */
+                  /* ── Empty state - clean, no glow, no orb ── */
                   <motion.div
                     key="idle"
                     initial={{ opacity: 0 }}
@@ -429,7 +429,7 @@ export function AiAnalysis() {
                 )}
 
                 {phase === "loading" && (
-                  /* ── Loading — simple Loader2 spinner + "solving diffusion
+                  /* ── Loading - simple Loader2 spinner + "solving diffusion
                         equations…" caption (matches simulation-studio). ── */
                   <motion.div
                     key="loading"
@@ -449,7 +449,7 @@ export function AiAnalysis() {
                 )}
 
                 {phase === "results" && result && (
-                  /* ── Results — sections fade in sequentially, confidence bars
+                  /* ── Results - sections fade in sequentially, confidence bars
                         animate fill. ── */
                   <motion.div
                     key="results"
@@ -476,7 +476,7 @@ export function AiAnalysis() {
                           <span className="text-[14px] font-semibold" style={{ color: T.text, fontFamily: SANS }}>
                             Analysis Complete
                           </span>
-                          {/* Validation badge — no version number, no "v4-validated". */}
+                          {/* Validation badge - no version number, no "v4-validated". */}
                           <span
                             className="ml-1 rounded-md px-1.5 py-0.5 text-[9.5px] font-semibold"
                             style={{
@@ -500,9 +500,9 @@ export function AiAnalysis() {
                       <div className="mt-2 text-[12px]" style={{ color: T.textSec, fontFamily: SANS }}>
                         Overall confidence across peak detection, mechanism ID, and parameter fit.
                       </div>
-                      {/* Calibrated disclaimer — non-alarming, small, secondary color. */}
+                      {/* Calibrated disclaimer - non-alarming, small, secondary color. */}
                       <div className="mt-2 text-[11px] leading-relaxed" style={{ color: T.textSec, fontFamily: SANS }}>
-                        Automated analysis is a starting point — verify against known controls
+                        Automated analysis is a starting point - verify against known controls
                         before relying on it for publication or grading.
                       </div>
                       {result.engineVersion && (
@@ -687,7 +687,7 @@ export function AiAnalysis() {
                               className="mt-0.5 flex items-center justify-between text-[10.5px]"
                               style={{ color: T.textSec, fontFamily: SANS }}
                             >
-                              <span>{p.uncertainty === "—" ? "" : /^\d/.test(p.uncertainty) ? `±${p.uncertainty}` : p.uncertainty}</span>
+                              <span>{p.uncertainty === "-" ? "" : /^\d/.test(p.uncertainty) ? `±${p.uncertainty}` : p.uncertainty}</span>
                               <span className="tabular-nums">{p.confidence > 0 ? `${p.confidence.toFixed(1)}%` : ""}</span>
                             </div>
                           </div>
@@ -695,7 +695,7 @@ export function AiAnalysis() {
                       </div>
                     </motion.div>
 
-                    {/* Advanced details — role-aware progressive disclosure.
+                    {/* Advanced details - role-aware progressive disclosure.
                         Student/Professor: collapsed by default.
                         Researcher: expanded by default. */}
                     <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${T.border}` }}>

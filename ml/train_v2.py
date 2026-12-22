@@ -714,9 +714,9 @@ def main():
     # 4. Evaluate v2.0 AND previous v1.1 on real lab sets AND specifically on the closed 1.5<Λ<10 gap
     v2_pred_fn = lambda X: apply_temperature(np.mean([m.predict_proba(X) for m in models], axis=0), T_opt)
     real_v2 = eval_real_sets(v2_pred_fn, classes, ood=ood)
-    print("v2.0 Real data — ECINN:", real_v2["ecinn"]["correct"], "/", real_v2["ecinn"]["total"],
+    print("v2.0 Real data (ECINN):", real_v2["ecinn"]["correct"], "/", real_v2["ecinn"]["total"],
           real_v2["ecinn"]["by_system"], f"(OOD flagged: {real_v2['ecinn']['ood_flagged_gt1']})")
-    print("v2.0 Real data — Sheng dev:", real_v2["sheng_dev"]["per_set_match"],
+    print("v2.0 Real data (Sheng dev):", real_v2["sheng_dev"]["per_set_match"],
           "clear EC:", real_v2["sheng_dev"]["clear_ec_nich_le_070"],
           "sub-free:", real_v2["sheng_dev"]["substrate_free"],
           f"(OOD flagged: {real_v2['sheng_dev']['ood_flagged_gt1']})")

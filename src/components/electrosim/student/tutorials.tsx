@@ -19,7 +19,7 @@ import type { SimulationRequest, SimulationResponse } from "@/lib/electrosim-typ
 import { cn } from "@/lib/utils";
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Theme palette — CSS variables resolved at runtime (light/dark aware).
+ * Theme palette - CSS variables resolved at runtime (light/dark aware).
  *
  * - `bg`, `surface`, `border`, `text`, `textSec` map to AppShell theme tokens.
  * - `accent` is the single brand accent (var(--accent)).
@@ -40,20 +40,20 @@ const C = {
   primary: "var(--accent)",
   secondary: "var(--accent)",
   // Chart-specific semantic colors (canonicalized per spec)
-  anodic: "#EF4444",     // red — anodic peak marker, I_pa, E_pa values
-  cathodic: "#10B981",   // green — cathodic peak marker, I_pc, E_pc values
-  ref: "#10B981",        // reference (reversible) overlay — green
+  anodic: "#EF4444",     // red - anodic peak marker, I_pa, E_pa values
+  cathodic: "#10B981",   // green - cathodic peak marker, I_pc, E_pc values
+  ref: "#10B981",        // reference (reversible) overlay - green
   warning: "#F59E0B",
   danger: "#EF4444",
 } as const;
 
-/** color-mix helper — works for both CSS variables and hex literals. */
+/** color-mix helper - works for both CSS variables and hex literals. */
 function tint(color: string, pct: number): string {
   return `color-mix(in srgb, ${color} ${pct}%, transparent)`;
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * usePrefersReducedMotion — lazy initial read + live listener.
+ * usePrefersReducedMotion - lazy initial read + live listener.
  * Returns true when the user has requested reduced motion.
  * ════════════════════════════════════════════════════════════════════════════ */
 function usePrefersReducedMotion(): boolean {
@@ -72,7 +72,7 @@ function usePrefersReducedMotion(): boolean {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * useCountUp — eased count-up animation for numeric metric values.
+ * useCountUp - eased count-up animation for numeric metric values.
  * Returns 0 → target over `duration` ms using cubic ease-out.
  * Respects prefers-reduced-motion (jumps to target instantly).
  * ════════════════════════════════════════════════════════════════════════════ */
@@ -104,7 +104,7 @@ function useCountUp(target: number, duration = 900): number {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * useIsMobile — viewport-width breakpoint check.
+ * useIsMobile - viewport-width breakpoint check.
  * Used to collapse in-chart annotations into a legend below 640px.
  * ════════════════════════════════════════════════════════════════════════════ */
 function useIsMobile(breakpoint = 640): boolean {
@@ -120,11 +120,11 @@ function useIsMobile(breakpoint = 640): boolean {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * useTutorialsCompleted — tracks which lesson IDs the student has finished.
+ * useTutorialsCompleted - tracks which lesson IDs the student has finished.
  *
  * Persists the array of completed lesson IDs to localStorage
  * (`electrosim-tutorials-completed-v1`). When a NEW lesson is marked complete,
- * it also calls `recordTutorial` from useStudentProgress — which increments
+ * it also calls `recordTutorial` from useStudentProgress - which increments
  * `tutorialsCompleted` (0–3) and recomputes the first-steps / curious-mind
  * badges. This keeps the Student Dashboard's progress ring + badge grid in
  * sync without duplicating logic.
@@ -165,7 +165,7 @@ function useTutorialsCompleted() {
     (lessonId: number, lessonName: string) => {
       setCompleted((prev) => {
         if (prev.includes(lessonId)) return prev;
-        // First-time completion — bump tutorialsCompleted + recompute badges.
+        // First-time completion - bump tutorialsCompleted + recompute badges.
         recordTutorial(lessonName);
         return [...prev, lessonId];
       });
@@ -177,7 +177,7 @@ function useTutorialsCompleted() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * useSim — debounced / immediate simulation hook.
+ * useSim - debounced / immediate simulation hook.
  * Calls /api/simulate with cache: no-store; exposes loading + error.
  * ════════════════════════════════════════════════════════════════════════════ */
 function useSim() {
@@ -222,7 +222,7 @@ function useSim() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Slider — minimal range control styled via theme tokens.
+ * Slider - minimal range control styled via theme tokens.
  * ════════════════════════════════════════════════════════════════════════════ */
 function Slider({
   label,
@@ -281,7 +281,7 @@ function Slider({
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Stat chip — compact metric tile. Accepts an animated numeric `value`.
+ * Stat chip - compact metric tile. Accepts an animated numeric `value`.
  * ════════════════════════════════════════════════════════════════════════════ */
 function Stat({
   label,
@@ -314,7 +314,7 @@ function Stat({
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * ChartCard — wraps CvChart with a fade/redraw motion when `signature` changes.
+ * ChartCard - wraps CvChart with a fade/redraw motion when `signature` changes.
  *
  * We can't add a stroke-dashoffset animation to the chart itself without
  * touching cv-chart.tsx (out of scope). Instead we retrigger a fade + slight
@@ -358,7 +358,7 @@ function ChartCard({
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * MobileLegend — inline legend shown below the chart on small screens,
+ * MobileLegend - inline legend shown below the chart on small screens,
  * replacing in-curve peak annotations.
  * ════════════════════════════════════════════════════════════════════════════ */
 function MobileLegend({ items }: { items: { label: string; color: string }[] }) {
@@ -402,7 +402,7 @@ const LESSONS = [
     icon: Gauge,
     color: C.accent,
     description:
-      "The peak current in a reversible CV grows with the square root of the scan rate — the Randles-Ševčík equation. Faster scans probe thinner diffusion layers and yield larger peaks.",
+      "The peak current in a reversible CV grows with the square root of the scan rate - the Randles-Ševčík equation. Faster scans probe thinner diffusion layers and yield larger peaks.",
     theory: [
       "Randles-Ševčík (25 °C): i_p = 0.4463 · n · F · A · C* · √(D · n · F · v / (R · T))",
       "Equivalently, i_p ∝ √v. A plot of i_p vs √v is linear for reversible systems.",
@@ -427,7 +427,7 @@ const LESSONS = [
 ] as const;
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Tutorials — main component
+ * Tutorials - main component
  * ════════════════════════════════════════════════════════════════════════════ */
 export function Tutorials() {
   const [lessonIdx, setLessonIdx] = useState(0);
@@ -581,7 +581,7 @@ export function Tutorials() {
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
- * LESSON 1 — Anatomy of a CV
+ * LESSON 1 - Anatomy of a CV
  * ────────────────────────────────────────────────────────────────────────── */
 function Lesson1() {
   const lesson = LESSONS[0];
@@ -682,19 +682,19 @@ function Lesson1() {
           <div className="mt-4 grid grid-cols-3 gap-2">
             <Stat
               label="i_pc (µA)"
-              value={typeof data.peakData.ipc === "number" ? (ipcVal < 0 ? "-" : "") + ipcCount.toFixed(2) : "—"}
+              value={typeof data.peakData.ipc === "number" ? (ipcVal < 0 ? "-" : "") + ipcCount.toFixed(2) : "-"}
               color={C.cathodic}
               animateKey={ipcVal}
             />
             <Stat
               label="i_pa (µA)"
-              value={typeof data.peakData.ipa === "number" ? (ipaVal < 0 ? "-" : "") + ipaCount.toFixed(2) : "—"}
+              value={typeof data.peakData.ipa === "number" ? (ipaVal < 0 ? "-" : "") + ipaCount.toFixed(2) : "-"}
               color={C.anodic}
               animateKey={ipaVal}
             />
             <Stat
               label="ΔE_p (mV)"
-              value={typeof data.peakData.deltaEp === "number" ? deltaEpCount.toFixed(1) : "—"}
+              value={typeof data.peakData.deltaEp === "number" ? deltaEpCount.toFixed(1) : "-"}
               color={C.text}
               animateKey={deltaEpVal}
             />
@@ -716,14 +716,14 @@ function Lesson1() {
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
- * LESSON 2 — Scan Rate Effect (Randles-Ševčík)
+ * LESSON 2 - Scan Rate Effect (Randles-Ševčík)
  * ────────────────────────────────────────────────────────────────────────── */
 function Lesson2() {
   const lesson = LESSONS[1];
   const { data, loading, error, run } = useSim();
   const [scanRate, setScanRate] = useState(100);
 
-  // Debounced fetch — slider updates redraw the chart in real time.
+  // Debounced fetch - slider updates redraw the chart in real time.
   useEffect(() => {
     const t = setTimeout(() => {
       run({ scanRate, kcat: 0, alpha: 0.5, solver: "newton", nPoints: 200, nElectrons: 1 });
@@ -778,7 +778,7 @@ function Lesson2() {
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Stat
               label="Measured |i_pc|"
-              value={ipMeasured != null ? `${ipMeasuredCount.toFixed(2)} µA` : "—"}
+              value={ipMeasured != null ? `${ipMeasuredCount.toFixed(2)} µA` : "-"}
               color={C.cathodic}
               animateKey={ipMeasured ?? 0}
             />
@@ -789,7 +789,7 @@ function Lesson2() {
             />
             <Stat
               label="i_p / √v (measured)"
-              value={ratio != null ? ratio.toFixed(3) : "—"}
+              value={ratio != null ? ratio.toFixed(3) : "-"}
               color={C.textSec}
               animateKey={ratio ?? 0}
             />
@@ -834,7 +834,7 @@ function Lesson2() {
           <ul className="space-y-1.5 text-[11.5px]" style={{ color: C.textSec, fontFamily: "system-ui, sans-serif" }}>
             <li className="flex items-start gap-1.5"><span style={{ color: C.accent }}>→</span> Set scan rate to 10 mV/s. Note i_pc.</li>
             <li className="flex items-start gap-1.5"><span style={{ color: C.accent }}>→</span> Increase to 250 mV/s. i_pc should ~√(25) = 5× larger.</li>
-            <li className="flex items-start gap-1.5"><span style={{ color: C.accent }}>→</span> Verify i_p / √v stays constant — that&apos;s reversibility.</li>
+            <li className="flex items-start gap-1.5"><span style={{ color: C.accent }}>→</span> Verify i_p / √v stays constant - that&apos;s reversibility.</li>
           </ul>
         </div>
       </div>
@@ -843,7 +843,7 @@ function Lesson2() {
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
- * LESSON 3 — Lambda Effect (reversible → catalytic transition)
+ * LESSON 3 - Lambda Effect (reversible → catalytic transition)
  * ────────────────────────────────────────────────────────────────────────── */
 function Lesson3() {
   const lesson = LESSONS[2];
@@ -904,7 +904,7 @@ function Lesson3() {
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Stat
               label="λ (dimensionless)"
-              value={lambda != null ? lambdaCount.toFixed(3) : "—"}
+              value={lambda != null ? lambdaCount.toFixed(3) : "-"}
               color={C.text}
               animateKey={lambda ?? 0}
             />
@@ -916,12 +916,12 @@ function Lesson3() {
             />
             <Stat
               label="Regime"
-              value={regime ?? "—"}
+              value={regime ?? "-"}
               color={isCat ? C.warning : C.ref}
             />
             <Stat
               label="i_pc (µA)"
-              value={typeof data?.peakData.ipc === "number" ? ipcCount.toFixed(2) : "—"}
+              value={typeof data?.peakData.ipc === "number" ? ipcCount.toFixed(2) : "-"}
               color={C.cathodic}
               animateKey={ipcVal}
             />

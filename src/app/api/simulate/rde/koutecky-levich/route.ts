@@ -28,10 +28,10 @@ export const dynamic = "force-dynamic";
  *   • k_cat     = i_K / (n · F · A · C_cat)   [s⁻¹, for catalytic systems]
  *
  * Two modes of operation:
- *  (A) Simulation mode — the caller supplies i_K (or k_cat + catalystConc)
+ *  (A) Simulation mode - the caller supplies i_K (or k_cat + catalystConc)
  *      and the endpoint simulates the measured current at each rotation rate
  *      via the K-L equation, then performs the linear fit.
- *  (B) Analysis mode — the caller supplies measured currents directly; the
+ *  (B) Analysis mode - the caller supplies measured currents directly; the
  *      endpoint uses them to construct the K-L plot.
  *
  * References:
@@ -55,16 +55,16 @@ const DEFAULT_KINEMATIC_VISCOSITY = 0.01; // cm²/s
 
 interface KLRequest {
   rotationRates?: number[];        // RPM array (required)
-  potential?: number;              // mV vs Ag/AgCl — the potential at which K-L is performed
+  potential?: number;              // mV vs Ag/AgCl - the potential at which K-L is performed
   nElectrons?: number;             // 1, 2, or 3
-  concentration?: number;          // mM — substrate C*
+  concentration?: number;          // mM - substrate C*
   diffusionCoeff?: number;         // cm²/s
   electrodeArea?: number;          // cm²
   kinematicViscosity?: number;     // cm²/s
   // Mode A (simulation): supply either i_K (µA) or k_cat (s⁻¹) + catalystConc (mM)
-  kineticCurrent?: number;         // µA — i_K
-  kCat?: number;                   // s⁻¹ — for catalytic systems
-  catalystConc?: number;           // mM — catalyst bulk concentration
+  kineticCurrent?: number;         // µA - i_K
+  kCat?: number;                   // s⁻¹ - for catalytic systems
+  catalystConc?: number;           // mM - catalyst bulk concentration
   // Mode B (analysis): supply measured currents (µA) at each rotation rate
   measuredCurrents?: number[];     // µA, one per rotation rate
 }
@@ -195,7 +195,7 @@ export async function POST(req: NextRequest) {
 
     if (Array.isArray(body.measuredCurrents) &&
         body.measuredCurrents.length === rotationRates.length) {
-      // Mode B: analysis — caller supplied measured currents
+      // Mode B: analysis - caller supplied measured currents
       mode = "analysis";
       // i_K is unknown; we'll extract it from the linear fit below.
       // Set iK_uA = NaN as a placeholder so we know to extract from the fit.
@@ -265,14 +265,14 @@ export async function POST(req: NextRequest) {
 
     // Extract i_K from the intercept (1/i_K = intercept).
     // If the intercept is ≤ 0, the K-L plot doesn't pass through a positive
-    // y-intercept — this happens when i_K >> i_L (no kinetic limitation) or
+    // y-intercept - this happens when i_K >> i_L (no kinetic limitation) or
     // when the data is too noisy. In that case we report i_K as null and add
     // a diagnostic note.
     const iK_extracted_uA: number | null = fit.intercept > 0
       ? 1 / fit.intercept
       : null;
     const extractionNote = fit.intercept <= 0
-      ? "K-L intercept is non-positive — the kinetic current is very large (i_K >> i_L, mass-transport limited) or the data is too noisy for a reliable extraction."
+      ? "K-L intercept is non-positive - the kinetic current is very large (i_K >> i_L, mass-transport limited) or the data is too noisy for a reliable extraction."
       : null;
 
     // For simulation mode, the "true" i_K is what the caller supplied. For

@@ -25,7 +25,7 @@ class TestCNReversible:
         assert not np.any(np.isinf(cn_rev['psi']))
 
     def test_stable_at_large_DM(self):
-        """CN must stay stable at D_M=2.0 — EFD would explode here."""
+        """CN must stay stable at D_M=2.0 - EFD would explode here."""
         result = simulate_cn(lambda_val=0.0, N_chi=100, D_M=2.0)
         psi_p  = np.max(result['psi'])
         assert not np.any(np.isnan(result['psi']))

@@ -214,7 +214,7 @@ def voltammogram_silhouette(slide, l, t, w, h, color=TEAL, peaked=True):
     return shape
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 1 — TITLE (dark cinematic)
+# SLIDE 1 - TITLE (dark cinematic)
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s, BG_DARK)
@@ -225,7 +225,7 @@ tb(s, 1.5, 3.8, 10, 0.5, "A Validation Walkthrough for Electrocatalysis Research
 tb(s, 1.5, 5.5, 10, 0.4, "Presenter: _______________  |  Date: _______________", 11, RGBColor(0x66, 0x66, 0x66))
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 2 — AGENDA
+# SLIDE 2 - AGENDA
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
@@ -234,7 +234,7 @@ tb(s, 0.8, 0.5, 11, 0.6, "Agenda", 28, TEXT, True)
 items = [
     ("1", "The Science in Brief", "CV theory, EC' mechanism, FOWA", TEAL),
     ("2", "Meet ElectroSim", "Platform overview & capabilities", VIOLET),
-    ("3", "Live Demo — Theory vs. Simulation", "Copy parameters, run live, compare", GREEN),
+    ("3", "Live Demo - Theory vs. Simulation", "Copy parameters, run live, compare", GREEN),
     ("4", "Full Validation Scorecard", "16 tests against 3 published sources", AMBER),
 ]
 for i, (num, title, desc, color) in enumerate(items):
@@ -245,11 +245,11 @@ for i, (num, title, desc, color) in enumerate(items):
 footer(s, 2)
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 3 — WHY CV
+# SLIDE 3 - WHY CV
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
-act_label(s, "ACT 1 — THEORY")
+act_label(s, "ACT 1 - THEORY")
 tb(s, 0.8, 0.5, 11, 0.6, "Why Cyclic Voltammetry?", 28, TEXT, True)
 tb(s, 0.8, 1.4, 7, 1.5,
    "Cyclic voltammetry (CV) is the standard experimental window into catalytic electron-transfer kinetics. By sweeping potential and measuring current, we observe the redox behavior of species at the electrode surface in real time.", 13, TEXT)
@@ -269,15 +269,15 @@ tb(s, 9.8, 6.1, 2, 0.3, "E (potential)", 9, TEXT_MUTED)
 footer(s, 3)
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 4 — EC' MECHANISM
+# SLIDE 4 - EC' MECHANISM
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
-act_label(s, "ACT 1 — THEORY")
+act_label(s, "ACT 1 - THEORY")
 tb(s, 0.8, 0.5, 11, 0.6, "The Reaction: EC' Catalytic Mechanism", 24, TEXT, True)
 # Step E box
 rect(s, 1.0, 1.8, 4.5, 2.0, TEAL_LIGHT, TEAL, 1.5)
-tb(s, 1.2, 1.9, 4.0, 0.4, "Step E — Electron Transfer", 14, TEAL, True)
+tb(s, 1.2, 1.9, 4.0, 0.4, "Step E - Electron Transfer", 14, TEAL, True)
 multi_tb(s, 1.2, 2.4, 4.0, 1.2, [
     ("O + e\u207B \u2192 R", 16, TEXT, True, 4),
     ("(reduction at electrode surface)", 11, TEXT_MUTED, False, 0),
@@ -286,7 +286,7 @@ multi_tb(s, 1.2, 2.4, 4.0, 1.2, [
 tb(s, 5.6, 2.4, 1.0, 0.5, "\u2192", 28, TEXT_MUTED, align=PP_ALIGN.CENTER)
 # Step C' box
 rect(s, 6.7, 1.8, 4.5, 2.0, GREEN_LT, GREEN, 1.5)
-tb(s, 6.9, 1.9, 4.0, 0.4, "Step C' — Catalytic Regeneration", 14, GREEN, True)
+tb(s, 6.9, 1.9, 4.0, 0.4, "Step C' - Catalytic Regeneration", 14, GREEN, True)
 multi_tb(s, 6.9, 2.4, 4.0, 1.2, [
     ("R \u2192 O + product", 16, TEXT, True, 4),
     ("(rate constant k_cat)", 11, TEXT_MUTED, False, 0),
@@ -296,11 +296,11 @@ tb(s, 0.8, 4.2, 11, 0.8,
 footer(s, 4, "Sav\u00e9ant & Costentin, 2012+")
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 5 — TWO REGIMES
+# SLIDE 5 - TWO REGIMES
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
-act_label(s, "ACT 1 — THEORY")
+act_label(s, "ACT 1 - THEORY")
 tb(s, 0.8, 0.5, 11, 0.6, "Two Signatures, Two Regimes", 26, TEXT, True)
 # Left: peaked (reversible)
 rect(s, 0.8, 1.6, 5.5, 4.5, SURFACE, GREY_LINE, 1)
@@ -325,11 +325,11 @@ tb(s, 7.0, 5.2, 5.0, 0.5, "\u03BB = k_cat \u00D7 RT / (nFv)\nLarge k_cat or slow
 footer(s, 5, "Nicholson & Shain, 1964; Sav\u00e9ant & Costentin")
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 6 — INTRODUCING ELECTROSIM
+# SLIDE 6 - INTRODUCING ELECTROSIM
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
-act_label(s, "ACT 2 — PRODUCT")
+act_label(s, "ACT 2 - PRODUCT")
 tb(s, 0.8, 0.5, 11, 0.6, "Meet ElectroSim", 28, TEXT, True)
 tb(s, 0.8, 1.2, 11, 0.5, "A simulation + validation platform for EC' cyclic voltammetry.", 14, TEXT_MUTED)
 caps = [
@@ -348,11 +348,11 @@ for i, (title, desc, color) in enumerate(caps):
 footer(s, 6)
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 7 — HOW WE'LL WALK THROUGH
+# SLIDE 7 - HOW WE'LL WALK THROUGH
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
-act_label(s, "ACT 3 — LIVE DEMO")
+act_label(s, "ACT 3 - LIVE DEMO")
 tb(s, 0.8, 0.5, 11, 0.6, "How We'll Walk Through This Together", 24, TEXT, True)
 steps = [
     ("1", "I'll show you published values\non this slide", TEAL),
@@ -368,11 +368,11 @@ for i, (num, desc, color) in enumerate(steps):
 footer(s, 7)
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 8 — DEMO 1 SETUP
+# SLIDE 8 - DEMO 1 SETUP
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
-act_label(s, "ACT 3 — LIVE DEMO")
+act_label(s, "ACT 3 - LIVE DEMO")
 tb(s, 0.8, 0.5, 11, 0.6, "Demo 1: Reversible Regime", 26, TEXT, True)
 rect(s, 2.5, 1.8, 8, 3.5, TEAL_LIGHT, TEAL, 2)
 tb(s, 2.8, 2.0, 7, 0.4, "Parameters to type into Simulation Studio:", 14, TEAL, True)
@@ -393,11 +393,11 @@ tb(s, 5.1, 5.85, 2.8, 0.5, "\u23F8 Pause: input values live", 11, AMBER, True, a
 footer(s, 8, "Nicholson & Shain, 1964")
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 9 — DEMO 1 RESULT
+# SLIDE 9 - DEMO 1 RESULT
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
-act_label(s, "ACT 3 — LIVE DEMO")
+act_label(s, "ACT 3 - LIVE DEMO")
 tb(s, 0.8, 0.5, 11, 0.6, "Demo 1: Predicted vs. Simulated", 26, TEXT, True)
 data = [
     ["Metric", "Published Value", "ElectroSim", "Deviation", "Status"],
@@ -414,11 +414,11 @@ native_bar_chart(s, 1.0, 4.3, 11, 2.5,
 footer(s, 9, "Nicholson & Shain, 1964")
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 10 — DEMO 2 SETUP
+# SLIDE 10 - DEMO 2 SETUP
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
-act_label(s, "ACT 3 — LIVE DEMO")
+act_label(s, "ACT 3 - LIVE DEMO")
 tb(s, 0.8, 0.5, 11, 0.6, "Demo 2: Catalytic (FOWA) Regime", 26, TEXT, True)
 rect(s, 2.5, 1.8, 8, 3.5, VIOLET_LT, VIOLET, 2)
 tb(s, 2.8, 2.0, 7, 0.4, "Parameters to type into Simulation Studio:", 14, VIOLET, True)
@@ -438,11 +438,11 @@ tb(s, 5.1, 5.85, 2.8, 0.5, "\u23F8 Pause: input values live", 11, AMBER, True, a
 footer(s, 10, "Sav\u00e9ant & Costentin")
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 11 — DEMO 2 RESULT
+# SLIDE 11 - DEMO 2 RESULT
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
-act_label(s, "ACT 3 — LIVE DEMO")
+act_label(s, "ACT 3 - LIVE DEMO")
 tb(s, 0.8, 0.5, 11, 0.6, "Demo 2: \u03BB Input vs. \u03BB Extracted (FOWA)", 24, TEXT, True)
 # Two-bar comparison
 native_bar_chart(s, 2.5, 1.8, 8, 3.5,
@@ -454,11 +454,11 @@ tb(s, 3.2, 5.7, 6.5, 0.6, "\u2713 6.10% deviation \u2014 well inside the accepte
 footer(s, 11, "Sav\u00e9ant & Costentin")
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 12 — AI ENGINE: WHAT DATA
+# SLIDE 12 - AI ENGINE: WHAT DATA
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
-act_label(s, "ACT 3 — LIVE DEMO")
+act_label(s, "ACT 3 - LIVE DEMO")
 tb(s, 0.8, 0.5, 11, 0.6, "AI Engine: What Data Are We Feeding It?", 24, TEXT, True)
 rect(s, 1.0, 1.6, 11, 2.2, VIOLET_LT, VIOLET, 1.5)
 tb(s, 1.3, 1.8, 10.5, 1.8,
@@ -479,11 +479,11 @@ for i, (label, color) in enumerate(flow):
 footer(s, 12)
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 13 — AI ENGINE: LIVE RESULT
+# SLIDE 13 - AI ENGINE: LIVE RESULT
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
-act_label(s, "ACT 3 — LIVE DEMO")
+act_label(s, "ACT 3 - LIVE DEMO")
 tb(s, 0.8, 0.5, 11, 0.6, "AI Engine: Live Result", 26, TEXT, True)
 data_ai = [
     ["Metric", "Result", "Status"],
@@ -499,11 +499,11 @@ native_table(s, 0.8, 1.8, 11.5, 4.5, data_ai, col_widths=[3.5, 4.5, 3.5], header
 footer(s, 13, "J. Chem. Educ., 2024")
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 14 — FULL VALIDATION SCORECARD
+# SLIDE 14 - FULL VALIDATION SCORECARD
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
-act_label(s, "ACT 4 — VALIDATION")
+act_label(s, "ACT 4 - VALIDATION")
 tb(s, 0.8, 0.4, 11, 0.5, "Full Validation Scorecard", 24, TEXT, True)
 scorecard = [
     ["Metric", "Published", "ElectroSim", "Deviation", "Status", "Source"],
@@ -524,11 +524,11 @@ tb(s, 3.7, 6.15, 5.5, 0.6, "14 of 16 literature-benchmark tests passed (87.5%)",
 footer(s, 14, "Nicholson & Shain, 1964; Sav\u00e9ant & Costentin; J. Chem. Educ., 2024")
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 15 — KNOWN LIMITATIONS
+# SLIDE 15 - KNOWN LIMITATIONS
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
-act_label(s, "ACT 4 — VALIDATION")
+act_label(s, "ACT 4 - VALIDATION")
 tb(s, 0.8, 0.5, 11, 0.6, "What We're Honest About", 26, TEXT, True)
 limits = [
     ("\u03B1 and k\u2080 not yet active", "Solver assumes Nernstian (reversible) transfer. Slider disabled in UI. Quasi-reversible kinetics on v0.2 roadmap.", AMBER),
@@ -545,13 +545,13 @@ for i, (title, desc, color) in enumerate(limits):
 footer(s, 15)
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 16 — WHERE THIS GOES NEXT
+# SLIDE 16 - WHERE THIS GOES NEXT
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
 tb(s, 0.8, 0.5, 11, 0.6, "Where This Goes Next", 26, TEXT, True)
 roadmap = [
-    ("v0.2 — Quasi-Reversible Kinetics", "Implement Butler-Volmer boundary conditions with active \u03B1 and k\u2080. Enable the transfer coefficient slider.", TEAL),
+    ("v0.2 - Quasi-Reversible Kinetics", "Implement Butler-Volmer boundary conditions with active \u03B1 and k\u2080. Enable the transfer coefficient slider.", TEAL),
     ("Baseline-Corrected Peaks", "Add Nicholson extrapolated-baseline method for accurate I_pa/I_pc ratios.", VIOLET),
     ("Extended Sweep Window", "Configurable potential range beyond \u00B1128.5 mV for high-\u03BB systems.", GREEN),
 ]
@@ -564,7 +564,7 @@ for i, (title, desc, color) in enumerate(roadmap):
 footer(s, 16)
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 17 — THANK YOU
+# SLIDE 17 - THANK YOU
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s, BG_DARK)
@@ -573,7 +573,7 @@ tb(s, 1.5, 3.5, 10, 0.5, "Questions & Discussion", 16, RGBColor(0xA3, 0xA3, 0xA3
 tb(s, 1.5, 5.0, 10, 0.4, "https://es-fe-nu.vercel.app  |  github.com/shreshthsinghal/ElectroSim", 11, RGBColor(0x66, 0x66, 0x66), align=PP_ALIGN.CENTER)
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SLIDE 18 — REFERENCES
+# SLIDE 18 - REFERENCES
 # ═══════════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)

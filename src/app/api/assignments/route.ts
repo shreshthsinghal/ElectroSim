@@ -7,7 +7,7 @@ import { ensureUser } from "@/lib/ensure-user";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** GET /api/assignments — list all assignments */
+/** GET /api/assignments - list all assignments */
 export async function GET(req: NextRequest) {
   if (!ASSIGNMENTS_ENABLED) return assignmentsDisabled();
   try {
@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-/** POST /api/assignments — create a new assignment */
+/** POST /api/assignments - create a new assignment */
 export async function POST(req: NextRequest) {
   if (!ASSIGNMENTS_ENABLED) return assignmentsDisabled();
   try {

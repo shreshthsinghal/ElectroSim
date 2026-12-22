@@ -1,0 +1,1 @@
+ElectroSim pairs a validated cyclic voltammetry simulator with a calibrated 3-MLP ensemble and OOD gate. Pre-registered testing on 408 unseen lab CVs exposes simulator-prior shortcuts fixed with zero real training data (OOD AUROC 0.992).

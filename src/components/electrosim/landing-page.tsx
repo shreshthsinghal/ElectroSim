@@ -17,7 +17,7 @@ import { useElectrosimStore } from "@/lib/store";
 import { useThemeStore } from "@/lib/theme";
 
 /* ════════════════════════════════════════════════════════════════════════════
- * ElectroSim Landing Page v2 — Gestalt logo, dual theme, splash animation
+ * ElectroSim Landing Page v2 - Gestalt logo, dual theme, splash animation
  * ════════════════════════════════════════════════════════════════════════════ */
 
 // ── Gestalt Logo: Waveform Monogram "E" ─────────────────────────────────────
@@ -80,7 +80,7 @@ function markSplashSeen() {
   try {
     window.sessionStorage.setItem(SPLASH_FLAG, "1");
   } catch {
-    /* sessionStorage may be unavailable (private mode) — non-fatal */
+    /* sessionStorage may be unavailable (private mode) - non-fatal */
   }
 }
 
@@ -463,7 +463,7 @@ function Hero() {
           className="text-center text-lg max-w-xl mx-auto mb-6"
           style={{ color: "var(--text-secondary)" }}
         >
-          Run cyclic voltammetry simulations, identify reaction mechanisms automatically, and export figures — all in your browser.
+          Run cyclic voltammetry simulations, identify reaction mechanisms automatically, and export figures - all in your browser.
         </motion.p>
 
         {/* Trust line */}
@@ -525,10 +525,10 @@ function Hero() {
 
           {/* Metrics readout */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
-            <MetricReadout label="ΔEₚ" value="58" unit="mV" delay={1.4} title="Peak separation — 57–59 mV for a fast one-electron couple at 25 °C" />
-            <MetricReadout label="i_pa / i_pc" value="1.01" unit="" delay={1.5} title="Peak current ratio, return peak measured from the decaying forward current (Nicholson 1966) — ≈ 1 when the product is stable" />
-            <MetricReadout label="i_pc" value="19.0" unit="µA" delay={1.6} title="Cathodic peak current — matches the Randles–Ševčík equation (19.0 µA for 1 mM, 0.0707 cm², D = 1×10⁻⁵ cm²/s)" />
-            <MetricReadout label="E½" value="0" unit="mV vs E°′" delay={1.7} title="Midpoint of the two peaks — equals the formal potential for equal diffusion coefficients" />
+            <MetricReadout label="ΔEₚ" value="58" unit="mV" delay={1.4} title="Peak separation - 57–59 mV for a fast one-electron couple at 25 °C" />
+            <MetricReadout label="i_pa / i_pc" value="1.01" unit="" delay={1.5} title="Peak current ratio, return peak measured from the decaying forward current (Nicholson 1966) - ≈ 1 when the product is stable" />
+            <MetricReadout label="i_pc" value="19.0" unit="µA" delay={1.6} title="Cathodic peak current - matches the Randles–Ševčík equation (19.0 µA for 1 mM, 0.0707 cm², D = 1×10⁻⁵ cm²/s)" />
+            <MetricReadout label="E½" value="0" unit="mV vs E°′" delay={1.7} title="Midpoint of the two peaks - equals the formal potential for equal diffusion coefficients" />
           </div>
         </motion.div>
       </div>
@@ -607,7 +607,7 @@ function Solvers() {
 // ── Workflow ────────────────────────────────────────────────────────────────
 function Workflow() {
   const steps = [
-    { num: "01", title: "Upload your data", desc: "Drop a CSV of potential vs. current. Or start from simulation parameters — scan rate, k_cat, solver." },
+    { num: "01", title: "Upload your data", desc: "Drop a CSV of potential vs. current. Or start from simulation parameters - scan rate, k_cat, solver." },
     { num: "02", title: "Simulate & analyze", desc: "The engine runs the solver, detects peaks, classifies the mechanism, and extracts kinetic parameters via FOWA." },
     { num: "03", title: "Export your figure", desc: "Download a publication-ready figure with journal-specific presets (JACS, ACS Catalysis, Angewandte, Electrochimica Acta)." },
   ];

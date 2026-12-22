@@ -6,7 +6,7 @@ import { useMemo } from "react";
  * Lightweight SVG-based Cyclic Voltammetry chart.
  *
  * Why SVG-only (no recharts/chart.js):
- *  • Tiny footprint — <2KB component
+ *  • Tiny footprint - <2KB component
  *  • Full control over scientific axis convention (reversed x-axis)
  *  • Easy to embed annotations (peak pins, switching potential)
  *
@@ -51,7 +51,7 @@ export interface CvChartProps {
   accentColor?: string;
   /** When true, split the data at its midpoint: render the first half (forward
    *  sweep) as a solid line and the second half (reverse sweep) as a dashed
-   *  line — both in `accentColor` (or COLORS.primary). Used by the Quiz screen
+   *  line - both in `accentColor` (or COLORS.primary). Used by the Quiz screen
    *  to distinguish sweep direction without introducing a second hue. */
   splitForwardReverse?: boolean;
   /** When true, animate the curve drawing in via stroke-dashoffset on mount. */
@@ -397,7 +397,7 @@ export function CvChart({
             {/* Primary curve stroke */}
             {splitPaths ? (
               <>
-                {/* Forward sweep — solid */}
+                {/* Forward sweep - solid */}
                 <path
                   d={splitPaths.forward}
                   fill="none"
@@ -407,7 +407,7 @@ export function CvChart({
                   strokeLinecap="round"
                   className={animateDraw ? "cv-curve-draw" : undefined}
                 />
-                {/* Reverse sweep — dashed (same single color) */}
+                {/* Reverse sweep - dashed (same single color) */}
                 <path
                   d={splitPaths.reverse}
                   fill="none"

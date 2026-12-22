@@ -1,10 +1,10 @@
-"""PROSPECTIVE BLIND EVALUATION — PHASE 2B (53 Brand-New 2025 Nature Communications CVs).
+"""PROSPECTIVE BLIND EVALUATION: PHASE 2B (53 Brand-New 2025 Nature Communications CVs).
 
 STRICT PROSPECTIVE BLINDNESS:
   Neither `es-mech-v2.0` nor `es-mech-v2.1` has EVER seen any curve or paper in
   `paper/phase2/phase2b_manifest.json` (4 Nature Communications 2025 papers:
   pentacyclic flavins, biradical EE catalysts, Cys-DHAQ anthraquinones, and
-  conjugated-polyelectrolyte pseudocapacitors — 0% overlap with Phase 1 or Phase 2A).
+  conjugated-polyelectrolyte pseudocapacitors, 0% overlap with Phase 1 or Phase 2A).
 
 Verifies exact SHA-256 of:
   - Frozen es-mech-v2.1 (`ml/data/model-weights-v2.1.json`):

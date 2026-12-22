@@ -121,7 +121,7 @@ function mechColor(m: string): string {
 function findParam(params: { name: string; value: string }[], name: string | string[]): string {
   const names = Array.isArray(name) ? name : [name];
   const p = params.find((x) => names.includes(x.name));
-  return p?.value ?? "—";
+  return p?.value ?? "-";
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -162,9 +162,9 @@ export function BatchProcessor() {
           status: "error",
           parseError: e instanceof Error ? e.message : String(e),
           result: {
-            mechanism: "—",
+            mechanism: "-",
             confidence: 0,
-            E0: "—", k0: "—", alpha: "—", D: "—",
+            E0: "-", k0: "-", alpha: "-", D: "-",
             error: e instanceof Error ? e.message : String(e),
           },
         });
@@ -258,9 +258,9 @@ export function BatchProcessor() {
                   ...f,
                   status: "error",
                   result: {
-                    mechanism: "—",
+                    mechanism: "-",
                     confidence: 0,
-                    E0: "—", k0: "—", alpha: "—", D: "—",
+                    E0: "-", k0: "-", alpha: "-", D: "-",
                     error: msg,
                   },
                 }
@@ -291,12 +291,12 @@ export function BatchProcessor() {
     const rows = files.map((f) => [
       f.name,
       String(f.points.length),
-      f.result?.mechanism ?? "—",
+      f.result?.mechanism ?? "-",
       f.result ? f.result.confidence.toFixed(1) : "0",
-      f.result?.E0 ?? "—",
-      f.result?.k0 ?? "—",
-      f.result?.alpha ?? "—",
-      f.result?.D ?? "—",
+      f.result?.E0 ?? "-",
+      f.result?.k0 ?? "-",
+      f.result?.alpha ?? "-",
+      f.result?.D ?? "-",
       f.parseError ? "parse-error" : f.status,
       f.result?.error ?? f.parseError ?? "",
     ]);
@@ -509,7 +509,7 @@ export function BatchProcessor() {
                       {f.name}
                     </div>
                     <div className="text-[10.5px] text-[var(--text-secondary)]">
-                      {f.points.length > 0 ? `${f.points.length} pts` : (f.parseError ? "parse failed" : "—")}
+                      {f.points.length > 0 ? `${f.points.length} pts` : (f.parseError ? "parse failed" : "-")}
                     </div>
                   </div>
                   <button
@@ -563,13 +563,13 @@ export function BatchProcessor() {
                             {f.name}
                           </div>
                           <div className="text-[10.5px] text-[var(--text-secondary)] font-mono">
-                            {f.points.length > 0 ? `${f.points.length} pts` : "—"}
+                            {f.points.length > 0 ? `${f.points.length} pts` : "-"}
                           </div>
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
-                      {f.result?.mechanism && f.result.mechanism !== "—" ? (
+                      {f.result?.mechanism && f.result.mechanism !== "-" ? (
                         <span
                           className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11.5px] font-semibold"
                           style={{
@@ -585,7 +585,7 @@ export function BatchProcessor() {
                           {f.result.mechanism}
                         </span>
                       ) : (
-                        <span className="text-[12px] text-[var(--text-secondary)]">—</span>
+                        <span className="text-[12px] text-[var(--text-secondary)]">-</span>
                       )}
                     </TableCell>
                     <TableCell className="text-right">
@@ -596,13 +596,13 @@ export function BatchProcessor() {
                           {f.result.confidence.toFixed(1)}%
                         </span>
                       ) : (
-                        <span className="text-[12px] text-[var(--text-secondary)]">—</span>
+                        <span className="text-[12px] text-[var(--text-secondary)]">-</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">{f.result?.E0 ?? "—"}</TableCell>
-                    <TableCell className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">{f.result?.k0 ?? "—"}</TableCell>
-                    <TableCell className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">{f.result?.alpha ?? "—"}</TableCell>
-                    <TableCell className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">{f.result?.D ?? "—"}</TableCell>
+                    <TableCell className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">{f.result?.E0 ?? "-"}</TableCell>
+                    <TableCell className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">{f.result?.k0 ?? "-"}</TableCell>
+                    <TableCell className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">{f.result?.alpha ?? "-"}</TableCell>
+                    <TableCell className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">{f.result?.D ?? "-"}</TableCell>
                     <TableCell className="text-right">
                       <StatusPill status={f.status} error={f.result?.error ?? f.parseError} />
                     </TableCell>

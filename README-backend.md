@@ -2,7 +2,7 @@
 
 Open-source Python toolkit for simulating and analysing **EC' (electrocatalytic) cyclic voltammetry**.
 
-ElectroSim is the first open-source Python implementation of the FIRM (Fast Implicit Recursive Method) algorithm for the EC' mechanism — filling the gap left by commercial tools such as DigiElch.
+ElectroSim is the first open-source Python implementation of the FIRM (Fast Implicit Recursive Method) algorithm for the EC' mechanism, filling the gap left by commercial tools such as DigiElch.
 
 ---
 
@@ -55,7 +55,7 @@ print(f"FOWA k_cat       : {fw['k_cat']:.2f} s-1")
 | `simulate_cn` | Crank-Nicolson | Uniform | Any | 0.60% (N=200) |
 | `simulate_firm` | FIRM on sinh grid | Non-uniform | Any | 0.31% (N=50) |
 
-**FIRM uses 4× fewer grid points than EFD/CN for the same accuracy** — this is the publication contribution.
+**FIRM uses 4× fewer grid points than EFD/CN for the same accuracy**, which is the core numerical contribution.
 
 ---
 
@@ -68,7 +68,7 @@ The dimensionless kinetic parameter **λ = k_cat × RT / (nFv)** controls the wa
 
 | λ | Behaviour | Curve shape |
 |---|-----------|-------------|
-| 0 | Reversible — no catalysis | Classic twin peaks |
+| 0 | Reversible (no catalysis) | Classic twin peaks |
 | 0.1–1 | Weak catalysis | Peak growing, return shrinking |
 | 2–5 | Moderate catalysis | S-shape forming |
 | ≥ 10 | Full catalytic plateau | Flat plateau, scans overlap |
@@ -89,7 +89,7 @@ params = extract_all(result, scan_rate=0.1)
 
 Uses `lambda = psi_cat^2`. Best at low lambda where plateau detection is reliable.
 
-### FOWA — Foot of the Wave Analysis
+### FOWA: Foot of the Wave Analysis
 ```python
 from electrosim.kinetics.ec_prime import fowa
 
@@ -214,4 +214,4 @@ ElectroSim/
 
 ## License
 
-MIT License — free to use, modify, and distribute with attribution.
+MIT License: free to use, modify, and distribute with attribution.

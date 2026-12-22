@@ -140,7 +140,7 @@ export async function POST(req: NextRequest) {
 
     // Optional extra CVs of the same system (other scan rates). Averaging the
     // class probabilities over a scan-rate series is far more reliable than a
-    // single CV — it is how chemists separate e.g. weak EC from E.
+    // single CV - it is how chemists separate e.g. weak EC from E.
     const extras: { data: DataPoint[]; label?: string }[] = Array.isArray(body.extraScans)
       ? body.extraScans.slice(0, 11)
       : [];
@@ -360,14 +360,14 @@ export async function POST(req: NextRequest) {
     // k₀ = ψ·√(πDnFv/RT). Below ~61 mV the couple is reversible at this scan
     // rate and only a lower bound (ψ ≥ 7) can be given.
     let k0Value = "n/a";
-    let k0Unc = "—";
+    let k0Unc = "-";
     let k0Conf = 0;
     const Dk = D_est ?? 1e-5;
     const kScale = Math.sqrt((Math.PI * Dk * nE * F * vVs) / (R * T));
     // Only for a plain electron transfer: coupled chemistry also shifts the
     // peaks, so ΔEp no longer measures k₀ alone.
     const eFamily = topType === "Reversible" || topType === "Quasi-E";
-    if (!eFamily) k0Unc = catalytic ? "—" : "coupled chemistry: ΔEp not kinetic";
+    if (!eFamily) k0Unc = catalytic ? "-" : "coupled chemistry: ΔEp not kinetic";
     if (eFamily && hasAnodicPeak && deltaE > 0) {
       if (deltaE <= 61.5) {
         k0Value = `> ${(7 * kScale).toPrecision(2)} cm/s (reversible)`;
@@ -399,11 +399,11 @@ export async function POST(req: NextRequest) {
     const parameters: ExtractResponse["parameters"] = [
       { name: catalytic ? "E_cat/2" : ipaAbs > 0 ? "E½" : "E_p", value: `${E0.toFixed(1)} mV`, uncertainty: "5.0", confidence: E0_conf },
       { name: "k₀", value: k0Value, uncertainty: k0Unc, confidence: k0Conf },
-      { name: "α", value: alpha_est != null ? alpha_est.toFixed(2) : "n/a", uncertainty: alpha_est != null ? "0.05" : "—", confidence: alpha_est != null ? 80 : 0 },
+      { name: "α", value: alpha_est != null ? alpha_est.toFixed(2) : "n/a", uncertainty: alpha_est != null ? "0.05" : "-", confidence: alpha_est != null ? 80 : 0 },
       {
         name: "D",
         value: D_est != null ? `${D_est.toExponential(2)} cm²/s` : "n/a",
-        uncertainty: D_est != null ? `${(D_est * 0.2).toExponential(1)} (${assumedNote})` : catalytic ? "catalytic plateau: use FOWA" : "—",
+        uncertainty: D_est != null ? `${(D_est * 0.2).toExponential(1)} (${assumedNote})` : catalytic ? "catalytic plateau: use FOWA" : "-",
         confidence: D_est != null ? 75 : 0,
       },
     ];

@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 import { useElectrosimStore, type AppView } from "@/lib/store";
 
 /* ══ Palette ══════════════════════════════════════════════════════════════════
- * Theme tokens — resolved via CSS custom properties on the root wrapper so
+ * Theme tokens - resolved via CSS custom properties on the root wrapper so
  * the same values adapt to light/dark theme. Only ONE accent color exists.
  * ══════════════════════════════════════════════════════════════════════════ */
 const C = {
@@ -54,7 +54,7 @@ const tint = (color: string, pct: number) =>
   `color-mix(in srgb, ${color} ${pct}%, transparent)`;
 
 /* ══ Badge definitions ═══════════════════════════════════════════════════════
- * All badges render with the unified accent treatment — no per-badge color.
+ * All badges render with the unified accent treatment - no per-badge color.
  * ══════════════════════════════════════════════════════════════════════════ */
 interface BadgeDef {
   id: string;
@@ -120,7 +120,7 @@ const STORAGE_KEY = "electrosim-progress-v1";
 const ALL_MECHANISMS = ["E", "Quasi-E", "EC", "CE", "ECE", "EC'", "EE", "ECEC"];
 
 /* ════════════════════════════════════════════════════════════════════════════
- * useStudentProgress — custom hook managing localStorage-persisted progress
+ * useStudentProgress - custom hook managing localStorage-persisted progress
  *
  * Exposes:
  *   - state:    the full progress state
@@ -133,7 +133,7 @@ function useStudentProgress() {
   const [hydrated, setHydrated] = useState(false);
 
   // Hydrate from localStorage on mount (client-only).
-  // The setState-in-effect pattern is intentional here — we must defer the
+  // The setState-in-effect pattern is intentional here - we must defer the
   // localStorage read to the client to avoid SSR hydration mismatch.
   useEffect(() => {
     try {
@@ -144,7 +144,7 @@ function useStudentProgress() {
         setState({ ...DEFAULT_STATE, ...parsed });
       }
     } catch {
-      // ignore — fall back to defaults
+      // ignore - fall back to defaults
     }
     setHydrated(true);
   }, []);
@@ -334,7 +334,7 @@ const ACTIVITY_META: Record<Activity["type"], { icon: typeof BookOpen; label: st
 };
 
 /* ════════════════════════════════════════════════════════════════════════════
- * usePrefersReducedMotion — lazy initial read + live listener.
+ * usePrefersReducedMotion - lazy initial read + live listener.
  * Returns true when the user has requested reduced motion.
  * ════════════════════════════════════════════════════════════════════════════ */
 function usePrefersReducedMotion(): boolean {
@@ -353,7 +353,7 @@ function usePrefersReducedMotion(): boolean {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * useCountUp — eased count-up animation for numeric stat values.
+ * useCountUp - eased count-up animation for numeric stat values.
  * Returns 0 → target over `duration` ms using cubic ease-out.
  * Respects prefers-reduced-motion (jumps to target instantly).
  * ════════════════════════════════════════════════════════════════════════════ */
@@ -757,7 +757,7 @@ export function Progress() {
  *     icon color: var(--text-secondary)
  *   - Number: var(--text-primary)
  *   - Label: var(--text-secondary)
- * NO colored icons or numbers anywhere — only the progress bar uses accent.
+ * NO colored icons or numbers anywhere - only the progress bar uses accent.
  * ══════════════════════════════════════════════════════════════════════════ */
 function StatCard({
   icon: Icon,
@@ -779,7 +779,7 @@ function StatCard({
   reduced: boolean;
 }) {
   const animated = useCountUp(countTarget);
-  // When countTarget is 0, the count-up stays at 0 — fall back to the raw
+  // When countTarget is 0, the count-up stays at 0 - fall back to the raw
   // `value` string (which already formats the 0 case correctly, e.g. "0/3").
   const displayVal = countTarget > 0 ? `${animated}${countSuffix}` : value;
   return (

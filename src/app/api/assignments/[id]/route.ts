@@ -6,7 +6,7 @@ import { assignmentsDisabled } from "@/lib/feature-guard";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** GET /api/assignments/[id] — fetch a single assignment with submission count */
+/** GET /api/assignments/[id] - fetch a single assignment with submission count */
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -28,7 +28,7 @@ export async function GET(
   }
 }
 
-/** PATCH /api/assignments/[id] — update an assignment (e.g. publish toggle, edit fields) */
+/** PATCH /api/assignments/[id] - update an assignment (e.g. publish toggle, edit fields) */
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -58,7 +58,7 @@ export async function PATCH(
   }
 }
 
-/** DELETE /api/assignments/[id] — delete an assignment (cascades to submissions) */
+/** DELETE /api/assignments/[id] - delete an assignment (cascades to submissions) */
 export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }

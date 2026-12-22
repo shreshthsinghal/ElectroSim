@@ -1,4 +1,4 @@
-# ElectroSim — Phase 2 Blind External Experimental Validation Report
+# ElectroSim: Phase 2 Blind External Experimental Validation Report
 
 **Evaluated UTC:** `2026-12-22T14:22:25Z`  
 **Frozen model:** `es-mech-v2.0` · Release `v2.0.0` · Zenodo [10.5281/zenodo.25526099](https://doi.org/10.5281/zenodo.25526099)  
@@ -11,7 +11,7 @@
 
 ## 1. Executive Summary
 
-We evaluated the cryptographically frozen `es-mech-v2.0` model **once** across **`355` strictly unseen experimental CVs** from **`15` peer-reviewed open-access publications** spanning **`6` potentiostat brands** (Gamry, BioLogic, CHI660E, CHI760E, Metrohm Autolab, Ivium, plus Zahner/Maccor & echemdb), with zero overlap with Phase 1 simulations, ECINN, or Sheng et al. (2024).
+We evaluated the cryptographically frozen `es-mech-v2.0` model **once** across **`355` strictly unseen experimental CVs** from **`16` independent open-access sources** spanning **`6` potentiostat brands** (Gamry, BioLogic, CHI660E, CHI760E, Metrohm Autolab, Ivium, plus Zahner/Maccor & echemdb), with zero overlap with Phase 1 simulations, ECINN, or Sheng et al. (2024).
 
 This strictly blind stress test demonstrates **both where simulation-trained electrochemical ML generalizes zero-shot and exactly where sim-to-real transfer breaks down**:
 
@@ -86,7 +86,7 @@ Figure: `fig_phase2_real_ood.png`
 | **Surface-adsorbed single crystals** (`echemdb`, 4 papers) | 17 | **`0.9649`** | **`14/17` (`82.4%`, `59.0–93.8%`)** | `1.81` (`1.09–2.85`) | `CE` (5), `ECEC` (5), `Quasi-E` (3), `ECE` (3), `Rev` (1) |
 | **Metal electrodeposition / stripping** (`DUCK` *Dig. Disc.* 2026) | 130 | **`0.9232`** | **`80/130` (`61.5%`, `53.0–69.5%`)** | `1.33` (`0.87–3.40`) | `Quasi-E` (65), `ECEC` (40), `CE` (20), `EC` (3), `ECE` (2) |
 | **Capacitive / Blank electrodes** (`22106814` + `nc_79096`/`nc_70815`) | 73 | **`0.8821`** | `29/73` (`39.7%`, `29.3–51.2%`) | `0.94` (`0.77–1.24`) | **`ECE` (66/73!)**, `EE` (4), `Quasi-E` (2), `CE` (1) |
-| **All real experimental OOD combined** | **220** | **`0.9128`** | **`123/220` (`55.9%`, `49.3–62.3%`)** | — | In-domain real ID median = `0.40` (p95 = `1.13`) |
+| **All real experimental OOD combined** | **220** | **`0.9128`** | **`123/220` (`55.9%`, `49.3–62.3%`)** | n/a | In-domain real ID median = `0.40` (p95 = `1.13`) |
 
 Without the OOD gate, the neural classifier confidently misassigns **`66/73` (`90.4%`)** of real capacitive/blank traces as `ECE` and **`105/130` (`80.8%`)** of electrodeposition stripping waves as `Quasi-E`/`ECEC`. With the frozen PCA + class-conditional Mahalanobis detector (`score > 1.00`), overall real-vs-real OOD separation achieves **`AUROC = 0.9128`** with **`0/112` (`0.0%`)** false positives across all non-`EE` in-domain curves.
 
@@ -96,10 +96,10 @@ Without the OOD gate, the neural classifier confidently misassigns **`66/73` (`9
 
 To understand *why* strict 8-class accuracy dropped from `95.2%` (simulated) to `38.0%` (blind external), we performed a strictly read-only post-hoc diagnostic on the locked predictions (leaving `es-mech-v2.0` and `blind_results.json` untouched). Four concrete, physically actionable failure mechanisms explain nearly every error:
 
-1. **Pre-wave window-bounds shortcut (`u_start` distribution shift — PRIMARY ROOT CAUSE):**
+1. **Pre-wave window-bounds shortcut (`u_start` distribution shift, PRIMARY ROOT CAUSE):**
    - In `ml/gen.py`, 7 of 8 classes (`Reversible`, `EC`, `CE`, `ECE`, `EE`, `EC'`, `ECEC`) were always simulated with narrow pre-wave margins `start ∈ [5, 12] RT/F` (`128–308 mV`), while only `Quasi-E` reached `u_start = 30 RT/F`.
    - In real external literature CVs, experimentalists routinely start scans `400–1200 mV` (`15–47 RT/F`) before wave onset (`80/129` blind curves have `u_start > 14 RT/F`).
-   - **Stratification of locked predictions (zero changes):** For curves inside the training window prior (`u_start <= 14 RT/F`, `n = 49`), **`0/49` (`0.0%`)** misfire to `CE`, and `E`-family + catalytic `{EC', ECEC}` + `EC`/`EE` accuracy is **`41/49` (`83.7%`)**. For curves with wide baselines (`u_start > 14 RT/F`, `n = 80`), **`25/80` (`31.3%`)** misfire to `CE` — accounting for **`25/25` (`100%`)** of all spurious `CE` predictions!
+   - **Stratification of locked predictions (zero changes):** For curves inside the training window prior (`u_start <= 14 RT/F`, `n = 49`), **`0/49` (`0.0%`)** misfire to `CE`, and `E`-family + catalytic `{EC', ECEC}` + `EC`/`EE` accuracy is **`41/49` (`83.7%`)**. For curves with wide baselines (`u_start > 14 RT/F`, `n = 80`), **`25/80` (`31.3%`)** misfire to `CE`, accounting for **`25/25` (`100%`)** of all spurious `CE` predictions!
    - **Causal sensitivity proof:** Trimming *only* the empty flat baseline to `10 RT/F` (`257 mV`) before the wave (without altering the faradaic curve or any model weight) immediately flips `nc43530_cyclamOH4_ox_EC` (`Quasi-E 100% → EC 100%`), `nc45410_55DMIId_N2` (`Quasi-E 60% → EE 100%`), `av1767_B25DHPV_1e` `10/25 mV/s` (`CE 94%/76% → Quasi-E 60%/82%`), and `cufc11230180_CuTMGqu_alone` (`CE 68% → Quasi-E 100%`).
 2. **Simulator `EE` wave-separation prior truncation:**
    - `ml/gen.py` sampled `EE` with $\Delta E^\circ \in [5.84, 14]\,RT/F$ (`150–360 mV`). Real organic 2e⁻ carriers (`nc_45410` isoindigos, `nc_70444` BPT) exhibit $\Delta E^\circ = 460\text{–}550\text{ mV}$ (`18–21.4 RT/F`), placing the second wave outside the training prior and triggering **`14/14`** of all in-domain OOD alerts (`9/9` `BPT` `EE` curves flagged with `ood = 1.04–1.18`).
@@ -110,7 +110,7 @@ To understand *why* strict 8-class accuracy dropped from `95.2%` (simulated) to 
 
 ---
 
-## 6. Post-Hoc Pure-Simulator Remediation Verification (`es-mech-v2.1` on Phase 2A — NOT Blind)
+## 6. Post-Hoc Pure-Simulator Remediation Verification (`es-mech-v2.1` on Phase 2A, NOT Blind)
 
 To causally verify the simulator-prior failure modes diagnosed in Section 5 **without introducing a single real experimental CV into training, validation, calibration, or OOD fitting**, we trained `es-mech-v2.1` strictly on synthetic finite-difference PDE simulations (`ml/train_v21.py`; frozen weights SHA-256 `B71768CF74CFACACE96397AFFBA1BA9508236F6644D4F83AD17002BF4C70A39A`, `1.71 MB`, `T = 0.906867`) with four pure-physics changes:
 1. Widened `EE` separation prior from $\Delta E^\circ \in [150, 360]\text{ mV}$ to $[150, 668]\text{ mV}$ (`d2 ∈ [-26.0, -5.84] RT/F`);
@@ -124,7 +124,7 @@ To causally verify the simulator-prior failure modes diagnosed in Section 5 **wi
 
 ### Before (`v2.0` blind) vs. After (`v2.1` remediated) on Phase 2A (`355` CVs; `fig_phase2_v20_vs_v21_remediation.png`)
 
-*(Explicitly labeled as **post-hoc remediation verification**, NOT blind — see Section 7 for `v2.1`'s strictly prospective blind test.)*
+*(Explicitly labeled as **post-hoc remediation verification**, NOT blind; see Section 7 for `v2.1`'s strictly prospective blind test.)*
 
 | Metric (Phase 2A: `129` ID, `220` OOD) | `es-mech-v2.0` (frozen blind) | `es-mech-v2.1` (pure-sim remediation) | Shift |
 |---|---:|---:|---:|
@@ -145,7 +145,7 @@ To causally verify the simulator-prior failure modes diagnosed in Section 5 **wi
 
 ---
 
-## 7. Prospective Blind External Validation — Phase 2B (`53` Brand-New 2025 *Nat. Commun.* CVs)
+## 7. Prospective Blind External Validation: Phase 2B (`53` Brand-New 2025 *Nat. Commun.* CVs)
 
 **Strict prospective blindness:** Neither `es-mech-v2.0` nor `es-mech-v2.1` ever saw any publication or curve in `paper/phase2/phase2b_manifest.json` (`SHA-256: 93958AA2CEDFB8AA2F668991AE11E3B2C509EDAC1E4C65AD002341D10A91A625`), curated from **4 brand-new 2025 *Nature Communications* (`CC-BY-4.0`) papers** with zero overlap with Phase 1 or Phase 2A:
 - `nc_58957_flavins` (`10.1038/s41467-025-58957-2`, `n = 9`): `4` reversible pentacyclic flavin reductions (`Fig. 7a`, excluding fragmented `N-Ph(OMe)` sweep `< 150 mV`), `2` wide-window (`1.0 V` flat baseline) quasi-reversible oxidations (`O-PF`, `S-PF`), and `3` wide-window (`1.2–1.5 V` flat baseline) irreversible `EC` oxidations (`N-Ph`, `N-Ph(OMe)`, `C-PF`).
@@ -171,4 +171,4 @@ To causally verify the simulator-prior failure modes diagnosed in Section 5 **wi
 
 ## 8. Implications for Publication & Future ElectroSim Versions (`v3.0` Roadmap)
 
-Across **`408` strictly external experimental CVs (`19` peer-reviewed open-access publications, `6+` potentiostat brands)** spanning Phase 2A (`355` CVs) and prospective Phase 2B (`53` CVs), our pre-registered validation establishes both **validated strengths** (real-world OOD AUROC `0.913` on Phase 2A and `0.992` on Phase 2B; zero-shot kinetic-crossover tracking $\rho = 0.976$; `+47.1` pts `EE` recovery and `+26.3` pts prospective `E`-family recovery purely from simulator-prior fixes with zero real training data) and **fundamental single-CV physics boundaries** (reversible-C $E_r C_r E_r$ square schemes vs. normalized `Quasi-E`; substrate-depleted zone-K `EC'` vs. `ECEC`) that guide future multi-scan/multi-concentration physics-informed models (`v3.0`).
+Across **`408` strictly external experimental CVs (`20` independent open-access sources, `6+` potentiostat brands)** spanning Phase 2A (`355` CVs) and prospective Phase 2B (`53` CVs), our pre-registered validation establishes both **validated strengths** (real-world OOD AUROC `0.913` on Phase 2A and `0.992` on Phase 2B; zero-shot kinetic-crossover tracking $\rho = 0.976$; `+47.1` pts `EE` recovery and `+26.3` pts prospective `E`-family recovery purely from simulator-prior fixes with zero real training data) and **fundamental single-CV physics boundaries** (reversible-C $E_r C_r E_r$ square schemes vs. normalized `Quasi-E`; substrate-depleted zone-K `EC'` vs. `ECEC`) that guide future multi-scan/multi-concentration physics-informed models (`v3.0`).

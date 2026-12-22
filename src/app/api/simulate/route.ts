@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
  * ════════════════════════════════════════════════════════════════════════════
  *
  * Native TypeScript port of the Python simulation engine. Runs entirely on
- * Vercel serverless — no Railway backend needed.
+ * Vercel serverless - no Railway backend needed.
  *
  * Solvers:
  *  • Crank-Nicolson (newton): implicit, sinh non-uniform grid, 200 nodes
@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
  *  • Catalytic regime (λ ≥ 0.5): FOWA (Foot of the Wave Analysis)
  *
  * References:
- *  [1] Costentin, Drouet, Robert, Savéant (2012) Science 338, 90-94 — FOWA
+ *  [1] Costentin, Drouet, Robert, Savéant (2012) Science 338, 90-94 - FOWA
  *  [2] Bard & Faulkner, Electrochemical Methods (Wiley, 2001)
  *  [3] Nicholson & Shain (1964) Anal. Chem. 36, 706-723
  * ════════════════════════════════════════════════════════════════════════════
@@ -145,7 +145,7 @@ function toPhysical(epsilon: number, psi: number, v: number, nE: number): { pot_
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-// SOLVER 1: Crank-Nicolson on sinh non-uniform grid (FIXED — resolves reaction layer)
+// SOLVER 1: Crank-Nicolson on sinh non-uniform grid (FIXED - resolves reaction layer)
 // ════════════════════════════════════════════════════════════════════════════
 function simulateCN(lambdaVal: number, NChi: number = 200, D_M: number = 0.45, gamma: number = 5.0): SimulationResult {
   const chiMax = CHI_MAX;
@@ -181,7 +181,7 @@ function simulateCN(lambdaVal: number, NChi: number = 200, D_M: number = 0.45, g
   }
 
   // For C_R: add the catalytic consumption term (implicit, CN averaging).
-  // This is CRITICAL for high λ — the explicit treatment underestimates the
+  // This is CRITICAL for high λ - the explicit treatment underestimates the
   // plateau current by ~25% at λ=257. The implicit term modifies the diagonal.
   // (I - dt2*L + dt2*λ) C_R_new = (I + dt2*L - dt2*λ) C_R_old + boundary
   const mainR = new Array(Nint);
@@ -490,7 +490,7 @@ export async function POST(req: NextRequest) {
       result = simulateCN(lambdaVal, nChi, 0.45, gamma);
       solverName = "Crank-Nicolson";
     } else if (body.solver === "rk4") {
-      // EFD (explicit, 200 nodes) — efficient but unstable for stiff systems
+      // EFD (explicit, 200 nodes) - efficient but unstable for stiff systems
       result = simulateEFD(lambdaVal, 600, 0.45);
       solverName = "EFD (RK4)";
     } else if (body.solver === "bdf") {
@@ -509,7 +509,7 @@ export async function POST(req: NextRequest) {
     const hasNaN = result.psi.some((p) => isNaN(p) || !isFinite(p));
     if (hasNaN) {
       return NextResponse.json({
-        error: "Simulation diverged — explicit solver unstable for this catalytic regime. Use Crank-Nicolson (implicit) for high k_cat / low scan_rate combinations.",
+        error: "Simulation diverged - explicit solver unstable for this catalytic regime. Use Crank-Nicolson (implicit) for high k_cat / low scan_rate combinations.",
         solver: solverName,
         lambda: lambdaVal,
         divergence: true,
@@ -761,7 +761,7 @@ export async function POST(req: NextRequest) {
     //         combined in quadrature with D uncertainty (k₀ ∝ √D).
     //         Nicholson working curve: ψ = 0.45·exp(-(ΔEₚ-59)/25), so
     //         dψ/dΔEₚ = -ψ/25 → Δψ/ψ = ΔEₚ_error/25.
-    //  • E° : ±(ΔEₚ/2) — E° = (Epa+Epc)/2, so its uncertainty is bounded by
+    //  • E° : ±(ΔEₚ/2) - E° = (Epa+Epc)/2, so its uncertainty is bounded by
     //         half the peak separation. Catalytic regime: ±5 mV on the
     //         half-wave potential (sigmoidal fit).
     //  • α  : ±0.05 (typical for peak-width-based extraction).

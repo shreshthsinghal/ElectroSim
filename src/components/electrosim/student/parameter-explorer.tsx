@@ -37,7 +37,7 @@ const T = {
 const CHART_CATHODIC = "#10B981"; // i_pc
 const CHART_ANODIC = "#EF4444";   // i_pa
 
-/* ══ Solver definitions — role-aware ══════════════════════════════════════ */
+/* ══ Solver definitions - role-aware ══════════════════════════════════════ */
 const SOLVER_TECHNICAL: Record<SolverId, { label: string; desc: string }> = {
   bdf: { label: "FIRM (BDF)", desc: "Non-uniform sinh grid · 50 nodes" },
   newton: { label: "Crank-Nicolson", desc: "Implicit · 200 nodes" },
@@ -63,13 +63,13 @@ const DEFAULTS = {
 
 /* ══ Glossary tooltips (reused from glossary data) ═══════════════════════ */
 const GLOSSARY_TOOLTIPS: Record<string, string> = {
-  "λ": "Dimensionless catalytic parameter — controls the reversible-to-catalytic transition. λ < 0.5: reversible, λ > 100: total catalysis.",
+  "λ": "Dimensionless catalytic parameter - controls the reversible-to-catalytic transition. λ < 0.5: reversible, λ > 100: total catalysis.",
   "FOWA deviation": "How closely the extracted catalytic rate matches the input. Lower = better. Only meaningful in catalytic regime.",
   "Tafel slope": "Rate of potential change per decade of current (mV/decade). Lower = more efficient catalyst. Catalytic regime only.",
-  "TOF": "Turnover frequency — catalytic events per second per catalyst molecule (s⁻¹). Catalytic regime only.",
-  "i_pc": "Cathodic peak current — maximum current during the forward (reduction) scan.",
-  "i_pa": "Anodic peak current — maximum current during the reverse (oxidation) scan.",
-  "ΔE_p": "Peak separation — voltage difference between anodic and cathodic peaks. 59 mV = reversible.",
+  "TOF": "Turnover frequency - catalytic events per second per catalyst molecule (s⁻¹). Catalytic regime only.",
+  "i_pc": "Cathodic peak current - maximum current during the forward (reduction) scan.",
+  "i_pa": "Anodic peak current - maximum current during the reverse (oxidation) scan.",
+  "ΔE_p": "Peak separation - voltage difference between anodic and cathodic peaks. 59 mV = reversible.",
 };
 
 /* ══ InfoButton ══════════════════════════════════════════════════════════ */
@@ -105,10 +105,10 @@ function InfoButton({ text }: { text: string }) {
 
 /* ══ Count-up hook ════════════════════════════════════════════════════════ */
 function useCountUp(target: number | null, duration = 500): string {
-  const [display, setDisplay] = useState<string>(target != null ? target.toFixed(2) : "—");
+  const [display, setDisplay] = useState<string>(target != null ? target.toFixed(2) : "-");
   const prevRef = useRef<number | null>(target);
   useEffect(() => {
-    if (target == null) { queueMicrotask(() => { setDisplay("—"); prevRef.current = null; }); return; }
+    if (target == null) { queueMicrotask(() => { setDisplay("-"); prevRef.current = null; }); return; }
     if (target === prevRef.current) return;
     const start = prevRef.current ?? 0;
     const diff = target - start;
@@ -237,12 +237,12 @@ export function ParameterExplorer() {
             </div>
             <h1 className="text-[22px] font-bold" style={{ color: T.text }}>Parameter Explorer</h1>
             <p className="mt-1 text-[13px]" style={{ color: T.textSec }}>
-              Live CV — adjust the controls below and watch the results update.
+              Live CV - adjust the controls below and watch the results update.
             </p>
           </div>
           <button
             onClick={reset}
-            title="Resets slider values to defaults only — your usage count and badges are unaffected."
+            title="Resets slider values to defaults only - your usage count and badges are unaffected."
             className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[12px] font-medium transition-colors"
             style={{ borderColor: T.border, background: T.surface, color: T.textSec }}
             onMouseEnter={(e) => { e.currentTarget.style.borderColor = T.accent; e.currentTarget.style.color = T.text; }}
@@ -269,23 +269,23 @@ export function ParameterExplorer() {
               </div>
             )}
 
-            {/* Readout grid — canonical colors */}
+            {/* Readout grid - canonical colors */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {/* λ — neutral (derived, not anodic/cathodic) */}
-              <ReadoutCard label="λ" value={lambda != null ? lambda.toFixed(3) : "—"} tooltip={GLOSSARY_TOOLTIPS["λ"]} />
-              {/* Regime — neutral */}
-              <ReadoutCard label="Regime" value={regime ?? "—"} />
-              {/* i_pc — chart-cathodic (green) */}
-              <ReadoutCard label="i_pc (µA)" value={ipc != null ? ipc.toFixed(2) : "—"} color={CHART_CATHODIC} tooltip={GLOSSARY_TOOLTIPS["i_pc"]} />
-              {/* i_pa — chart-anodic (red) */}
-              <ReadoutCard label="i_pa (µA)" value={ipa != null ? ipa.toFixed(2) : "—"} color={CHART_ANODIC} tooltip={GLOSSARY_TOOLTIPS["i_pa"]} />
-              {/* ΔE_p — neutral */}
-              <ReadoutCard label="ΔE_p (mV)" value={deltaEp != null ? deltaEp.toFixed(1) : "—"} tooltip={GLOSSARY_TOOLTIPS["ΔE_p"]} />
-              {/* FOWA deviation — neutral, catalytic only */}
+              {/* λ - neutral (derived, not anodic/cathodic) */}
+              <ReadoutCard label="λ" value={lambda != null ? lambda.toFixed(3) : "-"} tooltip={GLOSSARY_TOOLTIPS["λ"]} />
+              {/* Regime - neutral */}
+              <ReadoutCard label="Regime" value={regime ?? "-"} />
+              {/* i_pc - chart-cathodic (green) */}
+              <ReadoutCard label="i_pc (µA)" value={ipc != null ? ipc.toFixed(2) : "-"} color={CHART_CATHODIC} tooltip={GLOSSARY_TOOLTIPS["i_pc"]} />
+              {/* i_pa - chart-anodic (red) */}
+              <ReadoutCard label="i_pa (µA)" value={ipa != null ? ipa.toFixed(2) : "-"} color={CHART_ANODIC} tooltip={GLOSSARY_TOOLTIPS["i_pa"]} />
+              {/* ΔE_p - neutral */}
+              <ReadoutCard label="ΔE_p (mV)" value={deltaEp != null ? deltaEp.toFixed(1) : "-"} tooltip={GLOSSARY_TOOLTIPS["ΔE_p"]} />
+              {/* FOWA deviation - neutral, catalytic only */}
               <ReadoutCard label="FOWA deviation" value={fowaDeviation != null ? `${fowaDeviation.toFixed(1)}%` : "n/a"} tooltip={GLOSSARY_TOOLTIPS["FOWA deviation"]} hint={isCat ? undefined : "catalytic only"} />
-              {/* Tafel slope — neutral, catalytic only */}
+              {/* Tafel slope - neutral, catalytic only */}
               <ReadoutCard label="Tafel slope" value={tafelSlope != null ? `${tafelSlope.toFixed(1)} mV/dec` : "n/a"} tooltip={GLOSSARY_TOOLTIPS["Tafel slope"]} hint={isCat ? undefined : "catalytic only"} />
-              {/* TOF — neutral, catalytic only */}
+              {/* TOF - neutral, catalytic only */}
               <ReadoutCard label="TOF (s⁻¹)" value={tof != null ? tof.toFixed(2) : "n/a"} tooltip={GLOSSARY_TOOLTIPS["TOF"]} hint={isCat ? undefined : "catalytic only"} />
             </div>
           </div>
@@ -309,12 +309,12 @@ export function ParameterExplorer() {
                 )}
               </div>
 
-              {/* Scan rate slider — accent only */}
+              {/* Scan rate slider - accent only */}
               <ExplorerSlider label="Scan rate" value={scanRate} min={1} max={1000} step={1} unit=" mV/s" onChange={setScanRate} />
-              {/* k_cat slider — accent only */}
+              {/* k_cat slider - accent only */}
               <ExplorerSlider label="k_cat" value={kcat} min={0} max={500} step={1} unit=" s⁻¹" onChange={setKcat} />
 
-              {/* nElectrons — accent only */}
+              {/* nElectrons - accent only */}
               <div className="py-2.5">
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-[12.5px] font-medium" style={{ color: T.textSec }}>Electrons (n)</label>
@@ -339,7 +339,7 @@ export function ParameterExplorer() {
               </div>
             </div>
 
-            {/* Solver selector — role-aware, plain border (no glow) */}
+            {/* Solver selector - role-aware, plain border (no glow) */}
             <div className="rounded-xl border p-4" style={{ borderColor: T.border, background: T.surface }}>
               <div className="mb-2 flex items-center gap-1.5">
                 <Cpu className="h-3.5 w-3.5" style={{ color: T.accent }} />

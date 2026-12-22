@@ -57,7 +57,7 @@ import { ASSIGNMENTS_ENABLED } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Inline ElectroSim logo — E-shaped waveform mark (matches landing page).
+ * Inline ElectroSim logo - E-shaped waveform mark (matches landing page).
  * ════════════════════════════════════════════════════════════════════════════ */
 function LogoMark({ size = 28, color = "currentColor" }: { size?: number; color?: string }) {
   return (
@@ -88,7 +88,7 @@ interface NavItem {
   desc: string;
 }
 
-/** Top-level navigation — ungrouped, shown to ALL roles (max 2 items). */
+/** Top-level navigation - ungrouped, shown to ALL roles (max 2 items). */
 const TOP_NAV: NavItem[] = [
   { id: "studio", label: "Simulation Studio", icon: FlaskConical, desc: "Run CV simulations" },
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, desc: "Overview & recent runs" },
@@ -186,7 +186,7 @@ const ROLE_LABELS: Record<UserRole, { label: string; icon: typeof GraduationCap 
 };
 
 /**
- * Theme tokens — applied as CSS custom properties on the root wrapper.
+ * Theme tokens - applied as CSS custom properties on the root wrapper.
  * Children resolve `var(--accent)` etc. for a single unified accent system.
  */
 const DARK_THEME = {
@@ -324,7 +324,7 @@ export function AppShell() {
           </span>
         </div>
 
-        {/* Role badge — unified accent */}
+        {/* Role badge - unified accent */}
         <div
           className="mx-3 mt-3 rounded-lg border px-3 py-2.5"
           style={{ borderColor: "var(--border)", background: "var(--bg-subtle)" }}
@@ -361,7 +361,7 @@ export function AppShell() {
         </button>
 
         <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto custom-scroll">
-          {/* Top-level ungrouped items — shown to ALL roles */}
+          {/* Top-level ungrouped items - shown to ALL roles */}
           <div className="space-y-1">
             {TOP_NAV.map((item) => {
               const Icon = item.icon;
@@ -458,7 +458,7 @@ export function AppShell() {
           ))}
         </nav>
 
-        {/* Footer — minimal glossary shortcut (no version string, no persistent status indicators) */}
+        {/* Footer - minimal glossary shortcut (no version string, no persistent status indicators) */}
         <div className="px-4 py-2.5 border-t flex items-center justify-end" style={{ borderColor: "var(--border)" }}>
           <button
             onClick={() => setView("glossary")}
@@ -587,7 +587,7 @@ export function AppShell() {
 
       {/* ═══ Main ════════════════════════════════════════════════════════════ */}
       <div className="flex-1 flex flex-col min-w-0 relative z-10">
-        {/* Desktop top bar — contains glossary + theme toggle */}
+        {/* Desktop top bar - contains glossary + theme toggle */}
         <header
           className="hidden md:flex h-12 items-center justify-end gap-2 px-4 border-b"
           style={{ borderColor: "var(--border)", background: "var(--bg)" }}
@@ -642,7 +642,7 @@ export function AppShell() {
             </span>
           </span>
           <div className="flex items-center gap-2">
-            {/* Glossary help button — available to ALL roles */}
+            {/* Glossary help button - available to ALL roles */}
             <button
               onClick={() => setView("glossary")}
               className="p-2 rounded-lg hover:bg-[var(--bg-subtle)] transition-colors"
@@ -670,7 +670,7 @@ export function AppShell() {
                 )}
               </AnimatePresence>
             </button>
-            {/* Mobile status: only show "LIVE" when truly online — never a false "OFFLINE" */}
+            {/* Mobile status: only show "LIVE" when truly online - never a false "OFFLINE" */}
             {!degraded ? (
               <div className="flex items-center gap-1.5 text-[10px] font-medium" style={{ color: "#10B981" }}>
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> LIVE

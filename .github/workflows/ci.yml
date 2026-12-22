@@ -1,0 +1,59 @@
+name: ElectroSim CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-physics-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python scientific stack
+        run: |
+          python -m pip install --upgrade pip
+          pip install "numpy>=1.26" "scipy>=1.12" "scikit-learn>=1.4" "matplotlib>=3.8" "openpyxl>=3.1" "pillow>=10.0"
+      - name: Validate PDE simulator against analytical CV benchmarks
+        run: python ml/validate.py
+      - name: Verify locked manifest and model-weights checksums
+        run: |
+          python -c "
+          import hashlib, pathlib
+          checks = {
+              'src/lib/mechanism/model-weights.json': 'B71768CF74CFACACE96397AFFBA1BA9508236F6644D4F83AD17002BF4C70A39A',
+              'paper/phase2/blind_manifest.json': 'E5D350AF8FF2910B0257B6A84D78C86710459F4EEF7E3705FB52898572663977',
+              'paper/phase2/phase2b_manifest.json': '93958AA2CEDFB8AA2F668991AE11E3B2C509EDAC1E4C65AD002341D10A91A625',
+          }
+          for path, expected in checks.items():
+              actual = hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest().upper()
+              assert actual == expected, f'{path}: {actual} != {expected}'
+              print(f'OK {path}: {actual[:16]}...')
+          "
+
+  typescript-web-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - name: Install Node dependencies
+        run: npm ci
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+      - name: ESLint check
+        run: npm run lint
+      - name: Mechanism quiz consistency (24/24)
+        run: npx tsx ml/quiz_check.ts
+      - name: Multi-potentiostat CV parser suite (5/5)
+        run: npx tsx ml/parse_test.ts
+      - name: Browser PDE solver accuracy check
+        run: npx tsx ml/accuracy_test.ts
+      - name: Next.js production build
+        run: npm run build

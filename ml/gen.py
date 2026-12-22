@@ -4,7 +4,7 @@ Generate clean simulated CVs for all 8 mechanism classes.
 Parameter ranges are chosen so that each class shows its diagnostic
 signature (e.g. EC with a follow-up rate fast enough to dent the return
 peak). Lab artifacts (capacitance, noise, iR, units, offsets) are NOT added
-here — they are applied at training time so every epoch sees fresh ones.
+here; they are applied at training time so every epoch sees fresh ones.
 
 Usage: python3 gen.py <per_class> <out.npz> [seed]
 """

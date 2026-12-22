@@ -6,15 +6,15 @@ export const dynamic = "force-dynamic";
 
 /**
  * ════════════════════════════════════════════════════════════════════════════
- * Workspace API (Phase 4.9) — single-session handlers
+ * Workspace API (Phase 4.9) - single-session handlers
  * ════════════════════════════════════════════════════════════════════════════
  *
- *   GET    /api/workspace/[id]  — fetch a single session (full payload)
- *   DELETE /api/workspace/[id]  — delete a session
+ *   GET    /api/workspace/[id]  - fetch a single session (full payload)
+ *   DELETE /api/workspace/[id]  - delete a session
  * ════════════════════════════════════════════════════════════════════════════
  */
 
-/** GET /api/workspace/[id] — fetch a single session with the full payload decoded. */
+/** GET /api/workspace/[id] - fetch a single session with the full payload decoded. */
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -35,7 +35,7 @@ export async function GET(
       sessionType = parsed?.sessionType || parsed?.type || "simulation";
       summary = parsed?.summary || {};
     } catch {
-      // legacy record — payload stays empty
+      // legacy record - payload stays empty
     }
 
     return NextResponse.json({
@@ -55,7 +55,7 @@ export async function GET(
   }
 }
 
-/** DELETE /api/workspace/[id] — delete a session. */
+/** DELETE /api/workspace/[id] - delete a session. */
 export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }

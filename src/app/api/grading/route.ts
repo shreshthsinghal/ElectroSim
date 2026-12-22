@@ -6,7 +6,7 @@ import { assignmentsDisabled } from "@/lib/feature-guard";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** GET /api/grading — get all submissions across all assignments for grading */
+/** GET /api/grading - get all submissions across all assignments for grading */
 export async function GET(req: NextRequest) {
   if (!ASSIGNMENTS_ENABLED) return assignmentsDisabled();
   try {

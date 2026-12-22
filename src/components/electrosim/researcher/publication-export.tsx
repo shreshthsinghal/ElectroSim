@@ -178,7 +178,7 @@ function fmtTick(v: number): string {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * PublicationFigure — the actual SVG figure renderer
+ * PublicationFigure - the actual SVG figure renderer
  * ════════════════════════════════════════════════════════════════════════════ */
 interface PublicationFigureProps {
   data: { potential: number; current: number }[];
@@ -766,7 +766,7 @@ export function PublicationExport() {
                         {store.simResult.curveData.length} points · {store.simResult.regime}
                       </div>
                       <div className="text-[var(--text-secondary)]">
-                        λ = {store.simResult.lambda?.toFixed(2) ?? "—"}
+                        λ = {store.simResult.lambda?.toFixed(2) ?? "-"}
                       </div>
                     </div>
                   </div>

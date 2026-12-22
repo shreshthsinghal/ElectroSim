@@ -1,4 +1,4 @@
-# ElectroSim — Phase 1 Computational Evidence & Pre-Registration Freeze Manifest
+# ElectroSim: Phase 1 Computational Evidence & Pre-Registration Freeze Manifest
 
 **Model version:** `es-mech-v2.0`  
 **Release / Zenodo DOI:** `v2.0.0` · [10.5281/zenodo.25526099](https://doi.org/10.5281/zenodo.25526099) (commit `8641897`; prior `v1.0.0`: `10.5281/zenodo.25504215`)  
@@ -56,7 +56,7 @@ Script: `ml/train_v2.py` · Data: `paper/phase1/v2_evaluation.json`
 | Seed 0 (`221 → 256 → 128 → 8`) | 76 | 93.53% | 94.48% | 93.72–95.14% |
 | Seed 1 (`221 → 256 → 128 → 8`) | 94 | 94.06% | 94.53% | 93.78–95.19% |
 | Seed 2 (`221 → 256 → 128 → 8`) | 115 | 94.50% | 95.18% | 94.47–95.80% |
-| **ElectroSim v2.0 (3-MLP ensemble)** | — | **94.87%** | **95.20%** | **94.49–95.82%** |
+| **ElectroSim v2.0 (3-MLP ensemble)** | n/a | **94.87%** | **95.20%** | **94.49–95.82%** |
 
 Per-class test recall (`n = 500` each): `Reversible 99.0%`, `Quasi-E 93.2%`, `EC 99.2%`, `CE 100.0%`, `ECE 97.8%`, `EE 100.0%`, `EC' 94.4%`, `ECEC 78.0%`. (The sole major confusion remains catalytic plateau ambiguity `ECEC ↔ EC'`: 109 of 110 `ECEC` errors predict `EC'`.)
 
@@ -67,11 +67,11 @@ Per-class test recall (`n = 500` each): `Reversible 99.0%`, `Quasi-E 93.2%`, `EC
 | Disjoint `Xtest_v2` (`n = 4,000`) | 94.33% | **95.20%** | +0.87 pts |
 | Newly closed gap $1.5 < \Lambda \le 8.0$ (`n = 75`) | 30.7% | **60.0%** | **+29.3 pts (2×)** |
 | ECINN real E-family total (`n = 18`) | 15/18 (83.3%) | **18/18 (100.0%, 95% CI 82.4–100.0%)** | **+3/18** |
-| — ECINN `Fe³⁺/Fe²⁺ / Pt` ($\Delta E_p = 78\text{–}115\text{ mV}$) | 2/5 | **5/5** | **Fixed completely** |
+| - ECINN `Fe³⁺/Fe²⁺ / Pt` ($\Delta E_p = 78\text{–}115\text{ mV}$) | 2/5 | **5/5** | **Fixed completely** |
 | Sheng et al. (2024) dev set (`n = 30`, per-curve) | 22/30 (73.3%) | **25/30 (83.3%, 95% CI 66.4–92.7%)** | **+3/30** |
-| — Sheng substrate-free (`0 mM`, Reversible) | 6/6 | **6/6** | 100% |
-| — Sheng clear EC (Nicholson $i_{pa}/i_{pc} \le 0.70$) | 10/10 | **10/10** | 100% |
-| — Sheng per-set EC probability (`0 / 5 / 10 / 15 / 20 mM`) | `0.0 / 0.4 / 39.8 / 70.2 / 100.0%` | **`0.0 / 0.6 / 79.2 / 97.3 / 100.0%`** | Sharper monotonic trend |
+| - Sheng substrate-free (`0 mM`, Reversible) | 6/6 | **6/6** | 100% |
+| - Sheng clear EC (Nicholson $i_{pa}/i_{pc} \le 0.70$) | 10/10 | **10/10** | 100% |
+| - Sheng per-set EC probability (`0 / 5 / 10 / 15 / 20 mM`) | `0.0 / 0.4 / 39.8 / 70.2 / 100.0%` | **`0.0 / 0.6 / 79.2 / 97.3 / 100.0%`** | Sharper monotonic trend |
 
 ---
 
@@ -148,7 +148,7 @@ Script: `ml/train_v2.py` · Web implementation: `src/lib/mechanism/model.ts` (`s
 | Surface-adsorbed Laviron wave ($\text{sech}^2$, $\Delta E_p \approx 0$) | **0.9892** | **58.0%** |
 | Clipped / saturated potentiostat trace | **0.9816** | **56.0%** |
 | Multi-event (3 unrelated redox couples) | **0.9512** | 0.0% (well-ranked, scores ~0.65) |
-| **Overall (1,000 OOD vs. 4,000 ID)** | **0.9830** | — |
+| **Overall (1,000 OOD vs. 4,000 ID)** | **0.9830** | n/a |
 
 In `/api/extract` smoke testing, a blank capacitive sweep that the raw neural network alone would misclassify as `ECE 100%` is flagged with `ood.score = 1.674` (`isOutOfDomain = true`), displaying an amber out-of-domain warning banner in the UI and prepending a warning to the mechanism reasoning.
 
@@ -189,7 +189,7 @@ Log-probability pooling improves `ECEC` separation by up to `+7.4` percentage po
 
 ---
 
-## 9. Ready for Phase 2 — Blind Experimental Validation Protocol
+## 9. Ready for Phase 2: Blind Experimental Validation Protocol
 
 1. Record this commit hash and frozen `model-weights.json` SHA-256 (`A2FEEF1BBD4A016DC78E0AFA304694EB7092700210C73017BF40410C1A160485`) in your lab notebook / OSF pre-registration before taking new measurements.
 2. Acquire fresh multi-scan CVs (5–6 scan rates each, e.g. `10–500 mV/s`) in Prof. Bhavana P's lab across at least **4–5 distinct mechanism classes** (target: `Reversible` e.g. ferrocene or $\text{Ru(NH}_3)_6^{3+}$, `Quasi-E` e.g. $\text{Fe(CN)}_6^{3-/4-}$ on bare GCE or $\text{Fe}^{3+/2+}$, `EC` e.g. ascorbic acid or acetaminophen oxidation, `EC'` e.g. a known electrocatalytic mediator + substrate, and `EE` e.g. viologen or anthraquinone or dual-couple mixture), plus **2 out-of-domain negative controls** (blank supporting electrolyte + a surface-adsorbed species or clipped scan).

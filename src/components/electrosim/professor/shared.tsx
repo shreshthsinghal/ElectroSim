@@ -12,7 +12,7 @@ import {
 import { cn } from "@/lib/utils";
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Shared theme tokens — used by Professor and Researcher screens.
+ * Shared theme tokens - used by Professor and Researcher screens.
  * These resolve to CSS custom properties injected by the AppShell root
  * wrapper for both light & dark themes.
  * ════════════════════════════════════════════════════════════════════════════ */
@@ -86,7 +86,7 @@ export function useCountUp(value: number, duration = 600): number {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Shared Breadcrumb — neutral pill, icon differs per section.
+ * Shared Breadcrumb - neutral pill, icon differs per section.
  * ════════════════════════════════════════════════════════════════════════════ */
 export function Breadcrumb({
   icon: Icon,
@@ -112,7 +112,7 @@ export function Breadcrumb({
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Shared PageWrapper — min-h-full flex col, no dead space below content.
+ * Shared PageWrapper - min-h-full flex col, no dead space below content.
  * ════════════════════════════════════════════════════════════════════════════ */
 export function PageWrapper({
   children,

@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * equation for the mass-transport-limited current at a rotating disk electrode.
  *
  * Unlike cyclic voltammetry (which sweeps potential back and forth and shows
- * transient peaks), RDE operates at steady state — at each potential the
+ * transient peaks), RDE operates at steady state - at each potential the
  * current reaches a plateau determined by the rotation rate. The shape of
  * the wave is sigmoidal (Nernst-shaped under reversible conditions):
  *
@@ -28,14 +28,14 @@ export const dynamic = "force-dynamic";
  *  • F   = Faraday constant (96485 C/mol)
  *  • A   = electrode geometric area (cm²)
  *  • D   = diffusion coefficient (cm²/s)
- *  • ω   = rotation rate (rad/s)   — input in RPM; ω = 2π·RPM/60
+ *  • ω   = rotation rate (rad/s)   - input in RPM; ω = 2π·RPM/60
  *  • ν   = kinematic viscosity (cm²/s, default 0.01 for water at 25 °C)
  *  • C*  = bulk concentration (mol/cm³)
  *
  * References:
  *  [1] Levich (1942) Acta Physicochim. URSS 17, 257
  *  [2] Bard & Faulkner, Electrochemical Methods (Wiley, 2001), §9.3.2
- *  [3] Newman (1966) J. Electrochem. Soc. 113, 501 — corrections
+ *  [3] Newman (1966) J. Electrochem. Soc. 113, 501 - corrections
  * ════════════════════════════════════════════════════════════════════════════
  */
 
