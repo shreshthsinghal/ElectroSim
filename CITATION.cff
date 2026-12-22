@@ -11,7 +11,7 @@ authors:
     affiliation: "Department of Chemistry, BITS Pilani, K K Birla Goa Campus, India"
 version: 2.1.0
 date-released: 2026-12-23
-doi: 10.5281/zenodo.25526099
+doi: 10.5281/zenodo.25542012
 license: MIT
 repository-code: "https://github.com/shreshthsinghal/ElectroSim"
 url: "https://electrosim.vercel.app"

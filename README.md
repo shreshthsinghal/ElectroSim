@@ -1,6 +1,7 @@
 # ElectroSim
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25526099.svg)](https://doi.org/10.5281/zenodo.25526099)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25542012.svg)](https://doi.org/10.5281/zenodo.25542012)
+[![ElectroSim CI](https://github.com/shreshthsinghal/ElectroSim/actions/workflows/ci.yml/badge.svg)](https://github.com/shreshthsinghal/ElectroSim/actions/workflows/ci.yml)
 
 **A free web platform for simulating cyclic voltammograms and identifying electrochemical reaction mechanisms.**
 
@@ -100,7 +101,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for development checks, parity verifica
 
 ## Citing ElectroSim
 
-Please cite the software using [`CITATION.cff`](CITATION.cff) (GitHub shows a "Cite this repository" button) or the Zenodo archive DOI [10.5281/zenodo.25526099](https://doi.org/10.5281/zenodo.25526099) (`v2.0.0` / `es-mech-v2.0`; earlier `v1.0.0` / `es-mech-v1.1` archive: [10.5281/zenodo.25504215](https://doi.org/10.5281/zenodo.25504215)). A paper describing ElectroSim is in preparation.
+Please cite the software using [`CITATION.cff`](CITATION.cff) (GitHub shows a "Cite this repository" button) or the Zenodo submission archive DOI [10.5281/zenodo.25542012](https://doi.org/10.5281/zenodo.25542012) (`v2.1.0` / `es-mech-v2.1`; pre-registered `v2.0.0` / `es-mech-v2.0` freeze: [10.5281/zenodo.25526099](https://doi.org/10.5281/zenodo.25526099); earlier `v1.0.0` / `es-mech-v1.1` archive: [10.5281/zenodo.25504215](https://doi.org/10.5281/zenodo.25504215)).
 
 ## Licence
 

@@ -276,7 +276,7 @@ Table~\ref{tab:s5_p2b} lists every one of the 19 unseen 2025 \textit{Nature Comm
 \begin{itemize}
   \item \textbf{Frozen \texttt{es-mech-v2.0} weights} (Zenodo \texttt{v2.0.0}, DOI \texttt{10.5281/zenodo.25526099}):\\
         SHA-256: \texttt{A2FEEF1BBD4A016DC78E0AFA304694EB7092700210C73017BF40410C1A160485} ($1.51~\mathrm{MB}$, $T=0.930637$).
-  \item \textbf{Frozen \texttt{es-mech-v2.1} weights} (shipped live in \texttt{src/lib/mechanism/model-weights.json}):\\
+  \item \textbf{Frozen \texttt{es-mech-v2.1} weights} (Zenodo \texttt{v2.1.0}, DOI \texttt{10.5281/zenodo.25542012}; shipped live in \texttt{src/lib/mechanism/model-weights.json}):\\
         SHA-256: \texttt{B71768CF74CFACACE96397AFFBA1BA9508236F6644D4F83AD17002BF4C70A39A} ($1.71~\mathrm{MB}$, $T=0.906867$).
   \item \textbf{Locked Phase 2A manifest} (\texttt{paper/phase2/blind\_manifest.json}, $355$ CVs):\\
         SHA-256: \texttt{E5D350AF8FF2910B0257B6A84D78C86710459F4EEF7E3705FB52898572663977}.
@@ -323,7 +323,7 @@ Table~\ref{tab:s6_artrith} summarizes compliance with the machine-learning-in-ch
     \textbf{Baselines \& ablations} & Compared on identical \texttt{Xtest\_v2} against classical threshold rules ($41.1\%$), L2 Logistic Regression ($87.5\%$), 300-tree Random Forest ($90.7\%$), HistGradientBoosting ($92.1\%$), and single MLP ($94.5\%$); 8-condition matched 2-seed lab-artifact ablation study (Table~2). \\
     \textbf{Software \& hardware} & Python 3.14.5, NumPy 2.5.3, SciPy 1.18.1, scikit-learn 1.9.1, Matplotlib 3.11.2, Pillow 13.0.0; Windows 11, Intel x86-64 desktop CPU (no GPU required). Full \texttt{v2.1} 3-MLP training + OOD fit completes in $663~\mathrm{s}$ on CPU; pinned environment in \texttt{ml/requirements.txt} and \texttt{ml/environment.yml}. \\
     \textbf{Inference latency} & Node.js / TypeScript production engine (\texttt{es-mech-v2.1}): single CV mean $1.24~\mathrm{ms}$ (median $0.98~\mathrm{ms}$, p95 $2.49~\mathrm{ms}$, 200 runs); 6-scan series mean $8.31~\mathrm{ms}$ (median $6.94~\mathrm{ms}$, p95 $14.29~\mathrm{ms}$, 100 runs); live Vercel API $\sim 16~\mathrm{ms}$ end-to-end. \\
-    \textbf{Pre-registration \& openness} & MIT licence; frozen \texttt{v2.0} archived on Zenodo (\texttt{10.5281/zenodo.25526099}) prior to Phase~2A/2B blind scoring; locked SHA-256 manifests; walkthrough notebook \texttt{notebooks/01\_electrosim\_walkthrough.ipynb} and CI workflow. \\
+    \textbf{Pre-registration \& openness} & MIT licence; frozen \texttt{v2.0} archived on Zenodo (\texttt{10.5281/zenodo.25526099}) prior to Phase~2A/2B blind scoring; submission archive \texttt{v2.1.0} archived on Zenodo (\texttt{10.5281/zenodo.25542012}); locked SHA-256 manifests; walkthrough notebook \texttt{notebooks/01\_electrosim\_walkthrough.ipynb} and passing GitHub Actions CI. \\
     \bottomrule
   \end{tabular}
 \end{table}
