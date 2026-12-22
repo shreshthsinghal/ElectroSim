@@ -1,7 +1,7 @@
 # ElectroSim — Phase 1 Computational Evidence & Pre-Registration Freeze Manifest
 
 **Model version:** `es-mech-v2.0`  
-**Branch:** `phase-1`  
+**Release / Zenodo DOI:** `v2.0.0` · [10.5281/zenodo.25526099](https://doi.org/10.5281/zenodo.25526099) (commit `8641897`; prior `v1.0.0`: `10.5281/zenodo.25504215`)  
 **Frozen weights file:** `src/lib/mechanism/model-weights.json` (1.51 MB)  
 **Frozen weights SHA-256:** `A2FEEF1BBD4A016DC78E0AFA304694EB7092700210C73017BF40410C1A160485`  
 **Python ↔ TypeScript parity:** `23/23` cases (`maxFeatureDiff = 0.00e+0`, `maxProbDiff = 4.44e-16`, `maxOodDiff = 1.78e-15`, `23/23` top-class & OOD flag agreement)  

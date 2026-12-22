@@ -1,6 +1,6 @@
 # ElectroSim
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25504215.svg)](https://doi.org/10.5281/zenodo.25504215)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25526099.svg)](https://doi.org/10.5281/zenodo.25526099)
 
 **A free web platform for simulating cyclic voltammograms and identifying electrochemical reaction mechanisms.**
 
@@ -72,7 +72,7 @@ Experimental datasets are not redistributed here; the scripts say where to downl
 
 ## Citing ElectroSim
 
-Please cite the software using [`CITATION.cff`](CITATION.cff) (GitHub shows a "Cite this repository" button) or the Zenodo archive DOI [10.5281/zenodo.25504215](https://doi.org/10.5281/zenodo.25504215). A paper describing ElectroSim is in preparation.
+Please cite the software using [`CITATION.cff`](CITATION.cff) (GitHub shows a "Cite this repository" button) or the Zenodo archive DOI [10.5281/zenodo.25526099](https://doi.org/10.5281/zenodo.25526099) (`v2.0.0` / `es-mech-v2.0`; earlier `v1.0.0` / `es-mech-v1.1` archive: [10.5281/zenodo.25504215](https://doi.org/10.5281/zenodo.25504215)). A paper describing ElectroSim is in preparation.
 
 ## Licence
 
