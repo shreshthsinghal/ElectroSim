@@ -1,0 +1,298 @@
+\documentclass[10.5pt,a4paper]{article}
+\usepackage[margin=2.0cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage{microtype}
+\usepackage{caption}
+
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thesection}{S\arabic{section}}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}}
+
+\title{\textbf{Electronic Supporting Information}\\[6pt]
+\large ElectroSim: Calibrated Pure-Simulator Machine Learning for Cyclic Voltammetry Mechanism Identification and Pre-Registered Multi-Laboratory Failure Diagnosis Across 408 Experimental Voltammograms}
+
+\author{Shreshth Singhal$^{a}$ and Bhavana P$^{a,*}$\\[4pt]
+\small $^{a}$Department of Chemistry, BITS Pilani -- K.~K.~Birla Goa Campus, Zuarinagar, Goa 403726, India.}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\vspace{0.5cm}
+
+% =============================================================================
+\section{External Benchmark Provenance and Pre-Inference Exclusion Audit}
+% =============================================================================
+
+Table~\ref{tab:s1_provenance} lists all \textbf{20 independent open-access experimental sources} (17 peer-reviewed journal articles and 3 Zenodo data deposits; \textbf{408 experimental CVs} in total) used across the pre-registered Phase~2A blind stress test (16 sources, 355 CVs) and the strictly prospective blind Phase~2B confirmation (4 unseen 2025 \textit{Nature Communications} articles, 53 CVs). Zero curves overlap with ElectroSim's Phase~1 simulations, Chen \& Compton's ECINN dataset,\cite{chen2024ecinn} or Sheng et al.'s CoTPP development dataset.\cite{sheng2024} Third-party raw voltammograms are never redistributed in the ElectroSim Git repository; automated parser rules for every source reside in \texttt{ml/phase2\_parsers.py} and \texttt{ml/build\_phase2b\_manifest.py}.
+
+\begin{longtable}{@{}p{2.3cm}p{4.3cm}p{1.2cm}p{2.0cm}p{2.5cm}r@{}}
+\caption{Complete provenance of the 20 independent open-access experimental CV sources (408 voltammograms) evaluated in Phase~2A (355 CVs) and prospective Phase~2B (53 CVs).} \label{tab:s1_provenance} \\
+\toprule
+Dataset ID & Primary Publication / Repository & Licence & Potentiostat & Split / Role & $n$ \\
+\midrule
+\endfirsthead
+\multicolumn{6}{@{}l}{\textit{Table~\ref{tab:s1_provenance} continued.}} \\
+\toprule
+Dataset ID & Primary Publication / Repository & Licence & Potentiostat & Split / Role & $n$ \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{6}{@{}l}{\textbf{Phase 2A -- Pre-Registered Blind Benchmark (16 sources, 355 CVs; Manifest SHA-256 \texttt{E5D350AF...663977})}} \\
+\texttt{nc\_79096} & Luhach et al., \textit{Nat.\ Commun.} 2026, 17, 11572\cite{luhach2026} & CC-BY & Gamry & ID (Rev 9, EC 5, EC$'$ 27), Kin.\ (6), OOD (1) & 48 \\
+\texttt{nc\_45410} & Li et al., \textit{Nat.\ Commun.} 2024, 15, 1175\cite{li2024} & CC-BY & BioLogic VSP & ID (EE 7, ECE 7) & 14 \\
+\texttt{nc\_70444} & Hou et al., \textit{Nat.\ Commun.} 2026, 17, 3629\cite{hou2026} & CC-BY & CHI660E & ID (EE 9, ECE 16) & 25 \\
+\texttt{nc\_43530} & Lesnikov et al., \textit{Nat.\ Commun.} 2023, 14, 7673\cite{lesnikov2023} & CC-BY & Metrohm Autolab & ID (EC 1) & 1 \\
+\texttt{nc\_70815} & Song et al., \textit{Nat.\ Commun.} 2026, 17, 4251\cite{song2026} & CC-BY & CHI660E & ID (Rev 1, QE 1, EC$'$ 1), OOD (2) & 5 \\
+\texttt{aryl\_viol.} & Rubio-Presa et al., \textit{ACS Appl.\ Energy Mater.} 2025, 8, 16524 (Zenodo 17671488)\cite{rubiopresa2025} & CC-BY & Metrohm Autolab & ID (Rev 4, QE 7, EE 1) & 12 \\
+\texttt{ni\_cyclam} & Potter \& Toghill, \textit{Dalton Trans.} 2026, 55, 7365 (Zenodo 16752252)\cite{potter2026} & CC-BY & BioLogic, Ivium & ID (Rev 6, QE 1) & 7 \\
+\texttt{diaza\_rfb} & Pasadakis-Kavounis et al., \textit{Molecules} 2021, 26, 2227 (Zenodo 4670042)\cite{pasadakiskavounis2021} & MIT & CHI760E & ID (Quasi-E 24; 3 series) & 24 \\
+\texttt{cu\_fc} & Herrmann, Zenodo 11230180 (2024)\cite{herrmann2024} & CC-BY & Gamry & ID (Rev 1) & 1 \\
+\texttt{tempo\_229} & Willimetz et al., Zenodo 22938928 (2026)\cite{willimetz2026} & CC-BY & CSV & ID (Rev 1) & 1 \\
+\texttt{supercap} & Vitto et al., Zenodo 22106814 (2026)\cite{vitto2026} & CC-BY & Zahner / Maccor & OOD (Capacitive 70) & 70 \\
+\texttt{echem\_str} & Strmcnik et al., \textit{Nat.\ Chem.} 2010, 2, 880 (\texttt{echemdb})\cite{strmcnik2010,hermann2026echemdb} & CC-BY & Single-crystal & OOD (Pt(111) ads.\ 3) & 3 \\
+\texttt{echem\_eng} & Engstfeld et al., \textit{Chem.\ Eur.\ J.} 2018, 24, 17743 (\texttt{echemdb})\cite{engstfeld2018,hermann2026echemdb} & CC-BY & Single-crystal & OOD (Cu(100) ads.\ 4) & 4 \\
+\texttt{echem\_her} & Hermann et al., \textit{Electrochim.\ Acta} 2021, 385, 138279 (\texttt{echemdb})\cite{hermann2021,hermann2026echemdb} & CC-BY & Single-crystal & OOD (Au(111) ads.\ 6) & 6 \\
+\texttt{echem\_sch} & Sch\"onig \& Schuster, \textit{PCCP} 2023, 25, 5948 (\texttt{echemdb})\cite{schonig2023,hermann2026echemdb} & CC-BY & Single-crystal & OOD (Au(111) ads.\ 4) & 4 \\
+\texttt{duck\_tl} & Garay-Ruiz et al., \textit{Digital Discovery} 2026, 5, 1736 (Zenodo 18015308)\cite{garayruiz2026duck} & CC-BY & Autolab / BioLogic & OOD (Deposition/strip.\ 130) & 130 \\
+\midrule
+\multicolumn{6}{@{}l}{\textbf{Phase 2B -- Prospective Blind Confirmation (4 unseen 2025 \textit{Nat.\ Commun.} papers, 53 CVs; SHA-256 \texttt{93958AA2...91A625})}} \\
+\texttt{nc\_58957} & Seo et al., \textit{Nat.\ Commun.} 2025, 16, 3561\cite{seo2025} & CC-BY & MeCN/TBAPF$_6$ & ID (Rev 4, QE 2, EC 3) & 9 \\
+\texttt{nc\_59962} & Zhang et al., \textit{Nat.\ Commun.} 2025, 16, 4727\cite{zhang2025} & CC-BY & CHI760E & ID (Rev 7; wide baseline) & 7 \\
+\texttt{nc\_66495} & Fu et al., \textit{Nat.\ Commun.} 2025, 16, 11520\cite{fu2025} & CC-BY & Metrohm Autolab & ID (EE 3; Ar biradicals) & 3 \\
+\texttt{nc\_63034} & Yip et al., \textit{Nat.\ Commun.} 2025, 16, 7984\cite{yip2025} & CC-BY & 2- \& 3-electrode & OOD (Pseudocap./devices 34) & 34 \\
+\midrule
+\textbf{Total} & \textbf{20 independent sources (17 journal articles + 3 Zenodo)} & \textbf{CC-BY/MIT} & \textbf{6+ brands} & \textbf{148 ID, 6 Kin., 254 OOD} & \textbf{408} \\
+\end{longtable}
+
+\subsection*{Pre-Inference Exclusion Audit (Locked Prior to Model Scoring)}
+All exclusions below were documented strictly prior to executing any model inference:
+\begin{enumerate}
+  \item \textbf{Corrupted spreadsheet columns:} \texttt{nc\_79096} Fig.~S4 \texttt{700Vs} and \texttt{800Vs} (zero-padded $E=0.0~\mathrm{V}$ tails) and Fig.~2C \texttt{1.6 mM acid} (Excel drag-fill artifact reaching $+8.55~\mathrm{V}$).
+  \item \textbf{Objective potential-span integrity gate ($\min(\Delta E_{\mathrm{fwd}}, \Delta E_{\mathrm{rev}}) < 150~\mathrm{mV}$):} \texttt{aryl\_viologens} \texttt{AV-3d.txt} (noisy ADC readback fractures monotonic sweep splitting at $22.6~\mathrm{mV}$) and Phase~2B \texttt{p2b\_flavin\_red\_N-Ph\_OMe} (noisy sweep readback $<150~\mathrm{mV}$). Both were caught automatically by the manifest builder without modifying frozen \texttt{features.py}.
+  \item \textbf{Dual-analyte internal-standard windows:} Scans containing added ferrocene alongside the analyte in the same potential window (\texttt{nc\_45410} Fig.~2c Fc; \texttt{nc\_70444} Figs.~1, 4d, 5g; \texttt{cu\_fc} \texttt{[Cu(TMGqu)2]+Fc}), ensuring every EE curve represents a pure single-molecule stepwise 2e$^-$ system.
+  \item \textbf{Solid-state, precipitation, or solvent-wall sweeps:} \texttt{aryl\_viologens} \texttt{AV-3a/3b/PV} (electrode precipitation spikes), \texttt{nc\_43530} Figs.~8c--d (dominated by solvent oxidation wall at $+1.18~\mathrm{V}$), \texttt{tempo\_22938928} \texttt{DEA-TEMPO} (unassigned degradation wave), and \texttt{ni\_cyclam} full $2.1~\mathrm{V}$ dual-center windows.
+  \item \textbf{Exact source duplicates:} \texttt{nc\_70444} Fig.~2a (identical to Fig.~S31 S28b), \texttt{nc\_79096} Fig.~1A col~0 (identical to Fig.~S4 col~0), and \texttt{diaza\_rfb} duplicate $50~\mathrm{mV\,s^{-1}}$ files.
+\end{enumerate}
+
+% =============================================================================
+\section{PDE Simulator Grid Convergence and Browser Solver Parity}
+% =============================================================================
+
+Table~\ref{tab:s2_conv} summarizes the five-level spatial and temporal mesh refinement study of \texttt{ml/sim.py} relative to the finest reference discretization ($\Delta\theta = 0.005$, $h_0/4$, $\gamma=1.06$). In addition, the browser Simulation Studio (\texttt{ml/accuracy\_test.ts}, Newton and BDF solvers) reproduces $\psi_p = 0.4464$ (theory $0.4463$, deviation $0.11\%$) and $\Delta E_p = 58.06~\mathrm{mV}$ for reversible E, and matches Sav\'eant's catalytic plateau $\sqrt{\lambda}$ within $0.01\text{--}0.38\%$ across $10\text{--}500~\mathrm{mV\,s^{-1}}$ and $k_{\mathrm{cat}}=50\text{--}500~\mathrm{s^{-1}}$.
+
+\begin{table}[h!]
+  \centering
+  \caption{Spatial and temporal discretization convergence of ElectroSim's PDE solver (\texttt{ml/sim.py}) across diffusive and stiff catalytic regimes.}
+  \label{tab:s2_conv}
+  \footnotesize
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Mesh configuration & Reversible E ($\Lambda=10^4$) & Fast EC ($K=100$) & Stiff EC$'$ ($K=100$) & Runtime / CV \\
+    \midrule
+    Coarse ($\Delta\theta=0.08, \gamma=1.25$) & $+0.327\%$ & $-0.020\%$ & $+0.846\%$ & $50\text{--}86~\mathrm{ms}$ \\
+    \textbf{Training default ($\Delta\theta=0.04, \gamma=1.20$)} & \textbf{+0.202\%} & \textbf{+0.048\%} & \textbf{+0.690\%} & \textbf{121--127~ms} \\
+    Validation ($\Delta\theta=0.02, \gamma=1.12$) & $+0.067\%$ & $+0.004\%$ & $+0.468\%$ & $163\text{--}359~\mathrm{ms}$ \\
+    Fine ($\Delta\theta=0.01, h_0/2, \gamma=1.08$) & $+0.018\%$ & $-0.002\%$ & $+0.107\%$ & $486\text{--}603~\mathrm{ms}$ \\
+    Reference ($\Delta\theta=0.005, h_0/4, \gamma=1.06$) & $0.000\%$ & $0.000\%$ & $0.000\%$ & $1.05\text{--}1.24~\mathrm{s}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% =============================================================================
+\section{Simulated Test Confusion Matrices, Calibration, OOD, and Multi-Scan Pooling}
+% =============================================================================
+
+Table~\ref{tab:s3_cm} reports the complete $8\times 8$ confusion matrices on the strictly disjoint 4,000-curve simulated test sets for both frozen \texttt{es-mech-v2.0} ($95.20\%$, 95\% CI $94.49\text{--}95.82\%$; individual MLPs $94.48\%$, $94.53\%$, $95.18\%$) and remediated \texttt{es-mech-v2.1} ($94.45\%$, 95\% CI $93.70\text{--}95.12\%$; individual MLPs $93.85\%$, $93.48\%$, $93.53\%$). Figures~\ref{fig:s1_cal}--\ref{fig:s3_ms} show the Phase~1 reliability diagram and selective accuracy--coverage curve, synthetic 5-category OOD separation ($\mathrm{AUROC}=0.9830$), and physical 6-scan-rate series pooling ($1{,}200$ systems).
+
+\begin{table}[h!]
+  \centering
+  \caption{Disjoint simulated test confusion matrices ($n = 4{,}000$; $500$ curves/class) for \texttt{es-mech-v2.0} (top) and \texttt{es-mech-v2.1} (bottom). Rows: true mechanism; columns: predicted mechanism.}
+  \label{tab:s3_cm}
+  \footnotesize
+  \begin{tabular}{@{}lrrrrrrrrr@{}}
+    \toprule
+    True $\backslash$ Pred & Rev & Quasi-E & EC & CE & ECE & EE & EC$'$ & ECEC & Recall \\
+    \midrule
+    \multicolumn{10}{@{}l}{\textbf{\texttt{es-mech-v2.0} (\texttt{Xtest\_v2}, Overall $= 95.20\%$, Calibrated ECE $= 0.0054$, $T=0.9306$)}} \\
+    Reversible & \textbf{495} & 5 & 0 & 0 & 0 & 0 & 0 & 0 & $99.0\%$ \\
+    Quasi-E & 32 & \textbf{466} & 0 & 1 & 1 & 0 & 0 & 0 & $93.2\%$ \\
+    EC & 0 & 1 & \textbf{496} & 0 & 3 & 0 & 0 & 0 & $99.2\%$ \\
+    CE & 0 & 0 & 0 & \textbf{500} & 0 & 0 & 0 & 0 & $100.0\%$ \\
+    ECE & 0 & 4 & 7 & 0 & \textbf{489} & 0 & 0 & 0 & $97.8\%$ \\
+    EE & 0 & 0 & 0 & 0 & 0 & \textbf{500} & 0 & 0 & $100.0\%$ \\
+    EC$'$ & 0 & 0 & 0 & 0 & 0 & 0 & \textbf{472} & 28 & $94.4\%$ \\
+    ECEC & 0 & 0 & 0 & 0 & 1 & 0 & 109 & \textbf{390} & $78.0\%$ \\
+    \midrule
+    \multicolumn{10}{@{}l}{\textbf{\texttt{es-mech-v2.1} (\texttt{Xtest\_v21}, Overall $= 94.45\%$, Calibrated ECE $= 0.0074$, $T=0.9069$)}} \\
+    Reversible & \textbf{491} & 9 & 0 & 0 & 0 & 0 & 0 & 0 & $98.2\%$ \\
+    Quasi-E & 39 & \textbf{451} & 7 & 0 & 3 & 0 & 0 & 0 & $90.2\%$ \\
+    EC & 0 & 7 & \textbf{489} & 0 & 4 & 0 & 0 & 0 & $97.8\%$ \\
+    CE & 1 & 0 & 0 & \textbf{498} & 1 & 0 & 0 & 0 & $99.6\%$ \\
+    ECE & 0 & 0 & 8 & 0 & \textbf{490} & 0 & 0 & 2 & $98.0\%$ \\
+    EE & 0 & 0 & 0 & 0 & 0 & \textbf{500} & 0 & 0 & $100.0\%$ \\
+    EC$'$ & 0 & 0 & 0 & 0 & 0 & 0 & \textbf{454} & 46 & $90.8\%$ \\
+    ECEC & 0 & 0 & 0 & 0 & 1 & 0 & 94 & \textbf{405} & $81.0\%$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figS1_calibration_coverage.png}
+  \caption{Phase~1 probability calibration and selective classification for \texttt{es-mech-v2.0} on \texttt{Xtest\_v2} ($n=4{,}000$). (a)~15-bin reliability diagram before ($\mathrm{ECE}=0.0085$) and after post-hoc temperature scaling ($T=0.931$, $\mathrm{ECE}=0.0054$). (b)~Selective accuracy vs.\ coverage curve highlighting the operational close-call rule ($p_2 \le 10\%$: $99.23\%$ accuracy at $81.27\%$ coverage).}
+  \label{fig:s1_cal}
+\end{figure}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figS2_synthetic_ood.png}
+  \caption{Phase~1 synthetic out-of-domain (OOD) score distributions ($\log_{10} s_{\mathrm{OOD}}$) comparing 4,000 in-distribution test CVs ($1.20\%$ FPR at $s_{\mathrm{OOD}}=1.0$) against 1,000 synthetic out-of-scope curves across five physical categories (overall $\mathrm{AUROC}=0.9830$).}
+  \label{fig:s2_ood}
+\end{figure}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figS3_multiscan_simulation.png}
+  \caption{Phase~1 physical multi-scan series evaluation across 1,200 simulated systems ($7{,}200$ CVs, $v \in [0.02, 1.0]~\mathrm{V\,s^{-1}}$ with physically coupled $\Lambda \propto v^{-1/2}$, $K \propto v^{-1}$, and charging/$iR \propto v^{1/2}$). Geometric log-probability pooling lifts ECEC recall by $+7.4$ pts over single-scan inference while maintaining $100\%$ recall across the other seven mechanisms.}
+  \label{fig:s3_ms}
+\end{figure}
+
+% =============================================================================
+\section{Phase 2A Per-Dataset, Multi-Scan, OOD, and $u_{\mathrm{start}}$ Breakdown}
+% =============================================================================
+
+Table~\ref{tab:s4_p2a} provides the complete per-dataset and multi-scan series breakdown comparing frozen \texttt{es-mech-v2.0} (blind) against pure-simulator remediated \texttt{es-mech-v2.1}. Figure~\ref{fig:s4_rood} shows the Phase~2A real-vs-real OOD score strip/IQR distributions and ROC curves, and Figure~\ref{fig:s5_ustart} visually proves the $u_{\mathrm{start}}$ pre-wave baseline shortcut causing $25/25$ spurious CE calls in \texttt{v2.0} and its $4.2\times$ suppression in \texttt{v2.1}.
+
+\begin{table}[h!]
+  \centering
+  \caption{Phase~2A per-dataset accuracy (top) and 8-series multi-scan pooling breakdown (bottom) for frozen \texttt{es-mech-v2.0} (blind) vs.\ pure-simulator remediated \texttt{es-mech-v2.1}.}
+  \label{tab:s4_p2a}
+  \footnotesize
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    Dataset / Multi-Scan Series & Potentiostat / GT & $n$ & \texttt{v2.0} Strict / E-fam (OOD) & \texttt{v2.1} Strict / E-fam (OOD) & Pooled (\texttt{v2.0} $\to$ \texttt{v2.1}) \\
+    \midrule
+    \multicolumn{6}{@{}l}{\textit{Per-dataset breakdown ($n=129$ in-domain CVs)}} \\
+    \texttt{diaza\_rfb\_4670042}\cite{pasadakiskavounis2021} & CHI760E & 24 & $21/24$ / $21/24$ (0) & $11/24$ / $11/24$ (0) & Quinoxaline Cycle-2 tradeoff \\
+    \texttt{ni\_cyclam\_16752252}\cite{potter2026} & BioLogic, Ivium & 7 & $4/7$ / $6/7$ (0) & $1/7$ / $4/7$ (0) & Cr(PDTA) + Ni(II/III) \\
+    \texttt{tempo\_22938928}\cite{willimetz2026} & CSV & 1 & $1/1$ / $1/1$ (0) & $1/1$ / $1/1$ (0) & MC-TEMPO Reversible \\
+    \texttt{nc\_70815}\cite{song2026} & CHI660E & 3 & $1/3$ / $2/3$ (0) & $1/3$ / $2/3$ (0) & FcMeOH, Fe(CN)$_6$, GDH \\
+    \texttt{nc\_45410}\cite{li2024} & BioLogic VSP & 14 & $6/14$ / $6/14$ (5) & \textbf{11/14 / 11/14 (2)} & Isoindigo EE + CO$_2$ ECE \\
+    \texttt{nc\_79096}\cite{luhach2026} & Gamry & 41 & $15/41$ / $19/41$ (0) & \textbf{18/41 / 21/41 (0)} & N$_2$ Rev, EC, ORR EC$'$ \\
+    \texttt{aryl\_viologens\_17671488}\cite{rubiopresa2025} & Metrohm Autolab & 12 & $1/12$ / $5/12$ (0) & \textbf{3/12 / 6/12 (0)} & Viologens + B-2,5-DHPV \\
+    \texttt{nc\_70444}\cite{hou2026} & CHI660E & 25 & $0/25$ / $0/25$ (9) & \textbf{11/25 / 11/25 (0)} & BPT wide-baseline EE/ECE \\
+    \texttt{nc\_43530}\cite{lesnikov2023} & Metrohm Autolab & 1 & $0/1$ / $0/1$ (0) & $0/1$ / $0/1$ (0) & Wide baseline ($u_{\mathrm{start}}=30$) \\
+    \texttt{cu\_fc\_11230180}\cite{herrmann2024} & Gamry & 1 & $0/1$ / $0/1$ (0) & $0/1$ / \textbf{1/1} (0) & CE $\to$ Quasi-E (E-fam) \\
+    \midrule
+    \multicolumn{6}{@{}l}{\textit{Multi-scan series geometric log-probability pooling ($8$ in-domain series)}} \\
+    \texttt{diaza4670\_2-MQUI} & Quasi-E & 6 & $6/6$ & $4/6$ & QE ($100\%$) $\to$ arith QE ($58\%$) \\
+    \texttt{diaza4670\_5-MQUI} & Quasi-E & 5 & $4/5$ & $0/5$ & QE ($78\%$) $\to$ ECE ($100\%$) \\
+    \texttt{diaza4670\_6-CQUI} & Quasi-E & 6 & $4/6$ & $0/6$ & QE ($100\%$) $\to$ ECE ($100\%$) \\
+    \texttt{nc79096\_CpN3\_ORR} & EC$'$ & 8 & $7/8$ & $7/8$ & \textbf{EC$'$ (87\%) $\to$ EC$'$ (77\%)} \\
+    \texttt{nc79096\_CpN3\_N2} & Reversible & 7 & $4/7$ & \textbf{6/7} & QE ($63\%$) $\to$ \textbf{Rev (81\%)} \\
+    \texttt{av1767\_B25DHPV\_1e} & Quasi-E & 5 & $0/5$ & $1/5$ & EC ($48\%$) $\to$ \textbf{QE (92\%)} \\
+    \texttt{nc70444\_BPT\_N2\_EE} & EE & 9 & $0/9$ (9 OOD) & \textbf{6/9 (0 OOD)} & CE ($79\%$) $\to$ \textbf{EE (97\%)} \\
+    \texttt{nc70444\_BPT\_CO2\_ECE} & ECE & 9 & $0/9$ & $2/9$ & CE ($100\%$) $\to$ QE ($100\%$, rev-C) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figS4_phase2a_real_ood_scores.png}
+  \caption{Phase~2A real-vs-real OOD separation for frozen \texttt{es-mech-v2.0}: log-scale OOD score distributions with medians and interquartile ranges across 129 real in-domain CVs vs.\ 220 real OOD CVs (capacitive/blanks, surface-adsorbed single crystals, and DUCK electrodeposition/stripping) alongside category-wise ROC curves.}
+  \label{fig:s4_rood}
+\end{figure}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figS5_u_start_stratification.png}
+  \caption{Causal stratification proving the $u_{\mathrm{start}}$ pre-wave baseline shortcut on Phase~2A ($n=129$ in-domain CVs). (a)~Spurious CE prediction rate across pre-wave margin bins: frozen \texttt{v2.0} produces $0/49$ ($0\%$) fake CE inside its training prior ($u_{\mathrm{start}} \le 14\,RT/F$), $6/43$ ($14\%$) at moderate margins, and $19/37$ ($51\%$) on wide baselines ($>24\,RT/F$), whereas \texttt{v2.1}'s pure-simulator baseline padding drops spurious CE $4.2\times$ ($25 \to 6$). (b)~Histogram of $u_{\mathrm{start}}$ showing that $25/25$ ($100\%$) of \texttt{v2.0}'s spurious CE calls lie strictly above the $14\,RT/F$ 7-class prior ceiling.}
+  \label{fig:s5_ustart}
+\end{figure}
+
+% =============================================================================
+\section{Phase 2B Curve-by-Curve Prospective Blind Audit}
+% =============================================================================
+
+Table~\ref{tab:s5_p2b} lists every one of the 19 unseen 2025 \textit{Nature Communications} in-domain CVs scored in the strictly prospective blind Phase~2B evaluation (manifest SHA-256 \texttt{93958AA2...91A625}), alongside the OOD summary on the 34 unseen pseudocapacitor/asymmetric-device CVs.\cite{yip2025}
+
+\begin{table}[h!]
+  \centering
+  \caption{Complete curve-by-curve prospective blind Phase~2B results ($n=19$ in-domain CVs + $34$ real OOD CVs from four unseen 2025 \textit{Nature Communications} papers).}
+  \label{tab:s5_p2b}
+  \footnotesize
+  \begin{tabular}{@{}llrrll@{}}
+    \toprule
+    Curve ID & Ground truth & $u_{\mathrm{start}}$ ($RT/F$) & Frozen \texttt{v2.0} (prob, OOD) & Frozen \texttt{v2.1} (prob, OOD) & Outcome \\
+    \midrule
+    \texttt{flavin\_red\_N-Ph}\cite{seo2025} & Reversible & $5.6$ & Reversible ($79\%$, $0.26$) & \textbf{Reversible (100\%, 0.15)} & Both correct \\
+    \texttt{flavin\_red\_C-PF} & Reversible & $5.2$ & EC ($84\%$, $0.29$) & \textbf{Reversible (100\%, 0.18)} & \textbf{Fixed by v2.1} \\
+    \texttt{flavin\_red\_O-PF} & Reversible & $6.1$ & Reversible ($88\%$, $0.26$) & \textbf{Reversible (100\%, 0.16)} & Both correct \\
+    \texttt{flavin\_red\_S-PF} & Reversible & $7.3$ & Reversible ($100\%$, $0.22$) & \textbf{Reversible (100\%, 0.14)} & Both correct \\
+    \texttt{flavin\_ox\_N-Ph} & EC & $32.0$ & Quasi-E ($100\%$, $0.33$) & ECE ($65\%$, $0.15$) & Coupled-chem.\ shift \\
+    \texttt{flavin\_ox\_N-Ph\_OMe} & EC & $32.0$ & Quasi-E ($100\%$, $0.26$) & \textbf{EC (97\%, 0.10)} & \textbf{Fixed by v2.1} \\
+    \texttt{flavin\_ox\_C-PF} & EC & $32.0$ & Quasi-E ($100\%$, $0.32$) & Quasi-E ($97\%$, $0.15$) & Wide baseline \\
+    \texttt{flavin\_ox\_O-PF} & Quasi-E & $32.0$ & Quasi-E ($100\%$, $0.40$) & ECE ($85\%$, $0.09$) & Tradeoff \\
+    \texttt{flavin\_ox\_S-PF} & Quasi-E & $32.0$ & Quasi-E ($100\%$, $0.36$) & ECE ($93\%$, $0.08$) & Tradeoff \\
+    \texttt{biradical\_C-C2plus}\cite{fu2025} & EE & $7.6$ & Quasi-E ($100\%$, $0.93$) & CE ($71\%$, $0.76$) & Closely spaced waves \\
+    \texttt{biradical\_O-C2plus} & EE & $6.9$ & EE ($90\%$, $0.36$) & \textbf{EE (100\%, 0.30)} & Both correct \\
+    \texttt{biradical\_S-C2plus} & EE & $10.8$ & EC ($100\%$, $0.47$) & Reversible ($99\%$, $0.30$) & Merged 2nd wave \\
+    \texttt{dhaq\_1\_5\_DHAQ}\cite{zhang2025} & Reversible & $18.5$ & CE ($49\%$, $0.46$) & \textbf{Quasi-E (91\%, 0.41)} & \textbf{E-fam fixed} \\
+    \texttt{dhaq\_Cys\_DHAQ} & Reversible & $18.6$ & ECEC ($54\%$, $0.34$) & \textbf{Quasi-E (100\%, 0.26)} & \textbf{E-fam fixed} \\
+    \texttt{dhaq\_pH14p02} & Reversible & $18.5$ & CE ($49\%$, $0.46$) & \textbf{Quasi-E (91\%, 0.41)} & \textbf{E-fam fixed} \\
+    \texttt{dhaq\_pH13p48} & Reversible & $19.5$ & CE ($67\%$, $0.47$) & \textbf{Quasi-E (62\%, 0.37)} & \textbf{E-fam fixed} \\
+    \texttt{dhaq\_pH12p98} & Reversible & $20.6$ & CE ($68\%$, $0.48$) & CE ($61\%$, $0.36$) & High-pH asymmetry \\
+    \texttt{dhaq\_pH12p47} & Reversible & $13.8$ & ECEC ($36\%$, $0.56$) & \textbf{Quasi-E (90\%, 0.50)} & \textbf{E-fam fixed} \\
+    \texttt{dhaq\_pH12p07} & Reversible & $11.7$ & ECE ($66\%$, $1.31$ OOD) & EE ($100\%$, $1.20$ OOD) & Split 2e$^-$ pH wave \\
+    \midrule
+    \multicolumn{6}{@{}l}{\textbf{Phase 2B Real OOD ($n=34$ pseudocapacitor/device CVs\cite{yip2025}):} \texttt{v2.0} AUROC $=0.9474$ ($23/34=67.7\%$); \textbf{\texttt{v2.1} AUROC $=0.9923$ ($31/34=91.2\%$; $23/23=100\%$ devices; ID FPR $1/19=5.3\%$)}.} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% =============================================================================
+\section{Cryptographic Checksums, Parity Audit, and Reproducibility Commands}
+% =============================================================================
+
+\begin{itemize}
+  \item \textbf{Frozen \texttt{es-mech-v2.0} weights} (Zenodo \texttt{v2.0.0}, DOI \texttt{10.5281/zenodo.25526099}):\\
+        SHA-256: \texttt{A2FEEF1BBD4A016DC78E0AFA304694EB7092700210C73017BF40410C1A160485} ($1.51~\mathrm{MB}$, $T=0.930637$).
+  \item \textbf{Frozen \texttt{es-mech-v2.1} weights} (shipped live in \texttt{src/lib/mechanism/model-weights.json}):\\
+        SHA-256: \texttt{B71768CF74CFACACE96397AFFBA1BA9508236F6644D4F83AD17002BF4C70A39A} ($1.71~\mathrm{MB}$, $T=0.906867$).
+  \item \textbf{Locked Phase 2A manifest} (\texttt{paper/phase2/blind\_manifest.json}, $355$ CVs):\\
+        SHA-256: \texttt{E5D350AF8FF2910B0257B6A84D78C86710459F4EEF7E3705FB52898572663977}.
+  \item \textbf{Locked Phase 2B manifest} (\texttt{paper/phase2/phase2b\_manifest.json}, $53$ CVs):\\
+        SHA-256: \texttt{93958AA2CEDFB8AA2F668991AE11E3B2C509EDAC1E4C65AD002341D10A91A625}.
+  \item \textbf{Exact Python $\leftrightarrow$ TypeScript verification (\texttt{es-mech-v2.1}):} $25/25$ cases ($\max|\Delta x| = 0.00$, $\max|\Delta p| = 1.39\times10^{-15}$, $\max|\Delta s_{\mathrm{OOD}}| = 1.24\times10^{-14}$), $24/24$ quiz curves, $5/5$ file-parser suite, bundled EC self-test ($99.9\%$, $s_{\mathrm{OOD}}=0.052$, $16~\mathrm{ms}$), TypeScript typecheck, ESLint, and Next.js production build all pass with $0$ errors.
+\end{itemize}
+
+\subsection*{Exact Reproduction Workflow}
+\begin{verbatim}
+git clone https://github.com/shreshthsinghal/ElectroSim.git && cd ElectroSim
+python ml/validate_full.py                 # PDE validation & mesh convergence
+python ml/gen.py && python ml/build.py     # Disjoint train/val/test datasets
+python ml/train_v2.py                      # Train frozen es-mech-v2.0
+python ml/baselines.py && python ml/ablations.py && python ml/eval_multiscan.py
+python ml/train_v21.py                     # Train pure-sim remediated es-mech-v2.1
+python ml/eval_remediation_v21.py          # Phase 2A post-hoc remediation check
+python ml/eval_blind_phase2b.py            # Phase 2B prospective blind benchmark
+python paper/manuscript/build_figures.py   # Regenerate Figs. 1-6 & Figs. S1-S5
+npx tsx ml/quiz_check.ts && npx tsx ml/parse_test.ts && npx tsx ml/accuracy_test.ts
+\end{verbatim}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

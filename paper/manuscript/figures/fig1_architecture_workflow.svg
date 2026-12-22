@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="703.44pt" height="316.44pt" viewBox="0 0 703.44 316.44" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-23T00:03:18.079842</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 316.44 
+L 703.44 316.44 
+L 703.44 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 17.17668 141.385875 
+L 157.63644 141.385875 
+Q 165.93948 141.385875 165.93948 133.762875 
+L 165.93948 39.110625 
+Q 165.93948 31.487625 157.63644 31.487625 
+L 17.17668 31.487625 
+Q 8.87364 31.487625 8.87364 39.110625 
+L 8.87364 133.762875 
+Q 8.87364 141.385875 17.17668 141.385875 
+z
+" clip-path="url(#pdf909571a8)" style="fill: #eff6ff; stroke: #1d4ed8; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 188.77284 141.385875 
+L 334.76796 141.385875 
+Q 343.071 141.385875 343.071 133.762875 
+L 343.071 39.110625 
+Q 343.071 31.487625 334.76796 31.487625 
+L 188.77284 31.487625 
+Q 180.4698 31.487625 180.4698 39.110625 
+L 180.4698 133.762875 
+Q 180.4698 141.385875 188.77284 141.385875 
+z
+" clip-path="url(#pdf909571a8)" style="fill: #f0fdfa; stroke: #0f766e; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 365.90436 141.385875 
+L 513.28332 141.385875 
+Q 521.58636 141.385875 521.58636 133.762875 
+L 521.58636 39.110625 
+Q 521.58636 31.487625 513.28332 31.487625 
+L 365.90436 31.487625 
+Q 357.60132 31.487625 357.60132 39.110625 
+L 357.60132 133.762875 
+Q 357.60132 141.385875 365.90436 141.385875 
+z
+" clip-path="url(#pdf909571a8)" style="fill: #f5f3ff; stroke: #6d28d9; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 544.41972 141.385875 
+L 686.26332 141.385875 
+Q 694.56636 141.385875 694.56636 133.762875 
+L 694.56636 39.110625 
+Q 694.56636 31.487625 686.26332 31.487625 
+L 544.41972 31.487625 
+Q 536.11668 31.487625 536.11668 39.110625 
+L 536.11668 133.762875 
+Q 536.11668 141.385875 544.41972 141.385875 
+z
+" clip-path="url(#pdf909571a8)" style="fill: #f8fafc; stroke: #334155; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 167.596642 86.43675 
+Q 173.207344 86.43675 177.360309 86.43675 
+" clip-path="url(#pdf909571a8)" style="fill: none; stroke: #1d4ed8; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 171.860309 83.13675 
+L 177.360309 86.43675 
+L 171.860309 89.73675 
+z
+" clip-path="url(#pdf909571a8)" style="fill: #1d4ed8; stroke: #1d4ed8; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 344.728162 86.43675 
+Q 350.338864 86.43675 354.491829 86.43675 
+" clip-path="url(#pdf909571a8)" style="fill: none; stroke: #0f766e; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 348.991829 83.13675 
+L 354.491829 86.43675 
+L 348.991829 89.73675 
+z
+" clip-path="url(#pdf909571a8)" style="fill: #0f766e; stroke: #0f766e; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 523.243522 86.43675 
+Q 528.854224 86.43675 533.007189 86.43675 
+" clip-path="url(#pdf909571a8)" style="fill: none; stroke: #6d28d9; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 527.507189 83.13675 
+L 533.007189 86.43675 
+L 527.507189 89.73675 
+z
+" clip-path="url(#pdf909571a8)" style="fill: #6d28d9; stroke: #6d28d9; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 17.17668 300.198375 
+L 143.79804 300.198375 
+Q 152.10108 300.198375 152.10108 292.575375 
+L 152.10108 192.205875 
+Q 152.10108 184.582875 143.79804 184.582875 
+L 17.17668 184.582875 
+Q 8.87364 184.582875 8.87364 192.205875 
+L 8.87364 292.575375 
+Q 8.87364 300.198375 17.17668 300.198375 
+z
+" clip-path="url(#pdf909571a8)" style="fill: #eff6ff; stroke: #1d4ed8; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 172.16676 300.198375 
+L 319.54572 300.198375 
+Q 327.84876 300.198375 327.84876 292.575375 
+L 327.84876 192.205875 
+Q 327.84876 184.582875 319.54572 184.582875 
+L 172.16676 184.582875 
+Q 163.86372 184.582875 163.86372 192.205875 
+L 163.86372 292.575375 
+Q 163.86372 300.198375 172.16676 300.198375 
+z
+" clip-path="url(#pdf909571a8)" style="fill: #fff7ed; stroke: #c2410c; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 347.91444 300.198375 
+L 499.44492 300.198375 
+Q 507.74796 300.198375 507.74796 292.575375 
+L 507.74796 192.205875 
+Q 507.74796 184.582875 499.44492 184.582875 
+L 347.91444 184.582875 
+Q 339.6114 184.582875 339.6114 192.205875 
+L 339.6114 292.575375 
+Q 339.6114 300.198375 347.91444 300.198375 
+z
+" clip-path="url(#pdf909571a8)" style="fill: #fffbeb; stroke: #b45309; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 527.81364 300.198375 
+L 686.26332 300.198375 
+Q 694.56636 300.198375 694.56636 292.575375 
+L 694.56636 192.205875 
+Q 694.56636 184.582875 686.26332 184.582875 
+L 527.81364 184.582875 
+Q 519.5106 184.582875 519.5106 192.205875 
+L 519.5106 292.575375 
+Q 519.5106 300.198375 527.81364 300.198375 
+z
+" clip-path="url(#pdf909571a8)" style="fill: #f0fdfa; stroke: #0f766e; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 153.752836 242.390625 
+Q 157.981782 242.390625 160.75299 242.390625 
+" clip-path="url(#pdf909571a8)" style="fill: none; stroke: #1d4ed8; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 155.25299 239.090625 
+L 160.75299 242.390625 
+L 155.25299 245.690625 
+z
+" clip-path="url(#pdf909571a8)" style="fill: #1d4ed8; stroke: #1d4ed8; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 329.500516 242.390625 
+Q 333.729462 242.390625 336.50067 242.390625 
+" clip-path="url(#pdf909571a8)" style="fill: none; stroke: #c2410c; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 331.00067 239.090625 
+L 336.50067 242.390625 
+L 331.00067 245.690625 
+z
+" clip-path="url(#pdf909571a8)" style="fill: #c2410c; stroke: #c2410c; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 509.399716 242.390625 
+Q 513.628662 242.390625 516.39987 242.390625 
+" clip-path="url(#pdf909571a8)" style="fill: none; stroke: #b45309; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 510.89987 239.090625 
+L 516.39987 242.390625 
+L 510.89987 245.690625 
+z
+" clip-path="url(#pdf909571a8)" style="fill: #b45309; stroke: #b45309; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="line2d_1">
+    <path d="M 11.29536 154.4085 
+L 692.14464 154.4085 
+" clip-path="url(#pdf909571a8)" style="fill: none; stroke-dasharray: 3.7,1.6; stroke-dashoffset: 0; stroke: #e2e8f0"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 10.2px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start; fill: #0f172a" x="11.29536" y="17.1945" transform="rotate(-0 11.29536 17.1945)">(a) Pure-simulator training &amp; zero-dependency browser inference architecture</text>
+   </g>
+   <g id="text_2">
+    <text style="font-weight: 700; font-size: 8.3px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: middle; fill: #1d4ed8" x="87.40656" y="53.357953" transform="rotate(-0 87.40656 53.357953)">1. Dimensionless PDE Solver</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(30.147763 78.001641)">Fick's 2nd law (expanding grid)</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(26.805236 88.709672)">Butler–Volmer + 1st-order chem.</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(31.185376 98.284195)">8 mechanisms: E, Quasi-E, EC,</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(45.644779 108.26182)">CE, ECE, EE, EC', ECEC</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(32.495169 118.265285)">24,000 clean CVs (&lt;0.7% err)</text>
+   </g>
+   <g id="text_4">
+    <text style="font-weight: 700; font-size: 8.3px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: middle; fill: #0f766e" x="261.7704" y="53.357953" transform="rotate(-0 261.7704 53.357953)">2. Lab-Artifact Augmentation</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(210.816525 78.42484)">48k train / 3.2k val / 4k test</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(214.775189 87.997641)">Strictly disjoint sim seeds</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(201.553228 97.993641)">Charging (0–50%), iR (0–30 mV),</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(204.322111 107.989641)">noise, edge onset, sign/dir flips</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(201.839189 117.985641)">v2.1: baseline pad + Cycle-2 tail</text>
+   </g>
+   <g id="text_6">
+    <text style="font-weight: 700; font-size: 8.3px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: middle; fill: #6d28d9" x="439.59384" y="53.357953" transform="rotate(-0 439.59384 53.357953)">3. Calibrated Ensemble + OOD</text>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(372.709988 78.281285)">3-MLP ensemble (269→256→128→8)</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(385.654028 87.997641)">Post-hoc temperature scaling</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(388.625035 98.273285)">PCA(24) + class-conditional</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(375.567875 107.989641)">Mahalanobis OOD gate (score &gt; 1)</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(384.631918 117.985641)">Close-call warning (p₂ &gt; 10%)</text>
+   </g>
+   <g id="text_8">
+    <text style="font-weight: 700; font-size: 8.3px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: middle; fill: #334155" x="615.34152" y="53.357953" transform="rotate(-0 615.34152 53.357953)">4. Free Web Platform</text>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(565.184661 78.001641)">electrosim.vercel.app (MIT)</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(571.666442 87.997641)">Exact Python↔TS parity</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(561.700301 98.273285)">(max feature diff = 0.00e+0)</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(564.755145 107.989641)">Single &amp; multi-scan upload,</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(567.174903 117.985641)">classical ΔEp, k₀, D, FOWA</text>
+   </g>
+   <g id="text_10">
+    <text style="font-weight: 700; font-size: 10.2px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start; fill: #0f172a" x="11.29536" y="168.384" transform="rotate(-0 11.29536 168.384)">(b) Pre-registered closed-loop sim-to-real validation protocol (408 external CVs, 20 open-access sources)</text>
+   </g>
+   <g id="text_11">
+    <text style="font-weight: 700; font-size: 8.3px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: middle; fill: #1d4ed8" x="80.48736" y="206.453203" transform="rotate(-0 80.48736 206.453203)">Phase 1: Freeze v2.0</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(28.31327 234.23516)">Sim test: 95.2% (ECE 0.005)</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(27.933137 243.951516)">ECINN: 18/18 · Sheng: 25/30</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(36.094508 253.947516)">SHA-256 locked weights</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(35.590919 263.943516)">Zenodo pre-registration:</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(30.893235 274.362715)">10.5281/zenodo.25526099</text>
+   </g>
+   <g id="text_13">
+    <text style="font-weight: 700; font-size: 8.3px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: middle; fill: #c2410c" x="245.85624" y="206.453203" transform="rotate(-0 245.85624 206.453203)">Phase 2A: Blind Stress Test</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(192.088693 234.231141)">355 unseen CVs (16 sources)</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(187.846365 244.663547)">129 ID + 6 kin. + 220 real OOD</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(197.829158 254.659547)">Real OOD AUROC = 0.913</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(188.624431 263.878629)">TEMPO EC crossover ρ = 0.976</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(191.393888 274.362715)">ID strict 38.0% / E-fam 46.5%</text>
+   </g>
+   <g id="text_15">
+    <text style="font-weight: 700; font-size: 8.3px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: middle; fill: #b45309" x="423.67968" y="206.453203" transform="rotate(-0 423.67968 206.453203)">Causal Diagnosis → v2.1</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(383.650891 233.955516)">0 real CVs in training!</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(368.857868 243.951516)">Found 2 simulator-prior flaws:</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(366.492086 253.845305)">• u_start &gt; 14 → 25/25 fake CE</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(366.662629 264.301828)">• EE ΔE° ≤ 360 mV → 14/14 FP</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(370.561575 273.939516)">2A fix: EE +47 pts, FPs 14→0</text>
+   </g>
+   <g id="text_17">
+    <text style="font-weight: 700; font-size: 8.3px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: middle; fill: #0f766e" x="607.03848" y="206.453203" transform="rotate(-0 607.03848 206.453203)">Phase 2B: Prospective Blind</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(547.16871 234.60266)">53 new 2025 Nat. Commun. CVs</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(545.952515 243.951516)">(4 papers, 0% overlap w/ 1 &amp; 2A)</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(542.940738 253.947516)">E-fam: 31.6% → 57.9% (+26.3 pts)</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(551.033777 264.22316)">Flavins: 4/4 (100% Reversible)</text>
+    <text style="font-size: 7.35px; font-family: 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; fill: #1e293b" transform="translate(546.084585 274.651547)">Real OOD AUROC: 0.947 → 0.992</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pdf909571a8">
+   <rect x="5.76" y="5.76" width="691.92" height="304.92"/>
+  </clipPath>
+ </defs>
+</svg>

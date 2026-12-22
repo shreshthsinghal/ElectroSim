@@ -1,0 +1,345 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage{microtype}
+\usepackage{caption}
+
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}}
+
+\title{\textbf{ElectroSim: Calibrated Pure-Simulator Machine Learning for Cyclic Voltammetry Mechanism Identification and Pre-Registered Multi-Laboratory Failure Diagnosis Across 408 Experimental Voltammograms}}
+
+\author{
+  Shreshth Singhal$^{a}$ and Bhavana P$^{a,*}$\\[6pt]
+  \small $^{a}$Department of Chemistry, Birla Institute of Technology and Science, Pilani -- K.~K.~Birla Goa Campus,\\
+  \small Zuarinagar, Goa 403726, India.\\
+  \small $^{*}$Corresponding author. % Add email and ORCID prior to journal submission.
+}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Machine learning models trained on digital finite-difference simulations offer rapid mechanistic screening of cyclic voltammograms (CVs), yet their reliability across unseen laboratories, potentiostats, and out-of-scope electrode processes remains poorly quantified because prior studies rarely report pre-registered external benchmarks or out-of-domain (OOD) rejection. Here we present \textbf{ElectroSim} (\url{https://electrosim.vercel.app}, MIT licence), an open-source, no-login web platform unifying a validated dimensionless CV simulator with a temperature-calibrated three-network ensemble and a PCA--Mahalanobis OOD detector across eight planar-diffusion mechanisms (reversible E, quasi-reversible E, EC, CE, ECE, EE, EC$'$, and ECEC). On 4,000 strictly disjoint simulated CVs incorporating laboratory artifacts, frozen \texttt{es-mech-v2.0} achieves $95.20\%$ accuracy (95\% CI $94.49\text{--}95.82\%$), outperforming classical rules ($41.1\%$), logistic regression ($87.5\%$), random forests ($90.7\%$), and gradient-boosted trees ($92.1\%$), with calibrated expected calibration error $\mathrm{ECE}=0.0054$ and $99.23\%$ selective accuracy at $81.27\%$ coverage. Controlled ablations demonstrate that idealized simulation training collapses from $98.8\%$ to $44.1\%$ under realistic artifacts and $0/10$ on experimental EC curves, with double-layer charging augmentation accounting for $-45.2$ percentage points. To test real-world generalization honestly, we cryptographically froze \texttt{es-mech-v2.0} on Zenodo (DOI: 10.5281/zenodo.25526099) prior to evaluating 355 unseen experimental CVs from 16 open-access sources and six potentiostat brands (Phase 2A). Frozen \texttt{v2.0} achieved real-vs-real OOD $\mathrm{AUROC}=0.9128$ ($0/112$ false alarms across non-EE mechanisms; rescuing $66/73$ capacitive blanks from confident ECE misassignment) and tracked the Sav\'eant kinetic crossover of a molecular TEMPO EC system across $50~\mathrm{mV\,s^{-1}}\to 15~\mathrm{V\,s^{-1}}$ ($\rho=0.976$, $p=3.31\times10^{-5}$), while exposing a sharp drop in strict in-domain accuracy ($38.0\%$; E-family $46.5\%$). Read-only causal diagnosis traced most remediable errors to two pure-simulator prior omissions: a narrow pre-wave baseline window ($u_{\mathrm{start}}\le 14\,RT/F$) driving $25/25$ spurious CE calls, and a truncated EE separation prior ($\Delta E^\circ \le 360~\mathrm{mV}$) causing $14/14$ in-domain OOD flags. Fixing only these simulator priors---with zero real experimental CVs in training---yielded \texttt{es-mech-v2.1}, raising Phase 2A Macro-F1 from $0.445\to 0.553$ (EE recall $+47.1$ pts; EE OOD FPs $14\to 0$; spurious CE $25\to 6$) and confirming on a strictly prospective blind cohort of 53 unseen 2025 \textit{Nature Communications} CVs (Phase 2B) with $+26.3$ pts E-family gain ($31.6\%\to 57.9\%$; $4/4$ flavins $100\%$ reversible) and real-vs-real OOD $\mathrm{AUROC}=0.9923$ ($91.2\%$ TPR at $1/19$ ID FPR).
+\end{abstract}
+
+\section{Introduction}
+
+Cyclic voltammetry (CV) is the primary electroanalytical technique for probing homogeneous electron-transfer kinetics, coupled chemical reactivity, molecular electrocatalysis, organic redox flow battery (RFB) electrolytes, and electrochemically mediated carbon capture (EMCC).\cite{bard2022,elgrishi2018,saveant2008,saveant2019} Mechanistic assignment traditionally relies on classical diagnostic criteria---peak-to-peak separation $\Delta E_p$, Nicholson-corrected return-to-forward peak current ratios $i_{pa}/i_{pc}$, scan-rate scaling of $i_p v^{-1/2}$, and plateau ratios---derived from idealized analytical or numerical working curves.\cite{nicholson1964,nicholson1965,nicholson1966,matsuda1955,lavagnini2004} In practice, real laboratory voltammograms routinely combine non-faradaic double-layer charging, uncompensated solution resistance ($iR$ drop), sloping background currents, nearby solvent-breakdown walls, prior-cycle diffusion tails, and wide pre-wave baseline margins. Under these combined perturbations, rigid threshold rules misclassify even routine reversible couples and fail systematically when chemical steps compete with heterogeneous electron transfer.
+
+Digital simulation of planar diffusion--reaction partial differential equations (PDEs)\cite{rudolph1994,britz2016} provides an attractive foundation for data-driven mechanistic analysis because arbitrarily large, exactly labeled libraries can be generated without scarce hand-annotated experimental spectra. Pioneering machine-learning studies demonstrated that deep neural networks trained on simulated voltammograms can classify electrode reaction mechanisms,\cite{kennedy2019} map mechanistic zone diagrams,\cite{gundry2023} embed electrochemical physics into surrogate solvers (PINN/ECINN),\cite{chen2022pinn,chen2024ecinn} guide autonomous closed-loop electrochemistry,\cite{sheng2024} and detect multiple redox events in scan-rate series (EchemNet).\cite{hoar2025echemnet}
+
+Despite these advances, three practical barriers limit routine adoption of simulation-trained ML in research and teaching laboratories:
+\begin{enumerate}
+  \item \textbf{Silent overconfidence on out-of-domain voltammograms.} Softmax classifiers trained on soluble planar-diffusion mechanisms must emit probabilities summing to unity even when fed blank supporting electrolyte sweeps, surface-adsorbed single-crystal butterfly waves, or metal electrodeposition/stripping loops. Without an explicit out-of-domain (OOD) detector and calibrated uncertainty, models hallucinate high-confidence mechanistic labels on curves outside their governing equations.
+  \item \textbf{Lack of pre-registered, multi-laboratory blind benchmarks.} Most voltammetric classifiers report $>95\%$ simulated test accuracy alongside small, single-laboratory experimental checks where preprocessing or training augmentations were iteratively refined against the test systems. Consequently, the electrochemistry community lacks quantitative, bias-free evidence distinguishing \emph{remediable simulator-prior flaws} from \emph{fundamental single-CV physical degeneracies} when deploying models across unseen potentiostats and chemical classes.
+  \item \textbf{Software accessibility and reproducibility barriers.} Existing research simulators and deep-learning pipelines often require paid commercial licences, non-commercial model licences, Python/GPU setup, or unshared pretrained checkpoints, excluding bench chemists and undergraduate students who need an instant, transparent diagnostic tool.
+\end{enumerate}
+
+To address all three gaps, we developed \textbf{ElectroSim} (\url{https://electrosim.vercel.app}), a free, MIT-licensed, zero-login web platform uniting a browser-accessible CV simulator with a lightweight, temperature-calibrated 3-MLP mechanism ensemble and PCA--Mahalanobis OOD detector trained strictly on dimensionless PDE simulations. More broadly, we execute and document a \textbf{cryptographically pre-registered, closed-loop sim-to-real validation study} across \textbf{408 external experimental CVs drawn from 20 independent open-access sources} (17 peer-reviewed journal articles and 3 Zenodo data deposits) spanning more than six potentiostat brands (Figure~\ref{fig:arch}). First, we validate the PDE simulator, baselines, lab-artifact ablations, calibration, OOD rejection, and physical multi-scan pooling (Phase 1) and cryptographically freeze \texttt{es-mech-v2.0} on Zenodo.\cite{electrosim_v2} Second, we evaluate frozen \texttt{v2.0} exactly once on 355 unseen external CVs (Phase 2A), reporting both strong zero-shot capabilities (real-vs-real OOD $\mathrm{AUROC}=0.913$; TEMPO EC kinetic crossover $\rho=0.976$) and an unvarnished failure analysis of why strict 8-class accuracy dropped to $38.0\%$. Third, we perform read-only causal diagnosis identifying two pure-simulator prior bugs ($u_{\mathrm{start}}$ pre-wave baseline shortcut and truncated EE $\Delta E^\circ$), remediate them strictly inside the simulator with \emph{zero real experimental CVs in training} (\texttt{es-mech-v2.1}), and prospectively confirm the improvement on a brand-new blind benchmark of 53 unseen 2025 \textit{Nature Communications} CVs (Phase 2B).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_architecture_workflow.png}
+  \caption{\textbf{ElectroSim pure-simulator architecture and pre-registered closed-loop validation workflow.} (a)~Training and deployment pipeline: dimensionless finite-difference PDE simulations across eight mechanisms are augmented with realistic laboratory imperfections, encoded on a fixed half-wave-anchored dimensionless potential grid, and classified by a temperature-calibrated 3-MLP ensemble paired with a PCA(24) + class-conditional Mahalanobis OOD detector exported to TypeScript with bit-exact parity. (b)~Three-stage experimental validation protocol across 408 unseen CVs from 20 independent open-access sources: cryptographic freeze of \texttt{es-mech-v2.0} on Zenodo (Phase~1), strictly blind evaluation on 355 external CVs (Phase~2A), read-only causal failure diagnosis and pure-simulator remediation into \texttt{es-mech-v2.1} (zero real CVs in training), and strictly prospective blind confirmation on 53 unseen 2025 \textit{Nature Communications} CVs (Phase~2B).}
+  \label{fig:arch}
+\end{figure}
+
+\section{Computational and Experimental Validation Methods}
+
+\subsection{Dimensionless Finite-Difference CV Simulator}
+
+ElectroSim's research simulator (\texttt{ml/sim.py}) solves one-dimensional planar semi-infinite diffusion coupled to Butler--Volmer interfacial electron transfer and homogeneous first-order chemical kinetics in dimensionless potential $\theta = F(E - E^\circ)/(RT)$, time $\tau = Fv t/(RT)$, and exponentially expanding spatial coordinates $x_i = h_0(\gamma^i - 1)/(\gamma - 1)$ with $x_{\max} \ge 6\sqrt{\tau_{\mathrm{total}}}$:\cite{britz2016}
+\begin{equation}
+  \frac{\partial c_s}{\partial \tau} = d_s \frac{\partial^2 c_s}{\partial x^2} + R_s(\mathbf{c}), \qquad d_s = \frac{D_s}{D_A},
+\end{equation}
+where $R_s(\mathbf{c})$ encodes linear first-order chemical coupling among species $\mathbf{c} = [c_A, c_B, c_C, c_D]^\top$ and boundary fluxes follow the Butler--Volmer law parameterized by dimensionless Matsuda--Ayabe heterogeneous kinetics $\Lambda = k^0 / \sqrt{D_A F v / (RT)}$ and transfer coefficient $\alpha \in [0.35, 0.65]$.\cite{matsuda1955} Backward-Euler implicit time stepping yields a banded linear system solved per potential step via LAPACK banded LU factorization (\texttt{scipy.linalg.solve\_banded}), producing the dimensionless current $\psi(\theta) = i / (FA C_A^* \sqrt{D_A F v / (RT)})$.
+
+Eight planar-diffusion mechanisms are implemented (Table~\ref{tab:mechanisms}). Between prototype \texttt{v1.1}\cite{electrosim_v1} and pre-registered \texttt{v2.0},\cite{electrosim_v2} we closed the heterogeneous-kinetics gap $1.5 < \Lambda < 10$ ($\Delta E_p \approx 63\text{--}87~\mathrm{mV}$) using the Matsuda--Ayabe boundary ($\Lambda \in [15, 10^4]$ for Reversible E; $\Lambda \in [10^{-4}, 8.0]$ for Quasi-E). Between \texttt{v2.0} and remediated \texttt{v2.1}, we widened the EE wave-separation prior from $\Delta E^\circ \in [150, 360]~\mathrm{mV}$ to $[150, 668]~\mathrm{mV}$ ($d_2 \in [-26.0, -5.84]\,RT/F$) to cover organic two-electron redox carriers while keeping all other mechanism parameter distributions identical.
+
+\begin{table}[t]
+  \centering
+  \caption{Mechanisms and dimensionless kinetic sampling ranges used by ElectroSim's PDE simulator (\texttt{ml/gen.py}). All classes sample $\alpha \in [0.35, 0.65]$ and per-species diffusion-coefficient ratios $d_s \in [0.3, 3.0]$.}
+  \label{tab:mechanisms}
+  \footnotesize
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Class & Reaction scheme & Dimensionless parameter ranges (\texttt{v2.0}) & \texttt{v2.1} pure-sim update \\
+    \midrule
+    \textbf{Reversible} & $\mathrm{A} + e^- \rightleftharpoons \mathrm{B}$ & $\Lambda \in [15, 10^4]$ (gap closed from $10$) & Unchanged \\
+    \textbf{Quasi-E} & $\mathrm{A} + e^- \rightleftharpoons \mathrm{B}$ (slow ET) & $\Lambda \in [10^{-4}, 8.0]$ (gap closed from $1.5$) & Unchanged \\
+    \textbf{EC} & $\mathrm{A} + e^- \rightleftharpoons \mathrm{B} \xrightarrow{k} \mathrm{C}$ & $K = kRT/(Fv) \in [0.08, 100]$ & Unchanged \\
+    \textbf{CE} & $\mathrm{Z} \rightleftharpoons \mathrm{A},\; \mathrm{A} + e^- \rightleftharpoons \mathrm{B}$ & $K_{\mathrm{eq}} \in [10^{-3}, 0.1],\; \lambda_{\mathrm{CE}} \in [0.08, 1.5]$ & Unchanged \\
+    \textbf{ECE} & $\mathrm{A} \rightleftharpoons \mathrm{B} \xrightarrow{k} \mathrm{C} \rightleftharpoons \mathrm{D}$ & $E_2^\circ - E_1^\circ \in [+50, +260]$ or $[-310, -90]~\mathrm{mV}$ & Unchanged \\
+    \textbf{EE} & $\mathrm{A} \rightleftharpoons \mathrm{B} \rightleftharpoons \mathrm{C}$ & $E_2^\circ - E_1^\circ \in [-360, -150]~\mathrm{mV}$ & Widened to $[-668, -150]~\mathrm{mV}$ \\
+    \textbf{EC$'$} & $\mathrm{A} \rightleftharpoons \mathrm{B},\; \mathrm{B} + \mathrm{S} \xrightarrow{k_{\mathrm{cat}}} \mathrm{A}$ & $K = k_{\mathrm{cat}}C_S RT/(Fv) \in [0.3, 500]$ & Unchanged \\
+    \textbf{ECEC} & $\mathrm{A} \rightleftharpoons \mathrm{B} \to \mathrm{C} \rightleftharpoons \mathrm{D} \to \mathrm{A}$ & $K_1 \in [0.3, 300],\; K_2 \in [0.1, 100]$ & Unchanged \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+We validated \texttt{ml/sim.py} against four classical intermediate-kinetics benchmarks (\texttt{ml/validate\_full.py}): Nicholson's (1965) Table~I quasi-reversible $\Delta E_p(\psi)$ curve across 13 points ($\psi \in [0.1, 20]$),\cite{nicholson1965} Nicholson \& Shain's (1964) EC peak-ratio working curve across 10 points ($k\tau \in [0.02, 2.0]$),\cite{nicholson1964} Sav\'eant's EC$'$ diffusion-to-catalysis crossover across 11 points ($K \in [0.01, 500]$),\cite{saveant2008} and the CE preceding-equilibrium working curve across 10 points ($\lambda_{\mathrm{CE}} \in [0.05, 15]$).\cite{nicholson1964} Five-level spatial and temporal grid convergence was quantified against a reference mesh ($\Delta\theta = 0.005$, $h_0/4$, $\gamma=1.06$). At the training mesh ($\Delta\theta=0.04$, $\gamma=1.20$; $\sim 125~\mathrm{ms}$/CV), relative peak/plateau errors are $+0.202\%$ (Reversible E), $+0.048\%$ (fast EC, $K=100$), and $+0.690\%$ (stiff EC$'$, $K=100$) (Table~S2).
+
+\subsection{Strictly Disjoint Splits and Realistic Laboratory Augmentation}
+
+To eliminate simulation-seed leakage between early stopping, calibration, and testing, we generated three completely disjoint raw simulation pools with independent random seeds: $24{,}000$ clean CVs ($3{,}000$/class, seed 100) expanded $2\times$ into $48{,}000$ augmented training curves (seed 101); $3{,}200$ disjoint validation CVs ($400$/class, seed 200/201) used exclusively for early stopping, temperature scaling, and OOD threshold calibration; and $4{,}000$ disjoint test CVs ($500$/class, seed 300/301) evaluated once.
+
+In \texttt{v2.0}, each simulated CV undergoes six physically motivated laboratory augmentations (\texttt{ml/features.py}): (i) non-faradaic double-layer charging current ($0\text{--}50\%$ of peak current, exponential switch transient); (ii) uncompensated ohmic resistance ($iR$ shift up to $30~\mathrm{mV}$ at peak); (iii) exponential onset of a secondary background/solvent process near the switching edge; (iv) linear sloping background; (v) additive white Gaussian noise ($0\text{--}6\%$ of peak); and (vi) random sampling density, potential offsets, arbitrary current units, oxidation-first sweeps, and IUPAC/US current-sign conventions. Following our Phase 2A causal diagnosis (Section~\ref{sec:diagnosis}), \texttt{v2.1} added three strictly synthetic, class-symmetric augmentations without touching any real CV: (vii) pre-wave flat-baseline padding ($+2$ to $+32\,RT/F$ with probability $0.70$, applied identically across all eight classes); (viii) Cycle-$\ge 2$ decaying positive prior-cycle diffusion tail at the forward scan start ($a_{\mathrm{tail}} \in [0.03, 0.45]$, decay width $25\text{--}220~\mathrm{mV}$, $p=0.55$); and (ix) span-normalized sloping background ($\pm 0.18\,i_{\max}$).
+
+\subsection{Preprocessing, Calibrated 3-MLP Ensemble, and PCA--Mahalanobis OOD Gate}
+
+Any uploaded single- or multi-cycle CV $(E, I)$ is standardized deterministically in both Python (\texttt{ml/features.py}) and TypeScript (\texttt{src/lib/mechanism/features.ts}): (1) monotonic sweep splitting selects the adjacent forward/reverse pair with maximal common potential span (preferring the earliest near-tie); (2) oxidation-first scans are mirrored ($E \mapsto -E$, $I \mapsto -I$) so the forward sweep proceeds cathodically; (3) current sign is oriented so the forward faradaic peak is negative after subtracting initial baseline $y_0$ (single-point $I_f[0]$ in \texttt{v2.0}; odd-length median of $1$, $3$, or $5$ initial points in \texttt{v2.1} to reject single-point potentiostat turn-on spikes); (4) current is normalized by peak excursion ($y_{\min}=-1$); (5) potential is anchored at the forward half-wave crossing ($y_f = -0.5$) and scaled to $u = (E - E_{\mathrm{anchor}})/(RT/F)$ ($RT/F = 25.693~\mathrm{mV}$ at $298.15~\mathrm{K}$); and (6) both sweeps are bin-averaged onto a uniform grid of step $0.5\,RT/F$ plus three scalar boundary indicators ($u_{\mathrm{start}}/10$, $u_{\mathrm{switch}}/10$, $\mathbb{I}_{\mathrm{rev}}$). Grid span is $[+30, -24]\,RT/F$ ($109$ bins, $221$ features) in \texttt{v2.0} and $[+32, -34]\,RT/F$ ($+822$ to $-874~\mathrm{mV}$, $133$ bins, $269$ features) in \texttt{v2.1}.
+
+Three independent multilayer perceptrons ($D_{\mathrm{in}} \to 256 \to 128 \to 8$, ReLU activations, Adam optimizer, early stopped on disjoint validation cross-entropy) are averaged in probability space and calibrated via post-hoc temperature scaling\cite{guo2017} ($T = 0.930637$ for \texttt{v2.0}; $T = 0.906867$ for \texttt{v2.1}) minimizing validation negative log-likelihood. Operational close-call warnings trigger whenever the calibrated runner-up probability exceeds $p_2 > 0.10$.
+
+To guard against silent overconfidence on out-of-scope electrochemistry, we fit a lightweight unsupervised OOD detector\cite{lee2018} strictly on the augmented training feature space: a 24-component PCA model (retaining $99.42\%$ variance in \texttt{v2.0}, $99.23\%$ in \texttt{v2.1}) computes both the out-of-subspace reconstruction MSE $d_{\mathrm{recon}}(\mathbf{x})$ and the minimum class-conditional Mahalanobis distance across the eight mechanism clusters in PCA space,
+\begin{equation}
+  d_{\mathrm{maha}}(\mathbf{x}) = \min_{c \in \{1,\dots,8\}} (\mathbf{z} - \boldsymbol{\mu}_c)^\top \mathbf{\Sigma}_c^{-1} (\mathbf{z} - \boldsymbol{\mu}_c), \qquad \mathbf{z} = \mathbf{V}_{24}(\mathbf{x} - \bar{\mathbf{x}}).
+\end{equation}
+Both distances are normalized by their 99th-percentile thresholds on the disjoint validation set ($\tau_{\mathrm{recon}}$, $\tau_{\mathrm{maha}}$), defining the unified OOD score $s_{\mathrm{OOD}}(\mathbf{x}) = \max(d_{\mathrm{recon}}/\tau_{\mathrm{recon}},\, d_{\mathrm{maha}}/\tau_{\mathrm{maha}})$, where $s_{\mathrm{OOD}} > 1.00$ triggers an amber out-of-domain warning in the web UI. Weights and PCA/Mahalanobis matrices are exported as base64 little-endian \texttt{float32} JSON ($1.51~\mathrm{MB}$ for \texttt{v2.0}; $1.71~\mathrm{MB}$ for \texttt{v2.1}). Cross-language parity checks confirm exact agreement between Python and TypeScript across 25 diverse simulated and real curves ($\max|\Delta x| = 0.00$, $\max|\Delta p| = 1.39\times10^{-15}$, $\max|\Delta s_{\mathrm{OOD}}| = 1.24\times10^{-14}$, $25/25$ class and OOD agreement).
+
+\subsection{Pre-Registered Multi-Laboratory Blind Validation Protocol}
+
+Before inspecting or evaluating any Phase 2 experimental voltammogram, \texttt{es-mech-v2.0} was archived on Zenodo (\texttt{v2.0.0}, DOI: \texttt{10.5281/zenodo.25526099})\cite{electrosim_v2} with frozen weights SHA-256 \texttt{A2FEEF1BBD4A016DC78E0AFA304694EB7092700210C73017BF40410C1A160485}. We then assembled two independent, permissively licensed (CC-BY-4.0 or MIT) external benchmarks with zero overlap with Phase 1 simulations, ECINN,\cite{chen2024ecinn} or Sheng et al.\cite{sheng2024} (full provenance, DOIs, licences, and exclusions in Table~S1 and \texttt{paper/phase2/BLIND\_PROTOCOL.md}):
+
+\begin{itemize}
+  \item \textbf{Phase 2A (Pre-Registered Blind Stress Test; 355 CVs, 16 open-access sources):} Locked manifest SHA-256 \texttt{E5D350AF...663977} comprising (i) \textbf{129 in-domain CVs} across six literature-assigned mechanisms (\textit{Reversible} $n=22$, \textit{Quasi-E} $n=33$, \textit{EC} $n=6$, \textit{EE} $n=17$, \textit{ECE} $n=23$, \textit{EC$'$} $n=28$) and eight multi-scan series recorded on six potentiostat brands (Gamry, CHI660E, CHI760E, BioLogic VSP, Metrohm Autolab, Ivium);\cite{luhach2026,li2024,hou2026,lesnikov2023,song2026,rubiopresa2025,potter2026,pasadakiskavounis2021,herrmann2024,willimetz2026} (ii) \textbf{6 fast-scan kinetic-transition CVs} ($1\text{--}15~\mathrm{V\,s^{-1}}$) paired with 2 slow-scan EC curves ($50, 100~\mathrm{mV\,s^{-1}}$) of $[\mathrm{CpN_3H}]^{2+} + 1~\mathrm{mM}$ TEMPO ($k_{\mathrm{HAT}}=8.6~\mathrm{s^{-1}}$);\cite{luhach2026} and (iii) \textbf{220 real experimental OOD CVs} across three physical out-of-scope families: capacitive/blank electrodes ($n=73$),\cite{vitto2026,luhach2026,song2026} surface-adsorbed single-crystal electrodes from \texttt{echemdb} ($n=17$, Pt(111), Cu(100), Au(111)),\cite{strmcnik2010,engstfeld2018,hermann2021,schonig2023,hermann2026echemdb} and metal electrodeposition/stripping curves from the DUCK database ($n=130$).\cite{garayruiz2026duck} No permissively licensed open raw datasets with unambiguous soluble CE or ECEC ground truth were identified; both classes remain validated computationally in Phase~1.
+  \item \textbf{Phase 2B (Prospective Blind Confirmation for \texttt{es-mech-v2.1}; 53 CVs, 4 unseen 2025 \textit{Nature Communications} papers):} Locked manifest SHA-256 \texttt{93958AA2...91A625} curated strictly \emph{after} \texttt{v2.1} weights were frozen (SHA-256 \texttt{B71768CF...70A39A}), comprising \textbf{19 in-domain CVs} (pentacyclic flavin reductions and wide-window oxidations,\cite{seo2025} wide-baseline alkaline anthraquinones,\cite{zhang2025} and stepwise 2e$^-$ biradical EE reductions\cite{fu2025}) plus \textbf{34 fresh real OOD CVs} (drop-cast conjugated polyelectrolyte pseudocapacitors and asymmetric $\mathrm{Ti_3C_2T_x}\,\|\,\mathrm{CPE\text{-}K}$ devices).\cite{yip2025}
+\end{itemize}
+
+All pre-inference exclusions (corrupted Excel columns, dual-analyte ferrocene internal-standard windows, solid-state thin films, exact duplicates, and two ADC-jittered sweeps failing the objective $\min(\Delta E_{\mathrm{fwd}}, \Delta E_{\mathrm{rev}}) \ge 150~\mathrm{mV}$ integrity gate) were locked prior to inference. All accuracy proportions are reported with 95\% Wilson score confidence intervals.\cite{wilson1927}
+
+\section{Results and Discussion}
+
+\subsection{Simulator Fidelity, Model Baselines, and Augmentation Ablations (Phase 1)}
+
+ElectroSim's dimensionless PDE solver reproduces classical intermediate-kinetics benchmarks across four orders of magnitude in heterogeneous and homogeneous rate constants (Figure~\ref{fig:simval}). On Nicholson's quasi-reversible working curve ($\psi \in [0.1, 20]$), $\Delta E_p$ agrees within $4.59~\mathrm{mV}$ at the slow extreme and within $1.5\text{--}2.1~\mathrm{mV}$ for $\psi \ge 0.75$ (reflecting our wider $-308~\mathrm{mV}$ switching potential vs.\ Nicholson's $-110~\mathrm{mV}$). On Nicholson--Shain's EC curve ($k\tau \in [0.02, 2.0]$), peak ratios match within $\max|\Delta(i_{pa}/i_{pc})| = 0.0118$. In the pure-kinetic EC$'$ regime ($K \ge 10$), plateau currents agree with Sav\'eant's $\sqrt{K}$ asymptote within $0.483\%$ ($10.048$ vs.\ $10.000$ at $K=100$). On the CE working curve, PDE peaks converge smoothly between kinetic and diffusion limits within $2.78\%$ of Nicholson--Shain's empirical Eq.~59 fit.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig2_simulator_validation.png}
+  \caption{\textbf{Intermediate-kinetics validation of ElectroSim's finite-difference PDE solver (\texttt{ml/sim.py}).} (a)~Quasi-reversible $\Delta E_p$ vs.\ Nicholson's $\psi = \Lambda/\sqrt{\pi}$ ($\alpha=0.5$).\cite{nicholson1965} (b)~EC return-to-forward peak current ratio vs.\ Nicholson--Shain (1964) using both exact baseline subtraction and Nicholson's (1966) semiempirical formula.\cite{nicholson1964,nicholson1966} (c)~EC$'$ transition from the Randles--\v{S}ev\v{c}\'ik diffusion peak ($0.4463$) to Sav\'eant's pure-kinetic catalytic plateau $\sqrt{K}$ ($\le 0.48\%$ error for $K \ge 10$).\cite{saveant2008} (d)~CE preceding-equilibrium forward peak current vs.\ $\lambda_{\mathrm{CE}} = K_{\mathrm{eq}}\sqrt{k_f+k_b}$ ($K_{\mathrm{eq}}=0.01$).}
+  \label{fig:simval}
+\end{figure}
+
+Table~\ref{tab:phase1} and Figure~\ref{fig:base_abl} summarize model baselines and controlled lab-artifact ablations on the strictly disjoint simulated test set ($n=4{,}000$) and the two Phase~1 public development benchmarks (ECINN $n=18$;\cite{chen2024ecinn} Sheng et al.\ CoTPP + $n$-BuBr EC concentration series, $n=30$\cite{sheng2024}). Classical threshold rules reach only $41.08\%$ on realistic simulated CVs and misclassify all $6/6$ substrate-free CoTPP curves as Quasi-E because of solution $iR$ drop. Linear logistic regression reaches $87.45\%$, while tree ensembles (Random Forest $90.70\%$; HistGradientBoosting $92.10\%$) overfit axis-aligned grid artifacts and fail $0/5$ on real $\mathrm{Fe^{3+/2+}}$/Pt voltammograms ($\Delta E_p = 78\text{--}115~\mathrm{mV}$, misassigning all five to CE). Closing the $1.5 < \Lambda < 10$ gap in \texttt{es-mech-v2.0} doubled accuracy inside that newly populated kinetic band ($30.7\% \to 60.0\%$), lifted ECINN from $15/18$ to $18/18$ ($100.0\%$, 95\% CI $82.4\text{--}100.0\%$, fixing $\mathrm{Fe^{3+/2+}}$/Pt $2/5 \to 5/5$), improved Sheng dev from $22/30 \to 25/30$ ($6/6$ substrate-free, $10/10$ clear EC with $i_{pa}/i_{pc}\le 0.70$), and reached $95.20\%$ ($95\%$ CI $94.49\text{--}95.82\%$; Macro-F1 $0.952$) on \texttt{Xtest\_v2}. The sole major simulated confusion is the physical plateau degeneracy between catalytic EC$'$ and ECEC ($109/110$ simulated ECEC errors predict EC$'$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_baselines_ablations.png}
+  \caption{\textbf{Model comparison and controlled laboratory-artifact ablation study (Phase 1).} (a)~Accuracy of classical rules, linear/tree baselines, a single MLP, and the 3-MLP \texttt{es-mech-v2.0} ensemble across 4,000 disjoint augmented test CVs, ECINN real E-family curves ($n=18$),\cite{chen2024ecinn} and the Sheng et al.\ EC development set ($n=30$).\cite{sheng2024} (b)~Matched 2-seed MLP ablations removing one laboratory artifact family at a time from identical clean simulations: idealized clean-only training collapses from $98.8\%$ (clean) to $44.1\%$ (augmented) and $0/10$ clear experimental EC, with double-layer charging current dominating sim-to-real transfer ($-45.2$ pts).}
+  \label{fig:base_abl}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{Phase 1 model baselines (top) and controlled laboratory-artifact ablations (bottom) evaluated on strictly disjoint simulated test sets ($n=4{,}000$) and public experimental development benchmarks (ECINN $n=18$, Sheng et al.\ $n=30$).}
+  \label{tab:phase1}
+  \footnotesize
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Model / Ablation condition & Aug.\ sim test (95\% CI) & Clean sim & ECINN ($n=18$) & Sheng dev ($n=30$; clear EC) \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textit{Baselines (trained on full \texttt{v2.0} augmented data, tuned on disjoint \texttt{Xval\_v2})}} \\
+    Classical rules ($\Delta E_p$, ratio, plateau) & $41.1\%$ ($39.6\text{--}42.6\%$) & --- & $14/18$ ($77.8\%$) & $26/30$ ($0/6$ sub-free) \\
+    Logistic Regression (L2 linear) & $87.5\%$ ($86.4\text{--}88.4\%$) & --- & $17/18$ ($94.4\%$) & $26/30$ ($6/6$ sub-free) \\
+    Random Forest (300 trees) & $90.7\%$ ($89.8\text{--}91.6\%$) & --- & $13/18$ ($72.2\%$) & $24/30$ ($0/5$ Fe/Pt) \\
+    HistGradientBoosting & $92.1\%$ ($91.2\text{--}92.9\%$) & --- & $13/18$ ($72.2\%$) & $23/30$ ($0/5$ Fe/Pt) \\
+    Single MLP ($256\to 128$, seed 0) & $94.5\%$ ($93.7\text{--}95.1\%$) & --- & $18/18$ ($100\%$) & $27/30$ ($6/6$ sub-free) \\
+    \textbf{ElectroSim \texttt{v2.0} (3-MLP ensemble)} & \textbf{95.2\% (94.5--95.8\%)} & --- & \textbf{18/18 (100\%)} & \textbf{25/30 (10/10 clear EC)} \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textit{Controlled augmentation ablations (matched 2-seed MLPs from identical 24,000 clean PDE simulations)}} \\
+    Full augmentation & $94.8\%$ & $96.5\%$ & $18/18$ ($100\%$) & $26/30$ ($10/10$) \\
+    Clean only (no artifacts) & \textbf{44.1\%} & $98.8\%$ & $14/18$ ($77.8\%$) & $18/30$ (\textbf{0/10}) \\
+    No charging current & \textbf{49.6\%} & $89.0\%$ & $14/18$ ($77.8\%$) & $25/30$ ($7/10$) \\
+    No uncompensated $iR$ drop & $85.7\%$ & $90.0\%$ & $15/18$ ($83.3\%$) & $26/30$ ($10/10$) \\
+    No window-edge onset & $90.6\%$ & $94.9\%$ & $13/18$ ($72.2\%$) & $26/30$ ($10/10$) \\
+    No sloping background & $90.6\%$ & $94.3\%$ & $16/18$ ($88.9\%$) & $26/30$ ($10/10$) \\
+    No random noise & $91.6\%$ & $93.4\%$ & $13/18$ ($72.2\%$) & $23/30$ ($8/10$) \\
+    No scan/sign flips & $95.1\%$ & $96.8\%$ & $15/18$ ($83.3\%$) & $23/30$ ($10/10$) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Controlled ablations (Table~\ref{tab:phase1}, Figure~\ref{fig:base_abl}b) quantify why idealized PDE training fails in practice. Removing all laboratory artifacts yields $98.8\%$ accuracy on clean simulations yet collapses to $44.1\%$ on augmented simulations and $0/10$ on clear experimental EC curves. Removing double-layer charging alone drops augmented test accuracy by $-45.2$ percentage points ($94.8\% \to 49.6\%$), followed by uncompensated $iR$ ($-9.1$ pts), window-edge onset ($-4.2$ pts), sloping background ($-4.2$ pts), and noise ($-3.2$ pts). Every single artifact family improves real ECINN performance, because removing any one drops ECINN below $18/18$.
+
+Post-hoc temperature scaling ($T=0.931$) reduces test ECE from $0.0085 \to 0.0054$ and delivers $99.23\%$ selective accuracy across the $81.27\%$ of simulated CVs without a close-call warning ($p_2 \le 0.10$; Figure~S1). On synthetic OOD curves ($1{,}000$ curves across five out-of-scope families), the PCA(24)--Mahalanobis detector achieves $\mathrm{AUROC}=0.9830$ at $1.20\%$ simulated ID FPR and $0/48$ false flags on ECINN and Sheng real curves (Figure~S2). In physically coupled 6-scan-rate simulations ($1{,}200$ systems across $0.02\text{--}1.0~\mathrm{V\,s^{-1}}$), geometric log-probability pooling lifts ECEC recall by $+7.4$ pts ($69.3\% \to 76.7\%$) while maintaining $100\%$ recall across the other seven mechanisms (Figure~S3).
+
+\subsection{Phase 2A: Pre-Registered Blind Stress Test of Frozen \texttt{es-mech-v2.0} (355 CVs)}
+
+Executing cryptographically frozen \texttt{es-mech-v2.0} exactly once across 355 strictly unseen external experimental CVs from 16 open-access sources revealed a clear dichotomy between robust zero-shot physics/OOD generalization and specific sim-to-real classification breakdowns (Figure~\ref{fig:phase2a}, Table~\ref{tab:phase2a}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig4_phase2a_blind_and_kinetics.png}
+  \caption{\textbf{Phase 2A strictly pre-registered blind evaluation of frozen \texttt{es-mech-v2.0} (355 unseen experimental CVs, 16 open-access sources).} (a)~Blind $6 \times 8$ confusion matrix across 129 in-domain CVs (row percentages and counts): notice strong Quasi-E ($70\%$) and EC ($67\%$) recall, catalytic grouping ($25/28 = 89.3\%$ in $\{\mathrm{EC}',\mathrm{ECEC}\}$), and 25 spurious CE calls concentrated on wide-baseline curves. (b)~Real-vs-real OOD ROC curves comparing 220 real out-of-scope CVs against the 129 real in-domain CVs (overall $\mathrm{AUROC}=0.913$, single crystals $0.965$, electrodeposition $0.923$, capacitive/blanks $0.882$). (c)~Zero-shot tracking of the Sav\'eant kinetic crossover ($K=k_{\mathrm{HAT}}RT/(Fv)$) in $[\mathrm{CpN_3H}]^{2+} + 1~\mathrm{mM}$ TEMPO ($k_{\mathrm{HAT}}=8.6~\mathrm{s^{-1}}$)\cite{luhach2026} from $50~\mathrm{mV\,s^{-1}}$ to $15~\mathrm{V\,s^{-1}}$, yielding Spearman $\rho(K, P(\mathrm{EC})) = 0.976$ ($p = 3.31 \times 10^{-5}$).}
+  \label{fig:phase2a}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{Phase 2A pre-registered blind results for frozen \texttt{es-mech-v2.0} across 129 in-domain CVs (top) and 220 real experimental OOD CVs (bottom). All metrics were computed in a single execution without retuning.}
+  \label{tab:phase2a}
+  \footnotesize
+  \begin{tabular}{@{}lrrccc@{}}
+    \toprule
+    In-domain ground truth & $n$ & Strict recall (95\% CI) & E-family recall & OOD FP & Dominant predictions \\
+    \midrule
+    Reversible & 22 & $9/22$ ($40.9\%$, $23.3\text{--}61.3\%$) & $17/22$ ($77.3\%$) & $0$ & Rev (9), Quasi-E (8), CE (3) \\
+    Quasi-E & 33 & $23/33$ ($69.7\%$, $52.7\text{--}82.6\%$) & $26/33$ ($78.8\%$) & $0$ & Quasi-E (23), Rev (3), CE (3), ECEC (3) \\
+    EC & 6 & $4/6$ ($66.7\%$, $30.0\text{--}90.3\%$) & $4/6$ ($66.7\%$) & $0$ & EC (4), EC$'$ (1), Quasi-E (1) \\
+    EE & 17 & $5/17$ ($29.4\%$, $13.3\text{--}53.1\%$) & $5/17$ ($29.4\%$) & \textbf{14} & Quasi-E (7), EE (5), CE (4) \\
+    ECE & 23 & $1/23$ ($4.3\%$, $0.8\text{--}21.0\%$) & $1/23$ ($4.3\%$) & $0$ & CE (15), Quasi-E (3), EE (3), ECE (1) \\
+    EC$'$ & 28 & $7/28$ ($25.0\%$, $12.7\text{--}43.4\%$) & $7/28$ ($25.0\%$) & $0$ & ECEC (18), EC$'$ (7), ECE (3) \\
+    \textbf{Total In-Domain} & \textbf{129} & \textbf{49/129 (38.0\%, 30.1--46.6\%)} & \textbf{60/129 (46.5\%)} & \textbf{14 (10.9\%)} & Macro-F1 $= 0.445$; Top-2 $= 51.2\%$ \\
+    \midrule
+    Real OOD family & $n$ & AUROC vs.\ real ID & TPR@1.00 (95\% CI) & Med.\ score & Unguarded MLP misassignments \\
+    \midrule
+    Surface-adsorbed (\texttt{echemdb}) & 17 & \textbf{0.9649} & $14/17$ ($82.4\%$, $59.0\text{--}93.8\%$) & $1.81$ & CE (5), ECEC (5), Quasi-E (3), ECE (3) \\
+    Electrodeposition (DUCK) & 130 & \textbf{0.9232} & $80/130$ ($61.5\%$, $53.0\text{--}69.5\%$) & $1.33$ & Quasi-E (65), ECEC (40), CE (20) \\
+    Capacitive / Blanks & 73 & \textbf{0.8821} & $29/73$ ($39.7\%$, $29.3\text{--}51.2\%$) & $0.94$ & \textbf{ECE (66/73)}, EE (4), Quasi-E (2) \\
+    \textbf{All Real OOD} & \textbf{220} & \textbf{0.9128} & \textbf{123/220 (55.9\%, 49.3--62.3\%)} & --- & Real ID med.\ $= 0.40$ ($0/112$ non-EE FP) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Three zero-shot strengths stood out immediately:
+\begin{enumerate}
+  \item \textbf{Real-vs-real OOD protection without real-data threshold tuning.} Against the 129 unseen real in-domain CVs (median score $0.40$), frozen \texttt{v2.0}'s unsupervised OOD detector achieved overall $\mathrm{AUROC}=0.9128$ across 220 real OOD CVs (Figure~\ref{fig:phase2a}b, Figure~S4): $\mathrm{AUROC}=0.9649$ ($82.4\%$ TPR) on surface-adsorbed single-crystal waves, $0.9232$ ($61.5\%$ TPR) on DUCK metal electrodeposition/stripping curves, and $0.8821$ ($39.7\%$ TPR) on capacitive blanks. Crucially, without this gate, the raw neural ensemble misclassified $66/73$ ($90.4\%$) of capacitive/blank sweeps as ECE and $105/130$ ($80.8\%$) of electrodeposition curves as Quasi-E or ECEC. Meanwhile, across all five non-EE in-domain mechanisms ($n=112$), the OOD false-positive rate was exactly \textbf{0/112 ($0.0\%$, 95\% CI $0.0\text{--}3.3\%$)}.
+  \item \textbf{Zero-shot tracking of a physical Sav\'eant kinetic transition.} On the 8-scan-rate series of $[\mathrm{CpN_3H}]^{2+} + 1~\mathrm{mM}$ TEMPO ($50~\mathrm{mV\,s^{-1}}$ to $15~\mathrm{V\,s^{-1}}$, literature $k_{\mathrm{HAT}}=8.6~\mathrm{s^{-1}}$),\cite{luhach2026} the dimensionless kinetic parameter $K = k_{\mathrm{HAT}}RT/(Fv)$ crosses unity at $v = 0.22~\mathrm{V\,s^{-1}}$. Frozen \texttt{v2.0} smoothly transitioned from EC ($70.3\%$ at $50~\mathrm{mV\,s^{-1}}$, $64.8\%$ at $100~\mathrm{mV\,s^{-1}}$) through the $K=1$ crossover to E-family ($49\% \to 82\% \to 93\% \to 99\%$ at $5\text{--}15~\mathrm{V\,s^{-1}}$), giving Spearman $\rho(K, P(\mathrm{EC})) = 0.976$ ($p = 3.31 \times 10^{-5}$; Figure~\ref{fig:phase2a}c).
+  \item \textbf{Cross-potentiostat generalization within prior bounds.} On datasets whose scan windows matched the simulator prior, accuracy remained high across independent instruments: $21/24$ ($87.5\%$) on 1,4-diaza RFB molecules (CHI760E; $3/3$ multi-scan quinoxaline series correctly pooled as Quasi-E),\cite{pasadakiskavounis2021} $6/7$ ($85.7\%$) E-family on Ni(cyclam) and Cr(PDTA) (BioLogic and Ivium),\cite{potter2026} $1/1$ on MC-TEMPO ($99.9\%$ Reversible),\cite{willimetz2026} and $7/8$ (pooled EC$'$ $87\%$) on fast-scan molecular ORR catalysis (Gamry).\cite{luhach2026}
+\end{enumerate}
+
+Conversely, overall strict 8-class blind accuracy dropped sharply from $95.2\%$ (simulated) to $49/129$ ($38.0\%$, 95\% CI $30.1\text{--}46.6\%$; E-family $60/129 = 46.5\%$; Macro-F1 $0.445$). Notably, unflagged predictions under the close-call rule ($p_2 \le 0.10$, coverage $57.4\%$) reached only $41.9\%$ strict accuracy because out-of-prior window shifts triggered confident ($98\text{--}100\%$) spurious CE calls---demonstrating that softmax confidence alone cannot guard against covariate shifts in scan geometry.
+
+\subsection{Read-Only Causal Failure Diagnosis}
+\label{sec:diagnosis}
+
+To determine \emph{why} blind accuracy fell on specific datasets without modifying locked predictions, we conducted a strictly read-only post-hoc audit. Four physically distinct mechanisms explained nearly every error, cleanly separating two \textbf{remediable simulator-prior bugs} from two \textbf{fundamental single-CV physical boundaries}:
+
+\begin{enumerate}
+  \item \textbf{Pre-wave baseline window-bounds shortcut ($u_{\mathrm{start}}$ distribution shift; primary remediable flaw).} In \texttt{ml/gen.py} (\texttt{v2.0}), seven of eight classes were always simulated with narrow pre-wave margins $u_{\mathrm{start}} \in [5, 12]\,RT/F$ ($128\text{--}308~\mathrm{mV}$ before the half-wave), whereas only Quasi-E reached $u_{\mathrm{start}} = 30\,RT/F$. In external literature CVs, experimentalists routinely initiate scans $400\text{--}1{,}200~\mathrm{mV}$ ($15\text{--}50\,RT/F$) prior to wave onset: $80/129$ blind Phase 2A curves exceeded $u_{\mathrm{start}} > 14\,RT/F$. Stratifying the \emph{unchanged} frozen \texttt{v2.0} predictions by $u_{\mathrm{start}}$ proved the shortcut directly (Figure~S5): inside the training prior ($u_{\mathrm{start}} \le 14\,RT/F$, $n=49$), \textbf{0/49 ($0.0\%$)} misfired to CE, whereas for $u_{\mathrm{start}} > 14\,RT/F$ ($n=80$), \textbf{25/80 ($31.3\%$)} misfired to CE---accounting for \textbf{25/25 ($100\%$)} of all spurious CE predictions (rising to $19/37 = 51\%$ for $u_{\mathrm{start}} > 24\,RT/F$). As a causal counterfactual check, trimming \emph{only} the empty flat baseline to $10\,RT/F$ before the wave (without altering the faradaic wave or model weights) immediately flipped \texttt{cyclam(OH)4}\cite{lesnikov2023} ($\mathrm{Quasi\text{-}E}~100\% \to \mathrm{EC}~100\%$), isoindigo \texttt{55DMIId}\cite{li2024} ($\mathrm{Quasi\text{-}E}~60\% \to \mathrm{EE}~100\%$), viologen \texttt{B-2,5-DHPV}\cite{rubiopresa2025} ($\mathrm{CE} \to \mathrm{Quasi\text{-}E}$), and $[\mathrm{Cu(TMGqu)_2}]\mathrm{PF_6}$\cite{herrmann2024} ($\mathrm{CE}~68\% \to \mathrm{Quasi\text{-}E}~100\%$). In addition, second- and third-cycle CVs frequently retained a decaying positive diffusion tail from the preceding cycle at $I_f[0]$, shifting baseline normalization.
+  \item \textbf{Truncated EE wave-separation prior (remediable flaw).} \texttt{v2.0} simulated EE with $\Delta E^\circ \in [150, 360]~\mathrm{mV}$ ($5.84\text{--}14\,RT/F$), whereas real organic two-electron redox carriers (isoindigos,\cite{li2024} thiadiazole BPT\cite{hou2026}) exhibit $\Delta E^\circ = 460\text{--}550~\mathrm{mV}$ ($18\text{--}21.4\,RT/F$). Placing the second reduction wave outside the simulated training support triggered \textbf{14/14 ($100\%$)} of all in-domain OOD flags ($9/9$ BPT EE scans flagged at $s_{\mathrm{OOD}} = 1.04\text{--}1.18$).
+  \item \textbf{Reversible-C $E_r C_r E_r$ square-scheme ECE physics boundary.} As pre-registered in \texttt{BLIND\_PROTOCOL.md}, ElectroSim simulates ECE with an irreversible chemical step ($k_c$). By contrast, $\mathrm{CO_2}$-capture EMCC carriers\cite{li2024,hou2026} operate via a reversible $E_r C_r E_r$ square scheme that retains a prominent anodic $\mathrm{CO_2}$-release return peak ($i_{pa}/i_{pc}\approx 0.89$ for BPT). Once normalized to unit peak current, a single-scan merged reversible-C 2e$^-$ wave is morphologically nearly indistinguishable from Quasi-E without external electron-count or $\mathrm{N_2}$-baseline comparison.
+  \item \textbf{Substrate-depleted Sav\'eant zone-K catalytic degeneracy ($\mathrm{EC}' \leftrightarrow \mathrm{ECEC}$).} ElectroSim's EC$'$ model assumes excess substrate (zone KS S-shaped plateaus). Under fast molecular ORR catalysis at slow scan rates ($0.1~\mathrm{V\,s^{-1}}$ in \texttt{nc\_79096}),\cite{luhach2026} local $\mathrm{O_2}$/acid depletion produces peaked catalytic waves (Sav\'eant zone K) that frozen \texttt{v2.0} assigned to ECEC ($18/28$), whereas fast scans ($0.3\text{--}20~\mathrm{V\,s^{-1}}$) outran depletion and mapped cleanly to EC$'$ ($7/7$, pooled EC$'$ $87\%$). Combined, \textbf{25/28 ($89.3\%$)} of catalytic curves were placed inside the catalytic $\{\mathrm{EC}',\mathrm{ECEC}\}$ family with $0/28$ misassigned to E or EC.
+\end{enumerate}
+
+\subsection{Pure-Simulator Remediation (\texttt{es-mech-v2.1}) and Prospective Blind Verification (Phase 2B)}
+
+To test whether fixing \emph{only} the two diagnosed simulator priors repairs real-world transfer without contaminating training with experimental data, we trained \texttt{es-mech-v2.1} strictly on PDE simulations (zero real CVs in training, validation, calibration, or OOD fitting; weights SHA-256 \texttt{B71768CF...70A39A}; $T=0.906867$). On the widened disjoint simulated test set (\texttt{Xtest\_v21}, $n=4{,}000$), \texttt{v2.1} maintained $94.45\%$ accuracy (95\% CI $93.70\text{--}95.12\%$; EE $100.0\%$; ECEC $81.0\%$), calibrated $\mathrm{ECE}=0.0074$, synthetic OOD $\mathrm{AUROC}=0.9769$ ($1.32\%$ ID FPR), and $18/18$ ($0$ OOD FP) on ECINN.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig5_pure_sim_remediation_and_phase2b.png}
+  \caption{\textbf{Causal pure-simulator remediation (\texttt{v2.0} $\to$ \texttt{v2.1}, zero real training CVs) verified on Phase 2A and confirmed prospectively on Phase 2B.} (a)~Phase 2A post-hoc remediation by class ($n=129$): EE recall rises $+47.1$ pts, ECE $+34.8$ pts, and EC $+16.7$ pts (tradeoff on asymmetric PCET quinoxalines lowers Quasi-E $-27.3$ pts). (b)~Phase 2A headline diagnostics: Macro-F1 ($0.445\to 0.553$), Top-2 accuracy ($51.2\%\to 67.4\%$), spurious CE rate ($19.4\%\to 4.7\%$, $4.2\times$ drop), and ID OOD FPR ($10.9\%\to 1.55\%$; EE FPs $14\to 0$). (c)~Strictly prospective blind Phase 2B accuracy across 19 unseen 2025 \textit{Nature Communications} in-domain CVs: E-family accuracy jumps $+26.3$ pts ($31.6\%\to 57.9\%$), flavin reductions reach $4/4$ ($100\%$ Reversible), and wide-baseline anthraquinones rise from $0/7\to 5/7$. (d)~Prospective blind real-vs-real OOD ROC on 34 unseen 2025 pseudocapacitor/asymmetric-device CVs vs.\ 19 ID CVs: \texttt{v2.1} achieves $\mathrm{AUROC}=0.9923$ ($31/34=91.2\%$ TPR; $23/23=100\%$ devices flagged) at $1/19$ ID FPR.}
+  \label{fig:remediation_2b}
+\end{figure}
+
+Table~\ref{tab:remediation} and Figure~\ref{fig:remediation_2b}a--b report the \textbf{post-hoc remediation verification} on Phase 2A (explicitly labeled non-blind because Phase 2A informed the simulator-prior diagnosis). Every predicted causal effect materialized:
+\begin{itemize}
+  \item \textbf{EE recall jumped $+47.1$ pts} ($5/17 = 29.4\% \to 13/17 = 76.5\%$), with the 9-scan BPT $\mathrm{N_2}$ series shifting from $0/9$ (pooled CE, all 9 OOD-flagged) to $6/9$ (pooled EE $97\%$, $0/9$ OOD).
+  \item \textbf{In-domain OOD false positives collapsed $7\times$} from $14/129$ ($10.9\%$) to $2/129$ ($1.55\%$), eliminating \textbf{14/14} EE OOD alerts, while capacitive/blank OOD detection jumped from $\mathrm{AUROC}=0.882$ ($39.7\%$ TPR) to $\mathrm{AUROC}=0.984$ ($63/73 = 86.3\%$ TPR) and overall real OOD stayed strong ($\mathrm{AUROC}=0.886$, $124/220 = 56.4\%$ TPR).
+  \item \textbf{Spurious CE errors dropped $4.2\times$} ($25/129 \to 6/129$; Figure~S5), EC recall rose to $5/6$ ($83.3\%$), ECE recall rose $+34.8$ pts ($4.3\% \to 39.1\%$), Macro-F1 rose $+0.108$ ($0.445 \to 0.553$), Top-2 accuracy rose $+16.3$ pts ($51.2\% \to 67.4\%$), $[\mathrm{CpN_3H}]^{2+}$ $\mathrm{N_2}$ 7-scan pooling corrected from Quasi-E to Reversible ($6/7$, pooled $81\%$), and TEMPO EC kinetic tracking remained invariant ($\rho = 0.976$, $p = 3.31\times10^{-5}$).
+\end{itemize}
+In keeping with transparent reporting, \texttt{v2.1} introduced one notable tradeoff: large Cycle-2 decaying-tail augmentation caused two asymmetric 2e$^-$ proton-coupled quinoxaline series (\texttt{5-MQUI} and \texttt{6-CQUI} in \texttt{diaza\_rfb}, $i_{pa}/i_{pc}\approx 0.55$)\cite{pasadakiskavounis2021} to shift from Quasi-E (\texttt{v2.0}) to ECE (\texttt{v2.1}), lowering Phase 2A Quasi-E recall from $69.7\%$ to $42.4\%$.
+
+\begin{table}[t]
+  \centering
+  \caption{Phase 2A post-hoc pure-simulator remediation verification (\texttt{es-mech-v2.0} blind vs.\ \texttt{es-mech-v2.1} pure-simulator fix, $355$ CVs; zero real CVs in training).}
+  \label{tab:remediation}
+  \footnotesize
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Phase 2A Metric ($129$ ID, $220$ OOD) & \texttt{es-mech-v2.0} (blind) & \texttt{es-mech-v2.1} (pure-sim fix) & Shift \\
+    \midrule
+    Strict 8-class accuracy & $49/129$ ($38.0\%$) & \textbf{57/129 (44.2\%)} & $+6.2$ pts \\
+    E-family accuracy & $60/129$ ($46.5\%$) & \textbf{68/129 (52.7\%)} & $+6.2$ pts \\
+    Top-2 accuracy & $66/129$ ($51.2\%$) & \textbf{87/129 (67.4\%)} & \textbf{+16.3 pts} \\
+    Macro-F1 (6 present classes) & $0.445$ & \textbf{0.553} & \textbf{+0.108} \\
+    EE recall ($n=17$) & $5/17$ ($29.4\%$) & \textbf{13/17 (76.5\%)} & \textbf{+47.1 pts} \\
+    EC recall ($n=6$) & $4/6$ ($66.7\%$) & \textbf{5/6 (83.3\%)} & $+16.7$ pts \\
+    ECE recall ($n=23$) & $1/23$ ($4.3\%$) & \textbf{9/23 (39.1\%)} & \textbf{+34.8 pts} \\
+    Quasi-E recall ($n=33$; quinoxaline tradeoff) & $23/33$ ($69.7\%$) & $14/33$ ($42.4\%$) & $-27.3$ pts \\
+    Spurious CE predictions & $25/129$ ($19.4\%$) & \textbf{6/129 (4.7\%)} & \textbf{4.2$\times$ drop} \\
+    In-domain OOD false positives & $14/129$ ($10.9\%$) & \textbf{2/129 (1.55\%)} & \textbf{EE FPs 14 $\to$ 0} \\
+    TEMPO EC kinetic crossover Spearman $\rho$ & $0.976$ & \textbf{0.976} & Preserved \\
+    Real OOD AUROC ($n=220$; Capacitive AUROC) & $0.9128$ ($0.882$) & $0.8862$ (\textbf{0.984}) & $56.4\%$ TPR ($86.3\%$ cap.) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+To rule out post-hoc overfitting to Phase 2A, we evaluated frozen \texttt{v2.0} and frozen \texttt{v2.1} head-to-head \textbf{once} on the strictly \textbf{prospective blind Phase 2B benchmark} of 53 CVs from four brand-new 2025 \textit{Nature Communications} articles (Table~\ref{tab:phase2b}, Figure~\ref{fig:remediation_2b}c--d). Frozen \texttt{v2.0} reproduced the exact $u_{\mathrm{start}}$ failure mode diagnosed in Phase 2A: on wide-baseline alkaline anthraquinones ($u_{\mathrm{start}} = 12\text{--}21\,RT/F$),\cite{zhang2025} \texttt{v2.0} scored $0/7$ with $4/7$ spurious CE calls, and on wide-window ($1.2\text{--}1.5~\mathrm{V}$ baseline) flavin EC oxidations,\cite{seo2025} \texttt{v2.0} locked $3/3$ onto Quasi-E. By contrast, frozen \texttt{v2.1} prospectively lifted E-family accuracy by \textbf{+26.3 percentage points} ($6/19 = 31.6\% \to 11/19 = 57.9\%$, 95\% CI $36.3\text{--}76.9\%$), scored \textbf{4/4 ($100\%$ Reversible)} on pentacyclic flavin reductions,\cite{seo2025} recovered $5/7$ ($71.4\%$) wide-baseline anthraquinones, and recovered $1/3$ wide-baseline flavin EC oxidations (\texttt{N-Ph(OMe)} EC $97\%$). Most strikingly, on the 34 unseen real pseudocapacitor and asymmetric $\mathrm{Ti_3C_2T_x}\,\|\,\mathrm{CPE\text{-}K}$ device CVs,\cite{yip2025} \texttt{v2.1}'s unsupervised OOD detector achieved \textbf{real-vs-real $\mathrm{AUROC} = 0.9923$}, flagging \textbf{31/34 ($91.2\%$, 95\% CI $77.0\text{--}97.0\%$)}---including \textbf{23/23 ($100\%$)} of asymmetric devices---at just $1/19$ ($5.3\%$) in-domain FPR (ID median score $0.26$ vs.\ OOD median $7.00$).
+
+\begin{table}[t]
+  \centering
+  \caption{Phase 2B strictly prospective blind evaluation on 53 unseen CVs from four 2025 \textit{Nature Communications} papers (0\% overlap with Phase 1 or Phase 2A; both frozen models evaluated once).}
+  \label{tab:phase2b}
+  \footnotesize
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    Phase 2B Prospective Blind Metric ($19$ ID, $34$ OOD) & Frozen \texttt{es-mech-v2.0} & Frozen \texttt{es-mech-v2.1} \\
+    \midrule
+    \textbf{In-domain E-family accuracy ($n=19$)} & $6/19$ ($31.6\%$, CI $15.4\text{--}54.0\%$) & \textbf{11/19 (57.9\%, CI 36.3--76.9\%)} \\
+    Strict 8-class accuracy ($n=19$) & $6/19$ ($31.6\%$, CI $15.4\text{--}54.0\%$) & $6/19$ ($31.6\%$, CI $15.4\text{--}54.0\%$) \\
+    Pentacyclic flavin reductions (Reversible, $n=4$)\cite{seo2025} & $3/4$ ($75.0\%$) & \textbf{4/4 (100.0\% Reversible)} \\
+    Wide-baseline anthraquinones ($u_{\mathrm{start}}=12\text{--}21$, $n=7$)\cite{zhang2025} & $0/7$ ($4/7$ fake CE) & \textbf{5/7 (71.4\% E-family)} \\
+    Wide-baseline flavin EC oxidations ($u_{\mathrm{start}}=32$, $n=3$)\cite{seo2025} & $0/3$ (all Quasi-E) & $1/3$ (\texttt{N-Ph(OMe)} EC $97\%$) \\
+    Biradical stepwise 2e$^-$ EE reductions ($n=3$)\cite{fu2025} & $1/3$ ($33.3\%$) & $1/3$ ($33.3\%$) \\
+    \textbf{Fresh real OOD AUROC ($n=34$ vs.\ $19$ ID)}\cite{yip2025} & $0.9474$ ($23/34 = 67.7\%$ TPR) & \textbf{0.9923 (31/34 = 91.2\% TPR)} \\
+    Asymmetric $\mathrm{Ti_3C_2T_x}\,\|\,\mathrm{CPE\text{-}K}$ devices flagged ($n=23$) & $23/23$ ($100\%$) & \textbf{23/23 (100\%)} \\
+    In-domain OOD FPR ($s_{\mathrm{OOD}} > 1.00$) & $1/19$ ($5.3\%$) & \textbf{1/19 (5.3\%; med.\ 0.26 vs.\ 7.00)} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Open-Source Web Platform and Educational Integration}
+
+ElectroSim is live at \url{https://electrosim.vercel.app} with zero login or software installation required (Figure~\ref{fig:webapp}). The Simulation Studio executes interactive E and EC$'$ CV simulations directly in the browser with live Randles--\v{S}ev\v{c}\'ik and foot-of-the-wave (FOWA)\cite{costentin2015} self-consistency validation ($\psi_p = 0.4464$, $\Delta E_p = 58.06~\mathrm{mV}$ for reversible E). The Mechanism Analysis engine accepts single or multi-scan CSV/TXT files across CHI, BioLogic EC-Lab, Gamry, Metrohm Autolab, and European decimal-comma formats ($5/5$ parser suite passing), returning calibrated probabilities, runner-up close-call warnings, classical peak diagnostics ($\Delta E_p$, Nicholson-corrected $|i_{\mathrm{rev}}/i_{\mathrm{fwd}}|$, $E_p - E_{p/2}$), kinetic parameter estimates ($E_{1/2}$, Lavagnini--Nicholson $k^0$ strictly gated to plain E/Quasi-E,\cite{lavagnini2004} Randles--\v{S}ev\v{c}\'ik $D$ with explicit assumed $A$ and $C$ labels), and prominent OOD warning banners in $\sim 16~\mathrm{ms}$ server-side without retaining uploaded user files. All 24 interactive Mechanism Quiz curves across the eight mechanisms pass ($24/24 = 100\%$) under live \texttt{es-mech-v2.1}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig6_web_platform.png}
+  \caption{\textbf{ElectroSim live open-access web platform (\url{https://electrosim.vercel.app}).} (a)~Interactive Simulation Studio showing browser PDE simulation of a reversible CV ($\Delta E_p = 58.13~\mathrm{mV}$, $i_{pa}/i_{pc} = 1.001$, Randles--\v{S}ev\v{c}\'ik deviation $0.26\%$). (b)~Live Mechanism Analysis interface running \texttt{es-mech-v2.1}, displaying calibrated mechanism assignment (EC $99.9\%$), detected peaks, classical diagnostic evidence, version citation notice, and physics-gated parameter extraction (suppressing $k_0$ where coupled chemistry invalidates $\Delta E_p$ kinetics).}
+  \label{fig:webapp}
+\end{figure}
+
+\section{Limitations and Outlook}
+
+Four transparent limitations define our roadmap toward ElectroSim \texttt{v3.0}:
+\begin{enumerate}
+  \item \textbf{Unrepresented public raw classes (CE and ECEC).} Exhaustive searches of Zenodo, Europe PMC, and Springer Nature Source Data yielded no permissively licensed raw CV datasets with unambiguous soluble CE or ECEC ground truth. Prospective multi-scan wet-lab acquisition (e.g., weak-acid dissociation CE and two-electron molecular electrocatalysis ECEC) remains a high-priority community target.
+  \item \textbf{Single-CV physical degeneracies.} Single-scan normalized shape features cannot universally separate reversible-C $E_r C_r E_r$ square schemes from Quasi-E, substrate-depleted zone-K EC$'$ from ECEC, or asymmetric 2e$^-$ PCET quinoxalines from ECE. Future \texttt{v3.0} models will accept multi-scan $(E, I, v)$ tensors directly---preserving raw $i_p / \sqrt{v}$ Randles--\v{S}ev\v{c}\'ik scaling and substrate-free reference ratios---rather than pooling single-scan predictions post-hoc.
+  \item \textbf{PDE physics extensions.} Incorporating reversible chemical equilibria in ECE ($E_r C_r E_r$), finite substrate diffusion in EC$'$ (spanning Sav\'eant zones KS, K, and KT), and multi-cycle steady-state PDE simulation (replacing heuristic Cycle-2 tail augmentation) will resolve both the EMCC $\mathrm{CO_2}$-capture boundary and the quinoxaline Cycle-2 tradeoff.
+  \item \textbf{Direct EchemNet benchmarking.} EchemNet\cite{hoar2025echemnet} uses a distinct 8-class multi-redox taxonomy under a CC-BY-NC-ND 4.0 licence without publicly distributed pretrained weights; direct head-to-head evaluation on our 408-CV benchmark awaits shared checkpoints from its authors.
+\end{enumerate}
+
+\section{Conclusions}
+
+We have introduced ElectroSim, an open-source, MIT-licensed browser platform combining a validated finite-difference CV simulator with a calibrated pure-simulator mechanism ensemble and PCA--Mahalanobis OOD detector, and subjected it to a cryptographically pre-registered validation across 408 unseen experimental CVs from 20 independent open-access sources. Our findings offer two generalizable lessons for machine learning in electrochemistry. First, pairing simulation-trained classifiers with an unsupervised OOD gate is indispensable: across 254 combined real experimental OOD CVs (Phase 2A + 2B), ElectroSim's PCA--Mahalanobis detector achieved $\mathrm{AUROC} = 0.913\text{--}0.992$ at low in-domain false-positive rates ($1.55\text{--}5.3\%$), preventing severe silent hallucinations on blanks, single crystals, electrodeposition, and pseudocapacitors. Second, pre-registered multi-laboratory blind testing exposes subtle simulator-prior shortcuts---such as narrow pre-wave baseline windows ($u_{\mathrm{start}}$) and truncated EE $\Delta E^\circ$ ranges---that remain completely invisible on 95\% simulated test benchmarks and single-lab checks, yet can be causally diagnosed and repaired purely inside the physical simulator (\texttt{v2.0} $\to$ \texttt{v2.1}) with prospectively confirmed gains on unseen peer-reviewed datasets.
+
+\section*{Author Contributions}
+\textbf{Shreshth Singhal:} Conceptualization, Software, Methodology, Formal analysis, Investigation, Data curation, Validation, Visualization, Writing -- original draft. \textbf{Bhavana P:} Supervision, Methodology, Validation, Writing -- review \& editing.
+
+\section*{Conflicts of Interest}
+There are no conflicts of interest to declare.
+
+\section*{Data and Code Availability}
+All source code, PDE simulation scripts, training pipelines, locked Phase 2A and 2B manifests, evaluation outputs, and publication figure scripts are openly available under the MIT licence at \url{https://github.com/shreshthsinghal/ElectroSim}. The pre-registered frozen \texttt{es-mech-v2.0} release is permanently archived on Zenodo (\texttt{v2.0.0}, DOI: \href{https://doi.org/10.5281/zenodo.25526099}{10.5281/zenodo.25526099}; prior \texttt{v1.0.0} archive: \href{https://doi.org/10.5281/zenodo.25504215}{10.5281/zenodo.25504215}). Third-party experimental CVs are not redistributed in the repository; every dataset's persistent DOI, licence, and automated parsing specification is documented in Table~S1 and \texttt{ml/phase2\_parsers.py}. The live web application is accessible without sign-in at \url{https://electrosim.vercel.app}.
+
+\section*{Acknowledgements}
+The authors thank the Department of Chemistry, BITS Pilani, K.~K.~Birla Goa Campus, for academic support, and acknowledge the open-science electrochemistry authors and repository curators (\texttt{echemdb}, DUCK, Zenodo, and Springer Nature Source Data) whose CC-BY and MIT raw datasets enabled strictly independent multi-laboratory validation.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}
