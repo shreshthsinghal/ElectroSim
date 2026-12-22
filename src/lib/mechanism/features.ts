@@ -140,6 +140,13 @@ function binResample(u: number[], y: number[], grid: number[], halfBin: number):
   });
 }
 
+function oddMedianFirst(arr: number[]): number {
+  const n0 = arr.length < 120 ? 1 : arr.length < 240 ? 3 : 5;
+  if (n0 === 1) return arr[0];
+  const slice = arr.slice(0, n0).sort((a, b) => a - b);
+  return slice[n0 >> 1];
+}
+
 export function prepareCycle(potentialMv: number[], current: number[]): PreparedCycle {
   const E: number[] = [];
   const I: number[] = [];
@@ -158,7 +165,7 @@ export function prepareCycle(potentialMv: number[], current: number[]): Prepared
   const oxidationFirst = fwdE[fwdE.length - 1] > fwdE[0];
   // In the reduction-first frame the forward faradaic excursion must be negative.
   const m = oxidationFirst ? -1 : 1;
-  const y0 = m * fwdI[0];
+  const y0 = m * oddMedianFirst(fwdI);
   let maxUp = -Infinity;
   let maxDown = -Infinity;
   for (const v of fwdI) {
@@ -186,7 +193,7 @@ export function featurize(potentialMv: number[], current: number[], grid: GridSp
     If = If.map((v) => -v);
     Ir = Ir.map((v) => -v);
   }
-  let y0 = If[0];
+  let y0 = oddMedianFirst(If);
   let up = -Infinity;
   let down = Infinity;
   for (const v of If) {
@@ -196,7 +203,7 @@ export function featurize(potentialMv: number[], current: number[], grid: GridSp
   if (up > -down) {
     If = If.map((v) => -v);
     Ir = Ir.map((v) => -v);
-    y0 = If[0];
+    y0 = oddMedianFirst(If);
   }
   const yf = If.map((v) => v - y0);
   const yr = Ir.map((v) => v - y0);

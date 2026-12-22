@@ -22,7 +22,7 @@ from __future__ import annotations
 import numpy as np
 
 RT_F_MV = 25.693
-GRID = np.linspace(30.0, -24.0, 109)    # RT/F units relative to the anchor (0.5 step)
+GRID = np.linspace(32.0, -34.0, 133)    # RT/F units relative to anchor (0.5 step; +822 to -874 mV)
 HALF_BIN = 0.25
 N_FEATURES = 2 * len(GRID) + 3
 
@@ -106,10 +106,12 @@ def featurize(E_mV, I):
         Ef, Er, If, Ir = -Ef, -Er, -If, -Ir
 
     # 3. forward faradaic excursion must be negative
-    y0 = If[0]
+    # Use odd-length initial median (1, 3, or 5 pts) to reject single-point turn-on spikes
+    n0 = 1 if len(If) < 120 else (3 if len(If) < 240 else 5)
+    y0 = float(np.median(If[:n0]))
     if (If - y0).max() > -(If - y0).min():
         If, Ir = -If, -Ir
-        y0 = If[0]
+        y0 = float(np.median(If[:n0]))
 
     # 4. baseline + scale
     yf = If - y0
@@ -140,11 +142,47 @@ def featurize(E_mV, I):
 
 # ── Lab-artifact augmentation (training only) ────────────────────────────────
 def augment(theta, cur, rng):
-    """Turn a clean dimensionless CV into a realistic 'measured' file."""
-    E = theta * RT_F_MV + rng.uniform(-600, 600)
-    i = cur.astype(float).copy()
-    imax = np.abs(i).max()
+    """Turn a clean dimensionless CV into a realistic 'measured' file.
+
+    v2.1 pure-simulator remediation additions (zero real lab data):
+      - Wide pre-wave baseline padding (all 8 classes equally, up to +32 RT/F)
+        eliminates the v2.0 `u_start` window-margin shortcut.
+      - Prior-cycle decaying reverse-sweep diffusion tail (Cycle >= 2 realism)
+        prevents multi-cycle starting tails from mimicking CE pre-waves.
+      - Span-normalized sloping background so wide windows stay physically scaled.
+    """
+    th = np.asarray(theta, dtype=float)
+    i = np.asarray(cur, dtype=float).copy()
+    imax = float(np.abs(i).max())
     half = len(i) // 2
+
+    # Pre-wave baseline window extension (exact Nernst zero-faradaic region, all classes equally)
+    if rng.random() < 0.70:
+        pad_th = rng.uniform(2.0, 32.0)
+        dth = abs(float(th[1] - th[0])) if len(th) > 1 else 0.04
+        n_pad = max(4, int(round(pad_th / max(dth, 0.02))))
+        th_new_start = float(th[0]) + pad_th
+        th_pre = np.linspace(th_new_start, float(th[0]), n_pad + 1)[:-1]
+        i_pre = np.zeros(n_pad, dtype=float)
+        # Reverse sweep returns to th_new_start with smooth Cottrell-like decay from i[-1]
+        th_post = np.linspace(float(th[-1]), th_new_start, n_pad + 1)[1:]
+        s_rel = np.linspace(0.0, pad_th, n_pad)
+        i_post = float(i[-1]) / np.sqrt(1.0 + s_rel / 1.5)
+        th = np.concatenate([th_pre, th, th_post])
+        i = np.concatenate([i_pre, i, i_post])
+        half = half + n_pad
+
+    E = th * RT_F_MV + rng.uniform(-600, 600)
+
+    # Prior-cycle (Cycle >= 2) decaying positive diffusion tail at start of forward sweep
+    if rng.random() < 0.55:
+        a_tail = rng.uniform(0.03, 0.45) * imax
+        w_tail = rng.uniform(25.0, 220.0)
+        e_start = float(E[0])
+        i[:half] += a_tail * np.exp(-np.maximum(0.0, e_start - E[:half]) / w_tail)
+        # Match end-of-reverse-sweep continuity toward the same residual tail
+        e_end = float(E[-1])
+        i[half:] += a_tail * np.exp(-np.maximum(0.0, e_end - E[half:]) / w_tail)
 
     if rng.random() < 0.6:                                  # uncompensated iR
         rho = rng.uniform(0, 30)
@@ -160,8 +198,9 @@ def augment(theta, cur, rng):
         w = rng.uniform(12, 60)
         a = rng.uniform(0.05, 0.6) * imax
         i -= a * np.exp(np.clip((e_sw - E) / w, -50, 0))
-    if rng.random() < 0.5:                                  # sloping background
-        i += rng.uniform(-0.06, 0.06) * imax * (E - E.mean()) / 100.0
+    if rng.random() < 0.5:                                  # sloping background (span-normalized)
+        span_half = max(abs(float(E[half - 1] - E[0])) / 2.0, 250.0)
+        i += rng.uniform(-0.18, 0.18) * imax * (E - E.mean()) / span_half
     sigma = rng.uniform(0, 0.03) if rng.random() < 0.8 else rng.uniform(0.03, 0.06)
     i += rng.normal(0, sigma * imax, size=len(i))           # noise
 

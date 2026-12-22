@@ -1,0 +1,640 @@
+{
+  "version": "es-mech-v2.1",
+  "weights_sha256": "B71768CF74CFACACE96397AFFBA1BA9508236F6644D4F83AD17002BF4C70A39A",
+  "weights_size_mb": 1.711,
+  "n_features": 269,
+  "grid": {
+    "start": 32.0,
+    "end": -34.0,
+    "n": 133,
+    "halfBin": 0.25
+  },
+  "float32_roundtrip_max_diff": 1.1328565907575694e-07,
+  "dataset_sizes": {
+    "train": 48000,
+    "val_disjoint": 3200,
+    "test_disjoint": 4000
+  },
+  "single_models": [
+    {
+      "seed": 0,
+      "best_epoch": 99,
+      "best_val_loss": 0.16693,
+      "best_val_acc": 0.93656,
+      "epochs_run": 114,
+      "test_acc": 0.9385,
+      "test_wilson_95": [
+        0.9306,
+        0.9455
+      ],
+      "train_s": 335.9
+    },
+    {
+      "seed": 1,
+      "best_epoch": 81,
+      "best_val_loss": 0.17297,
+      "best_val_acc": 0.93781,
+      "epochs_run": 96,
+      "test_acc": 0.93475,
+      "test_wilson_95": [
+        0.9267,
+        0.942
+      ],
+      "train_s": 301.6
+    },
+    {
+      "seed": 2,
+      "best_epoch": 82,
+      "best_val_loss": 0.15963,
+      "best_val_acc": 0.93094,
+      "epochs_run": 97,
+      "test_acc": 0.93525,
+      "test_wilson_95": [
+        0.9272,
+        0.9425
+      ],
+      "train_s": 294.5
+    }
+  ],
+  "ensemble_test": {
+    "accuracy": 0.9445,
+    "wilson_95": [
+      0.937,
+      0.9512
+    ],
+    "per_class_recall": {
+      "Reversible": 0.982,
+      "Quasi-E": 0.902,
+      "EC": 0.978,
+      "CE": 0.996,
+      "ECE": 0.98,
+      "EE": 1.0,
+      "EC'": 0.908,
+      "ECEC": 0.81
+    },
+    "confusion": [
+      [
+        491,
+        9,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        39,
+        451,
+        7,
+        0,
+        3,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        7,
+        489,
+        0,
+        4,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        498,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        8,
+        0,
+        490,
+        0,
+        0,
+        2
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        500,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        454,
+        46
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        94,
+        405
+      ]
+    ]
+  },
+  "calibration": {
+    "temperature": 0.906867,
+    "test_raw": {
+      "ece": 0.0107,
+      "mce": 0.5374,
+      "nll": 0.1495,
+      "brier": 0.0864,
+      "bins": [
+        {
+          "lo": 0.0,
+          "hi": 0.06666666666666667,
+          "count": 0,
+          "conf": null,
+          "acc": null
+        },
+        {
+          "lo": 0.06666666666666667,
+          "hi": 0.13333333333333333,
+          "count": 0,
+          "conf": null,
+          "acc": null
+        },
+        {
+          "lo": 0.13333333333333333,
+          "hi": 0.2,
+          "count": 0,
+          "conf": null,
+          "acc": null
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.26666666666666666,
+          "count": 0,
+          "conf": null,
+          "acc": null
+        },
+        {
+          "lo": 0.26666666666666666,
+          "hi": 0.3333333333333333,
+          "count": 0,
+          "conf": null,
+          "acc": null
+        },
+        {
+          "lo": 0.3333333333333333,
+          "hi": 0.4,
+          "count": 0,
+          "conf": null,
+          "acc": null
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.4666666666666667,
+          "count": 1,
+          "conf": 0.4626,
+          "acc": 1.0
+        },
+        {
+          "lo": 0.4666666666666667,
+          "hi": 0.5333333333333333,
+          "count": 51,
+          "conf": 0.5145,
+          "acc": 0.5686
+        },
+        {
+          "lo": 0.5333333333333333,
+          "hi": 0.6,
+          "count": 90,
+          "conf": 0.5655,
+          "acc": 0.6889
+        },
+        {
+          "lo": 0.6,
+          "hi": 0.6666666666666666,
+          "count": 99,
+          "conf": 0.6382,
+          "acc": 0.6768
+        },
+        {
+          "lo": 0.6666666666666666,
+          "hi": 0.7333333333333333,
+          "count": 152,
+          "conf": 0.7006,
+          "acc": 0.75
+        },
+        {
+          "lo": 0.7333333333333333,
+          "hi": 0.8,
+          "count": 182,
+          "conf": 0.7661,
+          "acc": 0.7747
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.8666666666666667,
+          "count": 230,
+          "conf": 0.835,
+          "acc": 0.8826
+        },
+        {
+          "lo": 0.8666666666666667,
+          "hi": 0.9333333333333333,
+          "count": 244,
+          "conf": 0.902,
+          "acc": 0.918
+        },
+        {
+          "lo": 0.9333333333333333,
+          "hi": 1.0,
+          "count": 2951,
+          "conf": 0.995,
+          "acc": 0.9953
+        }
+      ]
+    },
+    "test_calibrated": {
+      "ece": 0.00737,
+      "mce": 0.13581,
+      "nll": 0.14976,
+      "brier": 0.08592,
+      "bins": [
+        {
+          "lo": 0.0,
+          "hi": 0.06666666666666667,
+          "count": 0,
+          "conf": null,
+          "acc": null
+        },
+        {
+          "lo": 0.06666666666666667,
+          "hi": 0.13333333333333333,
+          "count": 0,
+          "conf": null,
+          "acc": null
+        },
+        {
+          "lo": 0.13333333333333333,
+          "hi": 0.2,
+          "count": 0,
+          "conf": null,
+          "acc": null
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.26666666666666666,
+          "count": 0,
+          "conf": null,
+          "acc": null
+        },
+        {
+          "lo": 0.26666666666666666,
+          "hi": 0.3333333333333333,
+          "count": 0,
+          "conf": null,
+          "acc": null
+        },
+        {
+          "lo": 0.3333333333333333,
+          "hi": 0.4,
+          "count": 0,
+          "conf": null,
+          "acc": null
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.4666666666666667,
+          "count": 0,
+          "conf": null,
+          "acc": null
+        },
+        {
+          "lo": 0.4666666666666667,
+          "hi": 0.5333333333333333,
+          "count": 47,
+          "conf": 0.515,
+          "acc": 0.5532
+        },
+        {
+          "lo": 0.5333333333333333,
+          "hi": 0.6,
+          "count": 80,
+          "conf": 0.5642,
+          "acc": 0.7
+        },
+        {
+          "lo": 0.6,
+          "hi": 0.6666666666666666,
+          "count": 80,
+          "conf": 0.6333,
+          "acc": 0.675
+        },
+        {
+          "lo": 0.6666666666666666,
+          "hi": 0.7333333333333333,
+          "count": 141,
+          "conf": 0.7008,
+          "acc": 0.7163
+        },
+        {
+          "lo": 0.7333333333333333,
+          "hi": 0.8,
+          "count": 170,
+          "conf": 0.7678,
+          "acc": 0.7765
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.8666666666666667,
+          "count": 203,
+          "conf": 0.8356,
+          "acc": 0.8571
+        },
+        {
+          "lo": 0.8666666666666667,
+          "hi": 0.9333333333333333,
+          "count": 259,
+          "conf": 0.901,
+          "acc": 0.9035
+        },
+        {
+          "lo": 0.9333333333333333,
+          "hi": 1.0,
+          "count": 3020,
+          "conf": 0.9953,
+          "acc": 0.9937
+        }
+      ]
+    }
+  },
+  "ood_detection": {
+    "n_components": 24,
+    "explained_variance_ratio": 0.9923,
+    "id_test_fpr_at_thr1": 0.0132,
+    "overall_synth_auroc": 0.9769,
+    "by_category": {
+      "Blank / capacitive only": {
+        "n": 200,
+        "auroc": 0.9972,
+        "tpr_at_thr1": 0.955
+      },
+      "Surface-adsorbed (Laviron)": {
+        "n": 200,
+        "auroc": 0.9894,
+        "tpr_at_thr1": 0.665
+      },
+      "Multi-event (3 redox couples)": {
+        "n": 200,
+        "auroc": 0.9189,
+        "tpr_at_thr1": 0.0
+      },
+      "Pure noise / drift": {
+        "n": 200,
+        "auroc": 0.9995,
+        "tpr_at_thr1": 1.0
+      },
+      "Clipped / saturated trace": {
+        "n": 200,
+        "auroc": 0.9796,
+        "tpr_at_thr1": 0.51
+      }
+    }
+  },
+  "real_dev_sets": {
+    "ecinn": {
+      "correct": 18,
+      "total": 18,
+      "acc": 1.0,
+      "wilson_95": [
+        0.8241,
+        1.0
+      ],
+      "by_system": {
+        "Ru(NH3)6^3+ / GCE": "4/4",
+        "Ru(NH3)6^3+ / GCE (rep.)": "4/4",
+        "Fe3+/Fe2+ / GCE": "5/5",
+        "Fe3+/Fe2+ / Pt": "5/5"
+      },
+      "ood_flagged_gt1": 0,
+      "max_ood_score": 0.223,
+      "rows": [
+        {
+          "system": "Ru(NH3)6^3+ / GCE",
+          "scan_rate": "25 mV s-1",
+          "true": "Reversible",
+          "pred": "Reversible",
+          "prob": 0.8627,
+          "ok": true,
+          "ood_score": 0.07
+        },
+        {
+          "system": "Ru(NH3)6^3+ / GCE",
+          "scan_rate": "50 mV s-1",
+          "true": "Reversible",
+          "pred": "Reversible",
+          "prob": 0.9341,
+          "ok": true,
+          "ood_score": 0.07
+        },
+        {
+          "system": "Ru(NH3)6^3+ / GCE",
+          "scan_rate": "100 mV s-1",
+          "true": "Reversible",
+          "pred": "Reversible",
+          "prob": 0.9667,
+          "ok": true,
+          "ood_score": 0.066
+        },
+        {
+          "system": "Ru(NH3)6^3+ / GCE",
+          "scan_rate": "200 mV s-1",
+          "true": "Reversible",
+          "pred": "Reversible",
+          "prob": 0.9617,
+          "ok": true,
+          "ood_score": 0.066
+        },
+        {
+          "system": "Ru(NH3)6^3+ / GCE (rep.)",
+          "scan_rate": "25 mV s-1",
+          "true": "Reversible",
+          "pred": "Reversible",
+          "prob": 0.8627,
+          "ok": true,
+          "ood_score": 0.07
+        },
+        {
+          "system": "Ru(NH3)6^3+ / GCE (rep.)",
+          "scan_rate": "50 mV s-1",
+          "true": "Reversible",
+          "pred": "Reversible",
+          "prob": 0.9341,
+          "ok": true,
+          "ood_score": 0.07
+        },
+        {
+          "system": "Ru(NH3)6^3+ / GCE (rep.)",
+          "scan_rate": "100 mV s-1",
+          "true": "Reversible",
+          "pred": "Reversible",
+          "prob": 0.9667,
+          "ok": true,
+          "ood_score": 0.066
+        },
+        {
+          "system": "Ru(NH3)6^3+ / GCE (rep.)",
+          "scan_rate": "200 mV s-1",
+          "true": "Reversible",
+          "pred": "Reversible",
+          "prob": 0.9617,
+          "ok": true,
+          "ood_score": 0.066
+        },
+        {
+          "system": "Fe3+/Fe2+ / GCE",
+          "scan_rate": "10 mV s-1",
+          "true": "Quasi-E",
+          "pred": "Quasi-E",
+          "prob": 1.0,
+          "ok": true,
+          "ood_score": 0.223
+        },
+        {
+          "system": "Fe3+/Fe2+ / GCE",
+          "scan_rate": "20 mV s-1",
+          "true": "Quasi-E",
+          "pred": "Quasi-E",
+          "prob": 1.0,
+          "ok": true,
+          "ood_score": 0.193
+        },
+        {
+          "system": "Fe3+/Fe2+ / GCE",
+          "scan_rate": "50 mV s-1",
+          "true": "Quasi-E",
+          "pred": "Quasi-E",
+          "prob": 1.0,
+          "ok": true,
+          "ood_score": 0.161
+        },
+        {
+          "system": "Fe3+/Fe2+ / GCE",
+          "scan_rate": "100 mV s-1",
+          "true": "Quasi-E",
+          "pred": "Quasi-E",
+          "prob": 1.0,
+          "ok": true,
+          "ood_score": 0.164
+        },
+        {
+          "system": "Fe3+/Fe2+ / GCE",
+          "scan_rate": "200 mV s-1",
+          "true": "Quasi-E",
+          "pred": "Quasi-E",
+          "prob": 1.0,
+          "ok": true,
+          "ood_score": 0.204
+        },
+        {
+          "system": "Fe3+/Fe2+ / Pt",
+          "scan_rate": "10 mV s-1",
+          "true": "Quasi-E",
+          "pred": "Quasi-E",
+          "prob": 0.999,
+          "ok": true,
+          "ood_score": 0.124
+        },
+        {
+          "system": "Fe3+/Fe2+ / Pt",
+          "scan_rate": "20 mV s-1",
+          "true": "Quasi-E",
+          "pred": "Quasi-E",
+          "prob": 0.9992,
+          "ok": true,
+          "ood_score": 0.126
+        },
+        {
+          "system": "Fe3+/Fe2+ / Pt",
+          "scan_rate": "50 mV s-1",
+          "true": "Quasi-E",
+          "pred": "Quasi-E",
+          "prob": 0.9968,
+          "ok": true,
+          "ood_score": 0.126
+        },
+        {
+          "system": "Fe3+/Fe2+ / Pt",
+          "scan_rate": "100 mV s-1",
+          "true": "Quasi-E",
+          "pred": "Quasi-E",
+          "prob": 0.9784,
+          "ok": true,
+          "ood_score": 0.113
+        },
+        {
+          "system": "Fe3+/Fe2+ / Pt",
+          "scan_rate": "200 mV s-1",
+          "true": "Quasi-E",
+          "pred": "Quasi-E",
+          "prob": 0.9435,
+          "ok": true,
+          "ood_score": 0.11
+        }
+      ]
+    },
+    "sheng_dev": {
+      "per_curve_correct": 24,
+      "per_curve_total": 30,
+      "substrate_free": "6/6",
+      "clear_ec_nich_le_070": "8/10",
+      "per_set_match": "4/5",
+      "ec_prob_trend": {
+        "0": {
+          "ec_prob_pct": 0.0,
+          "e_prob_pct": 100.0,
+          "pred": "E"
+        },
+        "5": {
+          "ec_prob_pct": 0.0,
+          "e_prob_pct": 100.0,
+          "pred": "E"
+        },
+        "10": {
+          "ec_prob_pct": 5.0,
+          "e_prob_pct": 59.1,
+          "pred": "E"
+        },
+        "15": {
+          "ec_prob_pct": 29.6,
+          "e_prob_pct": 21.6,
+          "pred": "ECE"
+        },
+        "20": {
+          "ec_prob_pct": 99.8,
+          "e_prob_pct": 0.0,
+          "pred": "EC"
+        }
+      },
+      "ood_flagged_gt1": 0,
+      "max_ood_score": 0.205
+    }
+  },
+  "elapsed_s": 662.9
+}

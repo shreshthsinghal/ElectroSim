@@ -61,9 +61,10 @@ def sample(cls: str, rng):
         p["lam1"] = logu(rng, 0.5, 1e4)
         p["lam2"] = logu(rng, 0.5, 1e4)
         # EE is only assigned when the two waves are resolved (≥ 150 mV apart);
-        # closer pairs merge into one broadened wave that real chemists would
-        # not call EE from a single CV.
-        p["d2"] = rng.uniform(-14, -5.84)
+        # v2.1 widens the upper separation bound from 360 mV (-14 RT/F) to 668 mV
+        # (-26 RT/F) so typical organic 2e- redox carriers (viologens, isoindigos,
+        # thiadiazoles, ΔE° ≈ 350–600 mV) lie cleanly inside the training prior.
+        p["d2"] = rng.uniform(-26.0, -5.84)
         m = mech_EE(p["lam1"], p["lam2"], p["d2"], alpha)
         lowest = p["d2"]
     elif cls == "ECE":
