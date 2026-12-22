@@ -22,38 +22,39 @@ jobs:
         run: python ml/validate.py
       - name: Verify locked manifest and model-weights checksums
         run: |
-          python -c "
+          python - << 'EOF'
           import hashlib, pathlib
           checks = {
-              'src/lib/mechanism/model-weights.json': 'B71768CF74CFACACE96397AFFBA1BA9508236F6644D4F83AD17002BF4C70A39A',
-              'paper/phase2/blind_manifest.json': 'E5D350AF8FF2910B0257B6A84D78C86710459F4EEF7E3705FB52898572663977',
-              'paper/phase2/phase2b_manifest.json': '93958AA2CEDFB8AA2F668991AE11E3B2C509EDAC1E4C65AD002341D10A91A625',
+              "src/lib/mechanism/model-weights.json": "B71768CF74CFACACE96397AFFBA1BA9508236F6644D4F83AD17002BF4C70A39A",
+              "paper/phase2/blind_manifest.json": "E5D350AF8FF2910B0257B6A84D78C86710459F4EEF7E3705FB52898572663977",
+              "paper/phase2/phase2b_manifest.json": "93958AA2CEDFB8AA2F668991AE11E3B2C509EDAC1E4C65AD002341D10A91A625",
           }
           for path, expected in checks.items():
               actual = hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest().upper()
-              assert actual == expected, f'{path}: {actual} != {expected}'
-              print(f'OK {path}: {actual[:16]}...')
-          "
+              assert actual == expected, f"{path}: {actual} != {expected}"
+              print(f"OK {path}: {actual[:16]}...")
+          EOF
 
   typescript-web-verification:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: "20"
-          cache: "npm"
-      - name: Install Node dependencies
-        run: npm ci
+          bun-version: latest
+      - name: Install dependencies (Bun)
+        run: bun install
+      - name: Generate Prisma client
+        run: bun run db:generate
       - name: TypeScript type check
-        run: npx tsc --noEmit
+        run: bunx tsc --noEmit
       - name: ESLint check
-        run: npm run lint
+        run: bun run lint
       - name: Mechanism quiz consistency (24/24)
-        run: npx tsx ml/quiz_check.ts
+        run: bun ml/quiz_check.ts
       - name: Multi-potentiostat CV parser suite (5/5)
-        run: npx tsx ml/parse_test.ts
+        run: bun ml/parse_test.ts
       - name: Browser PDE solver accuracy check
-        run: npx tsx ml/accuracy_test.ts
+        run: bun ml/accuracy_test.ts
       - name: Next.js production build
-        run: npm run build
+        run: bun run build

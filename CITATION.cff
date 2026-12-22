@@ -6,8 +6,11 @@ authors:
   - family-names: Singhal
     given-names: Shreshth
     affiliation: "Department of Chemistry, BITS Pilani, K K Birla Goa Campus, India"
-version: 2.0.0
-date-released: 2026-12-22
+  - family-names: P
+    given-names: Bhavana
+    affiliation: "Department of Chemistry, BITS Pilani, K K Birla Goa Campus, India"
+version: 2.1.0
+date-released: 2026-12-23
 doi: 10.5281/zenodo.25526099
 license: MIT
 repository-code: "https://github.com/shreshthsinghal/ElectroSim"
@@ -16,10 +19,13 @@ abstract: >-
   ElectroSim is a browser-based tool that simulates cyclic voltammograms from
   Fick's law, Butler-Volmer kinetics and first-order chemistry, and identifies
   the mechanism of an uploaded voltammogram (E, quasi-reversible E, EC, CE, ECE,
-  EE, EC' or ECEC) with an ensemble of neural networks trained on simulated
-  curves. Each answer is reported with calibrated probabilities, classical
-  diagnostics, close-call warnings, and an out-of-domain detector. Mechanism
-  engine version es-mech-v2.0 (v1.0.0 Zenodo archive shipped es-mech-v1.1).
+  EE, EC' or ECEC) with an ensemble of neural networks trained strictly on
+  simulated curves. Each answer is reported with calibrated probabilities,
+  classical diagnostics, close-call warnings, and an unsupervised PCA-Mahalanobis
+  out-of-domain detector. Release v2.1.0 ships pure-simulator remediated
+  es-mech-v2.1 alongside the complete RSC Digital Discovery manuscript,
+  Supporting Information, paired statistical tests, and walkthrough notebook
+  (pre-registered v2.0.0 Zenodo archive DOI 10.5281/zenodo.25526099).
 keywords:
   - cyclic voltammetry
   - electrochemistry
