@@ -6,7 +6,7 @@ authors:
   - family-names: Singhal
     given-names: Shreshth
     affiliation: "Department of Chemistry, BITS Pilani, K K Birla Goa Campus, India"
-version: 1.0.0
+version: 2.0.0
 date-released: 2026-12-22
 doi: 10.5281/zenodo.25504215
 license: MIT
