@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { classify, MODEL_VERSION, MECHANISM_CLASSES, SYNTHETIC_TEST } from "@/lib/mechanism/model";
+import { classify, MODEL_VERSION, MECHANISM_CLASSES, SYNTHETIC_TEST, TEMPERATURE } from "@/lib/mechanism/model";
 import { SAMPLE_CV } from "@/lib/mechanism/sample";
 
 export const runtime = "nodejs";
@@ -33,7 +33,15 @@ interface DataPoint {
 interface ExtractResponse {
   engineVersion: string;
   mechanismMode: "single" | "multi-scan";
-  scans: { label: string; top: string; confidence: number }[];
+  scans: { label: string; top: string; confidence: number; oodScore?: number }[];
+  ood: {
+    score: number;
+    isOutOfDomain: boolean;
+    reconRatio: number;
+    mahaRatio: number;
+    flaggedScans: number;
+    totalScans: number;
+  };
   peaks: { type: string; potential: number; current: number; confidence: number }[];
   mechanisms: { type: string; confidence: number; reasoning?: string }[];
   parameters: { name: string; value: string; uncertainty: string; confidence: number }[];
@@ -86,6 +94,7 @@ export async function GET() {
   return NextResponse.json({
     engineVersion: `v5-trained (${MODEL_VERSION})`,
     classes: MECHANISM_CLASSES,
+    temperature: TEMPERATURE,
     syntheticTestAccuracy: SYNTHETIC_TEST.accuracy,
     syntheticTestSize: SYNTHETIC_TEST.n,
     selfTest: {
@@ -93,7 +102,9 @@ export async function GET() {
       expected: "EC",
       predicted: r.probabilities[0].type,
       confidence: Math.round(r.probabilities[0].probability * 1000) / 10,
-      passed: r.probabilities[0].type === "EC",
+      oodScore: Math.round(r.ood.score * 1000) / 1000,
+      isOutOfDomain: r.ood.isOutOfDomain,
+      passed: r.probabilities[0].type === "EC" && !r.ood.isOutOfDomain,
       ms: Date.now() - t0,
     },
   });
@@ -133,12 +144,15 @@ export async function POST(req: NextRequest) {
     const extras: { data: DataPoint[]; label?: string }[] = Array.isArray(body.extraScans)
       ? body.extraScans.slice(0, 11)
       : [];
-    const scans: { label: string; top: string; confidence: number }[] = [];
+    const scans: { label: string; top: string; confidence: number; oodScore: number }[] = [];
     const sum = new Map<string, number>(classification.probabilities.map((p) => [p.type, p.probability]));
+    let worstOod = classification.ood;
+    let flaggedScans = classification.ood.isOutOfDomain ? 1 : 0;
     scans.push({
       label: String(body.label ?? "Scan 1"),
       top: classification.probabilities[0].type,
       confidence: Math.round(classification.probabilities[0].probability * 1000) / 10,
+      oodScore: Math.round(classification.ood.score * 1000) / 1000,
     });
     for (let k = 0; k < extras.length; k++) {
       const ex = extras[k];
@@ -148,10 +162,13 @@ export async function POST(req: NextRequest) {
       try {
         const r = classify(ex.data.map((d) => Number(d.potential)), ex.data.map((d) => Number(d.current)));
         r.probabilities.forEach((p) => sum.set(p.type, (sum.get(p.type) ?? 0) + p.probability));
+        if (r.ood.isOutOfDomain) flaggedScans++;
+        if (r.ood.score > worstOod.score) worstOod = r.ood;
         scans.push({
           label: String(ex.label ?? `Scan ${k + 2}`),
           top: r.probabilities[0].type,
           confidence: Math.round(r.probabilities[0].probability * 1000) / 10,
+          oodScore: Math.round(r.ood.score * 1000) / 1000,
         });
       } catch (e) {
         const why = e instanceof Error ? e.message : "Unreadable CV data.";
@@ -159,6 +176,14 @@ export async function POST(req: NextRequest) {
       }
     }
     const nScans = 1 + extras.length;
+    const oodSummary: ExtractResponse["ood"] = {
+      score: Math.round(worstOod.score * 1000) / 1000,
+      isOutOfDomain: worstOod.isOutOfDomain,
+      reconRatio: Math.round(worstOod.reconRatio * 1000) / 1000,
+      mahaRatio: Math.round(worstOod.mahaRatio * 1000) / 1000,
+      flaggedScans,
+      totalScans: nScans,
+    };
     const combined = [...sum.entries()]
       .map(([type, s]) => ({ type, probability: s / nScans }))
       .sort((a, b) => b.probability - a.probability);
@@ -288,7 +313,10 @@ export async function POST(req: NextRequest) {
     const mechanisms: ExtractResponse["mechanisms"] = probs.map((p, i) => {
       let reasoning: string | undefined;
       if (i === 0) {
-        reasoning = `${WHAT[p.type]}. Evidence: ${evidence.join(", ")}${nScans > 1 ? ` (first scan); combined over ${nScans} scans` : ""}.`;
+        const oodPrefix = oodSummary.isOutOfDomain
+          ? `Out-of-domain warning (score ${oodSummary.score.toFixed(2)} > 1.00): this voltammogram falls outside the 8-mechanism planar-diffusion training domain (e.g., blank/capacitive background, surface-adsorbed wave, clipped current, or >2 redox couples). Treat this forced label with caution. `
+          : "";
+        reasoning = `${oodPrefix}${WHAT[p.type]}. Evidence: ${evidence.join(", ")}${nScans > 1 ? ` (first scan); combined over ${nScans} scans` : ""}.`;
         const pair = AMBIGUOUS.find(
           ([a, b]) => (a === top.type && b === second.type) || (b === top.type && a === second.type)
         );
@@ -393,6 +421,7 @@ export async function POST(req: NextRequest) {
       engineVersion: `v5-trained (${MODEL_VERSION})`,
       mechanismMode: nScans > 1 ? "multi-scan" : "single",
       scans,
+      ood: oodSummary,
       peaks,
       mechanisms,
       parameters,

@@ -1,0 +1,134 @@
+{
+  "n_series": 1200,
+  "scan_rates_Vs": [
+    0.02,
+    0.05,
+    0.1,
+    0.2,
+    0.5,
+    1.0
+  ],
+  "subsets": [
+    {
+      "label": "1 scan (0.1 V/s)",
+      "indices": [
+        2
+      ],
+      "arith_acc": 0.9608,
+      "geom_acc": 0.9608,
+      "arith_per_class": {
+        "Reversible": 1.0,
+        "Quasi-E": 0.9933,
+        "EC": 1.0,
+        "CE": 1.0,
+        "ECE": 1.0,
+        "EE": 1.0,
+        "EC'": 1.0,
+        "ECEC": 0.6933
+      },
+      "geom_per_class": {
+        "Reversible": 1.0,
+        "Quasi-E": 0.9933,
+        "EC": 1.0,
+        "CE": 1.0,
+        "ECE": 1.0,
+        "EE": 1.0,
+        "EC'": 1.0,
+        "ECEC": 0.6933
+      }
+    },
+    {
+      "label": "2 scans (0.05, 0.5 V/s)",
+      "indices": [
+        1,
+        4
+      ],
+      "arith_acc": 0.9675,
+      "geom_acc": 0.9675,
+      "arith_per_class": {
+        "Reversible": 1.0,
+        "Quasi-E": 1.0,
+        "EC": 1.0,
+        "CE": 1.0,
+        "ECE": 1.0,
+        "EE": 1.0,
+        "EC'": 1.0,
+        "ECEC": 0.74
+      },
+      "geom_per_class": {
+        "Reversible": 1.0,
+        "Quasi-E": 1.0,
+        "EC": 1.0,
+        "CE": 1.0,
+        "ECE": 1.0,
+        "EE": 1.0,
+        "EC'": 1.0,
+        "ECEC": 0.74
+      }
+    },
+    {
+      "label": "3 scans (0.02, 0.1, 1.0 V/s)",
+      "indices": [
+        0,
+        2,
+        5
+      ],
+      "arith_acc": 0.9583,
+      "geom_acc": 0.9692,
+      "arith_per_class": {
+        "Reversible": 1.0,
+        "Quasi-E": 1.0,
+        "EC": 1.0,
+        "CE": 1.0,
+        "ECE": 1.0,
+        "EE": 1.0,
+        "EC'": 1.0,
+        "ECEC": 0.6667
+      },
+      "geom_per_class": {
+        "Reversible": 1.0,
+        "Quasi-E": 1.0,
+        "EC": 1.0,
+        "CE": 1.0,
+        "ECE": 1.0,
+        "EE": 1.0,
+        "EC'": 0.9867,
+        "ECEC": 0.7667
+      }
+    },
+    {
+      "label": "6 scans (0.02\u20131.0 V/s)",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "arith_acc": 0.9642,
+      "geom_acc": 0.9683,
+      "arith_per_class": {
+        "Reversible": 1.0,
+        "Quasi-E": 1.0,
+        "EC": 1.0,
+        "CE": 1.0,
+        "ECE": 1.0,
+        "EE": 1.0,
+        "EC'": 1.0,
+        "ECEC": 0.7133
+      },
+      "geom_per_class": {
+        "Reversible": 1.0,
+        "Quasi-E": 1.0,
+        "EC": 1.0,
+        "CE": 1.0,
+        "ECE": 1.0,
+        "EE": 1.0,
+        "EC'": 1.0,
+        "ECEC": 0.7467
+      }
+    }
+  ],
+  "elapsed_s": 94.5
+}

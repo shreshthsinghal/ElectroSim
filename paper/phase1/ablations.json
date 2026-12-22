@@ -1,0 +1,93 @@
+{
+  "ablations": [
+    {
+      "condition": "Full augmentation",
+      "clean_test_acc": 0.9653,
+      "aug_test_acc": 0.9483,
+      "ecinn_correct": 18,
+      "ecinn_acc": 1.0,
+      "sheng_correct": 26,
+      "sheng_acc": 0.8667,
+      "sheng_clear_ec": "10/10",
+      "sheng_per_set": "4/5"
+    },
+    {
+      "condition": "Clean only (no artifacts)",
+      "clean_test_acc": 0.988,
+      "aug_test_acc": 0.4415,
+      "ecinn_correct": 14,
+      "ecinn_acc": 0.7778,
+      "sheng_correct": 18,
+      "sheng_acc": 0.6,
+      "sheng_clear_ec": "0/10",
+      "sheng_per_set": "3/5"
+    },
+    {
+      "condition": "No charging current",
+      "clean_test_acc": 0.89,
+      "aug_test_acc": 0.4958,
+      "ecinn_correct": 14,
+      "ecinn_acc": 0.7778,
+      "sheng_correct": 25,
+      "sheng_acc": 0.8333,
+      "sheng_clear_ec": "7/10",
+      "sheng_per_set": "4/5"
+    },
+    {
+      "condition": "No iR drop",
+      "clean_test_acc": 0.8995,
+      "aug_test_acc": 0.8565,
+      "ecinn_correct": 15,
+      "ecinn_acc": 0.8333,
+      "sheng_correct": 26,
+      "sheng_acc": 0.8667,
+      "sheng_clear_ec": "10/10",
+      "sheng_per_set": "5/5"
+    },
+    {
+      "condition": "No window-edge onset",
+      "clean_test_acc": 0.949,
+      "aug_test_acc": 0.9058,
+      "ecinn_correct": 13,
+      "ecinn_acc": 0.7222,
+      "sheng_correct": 26,
+      "sheng_acc": 0.8667,
+      "sheng_clear_ec": "10/10",
+      "sheng_per_set": "5/5"
+    },
+    {
+      "condition": "No sloping background",
+      "clean_test_acc": 0.9433,
+      "aug_test_acc": 0.9058,
+      "ecinn_correct": 16,
+      "ecinn_acc": 0.8889,
+      "sheng_correct": 26,
+      "sheng_acc": 0.8667,
+      "sheng_clear_ec": "10/10",
+      "sheng_per_set": "4/5"
+    },
+    {
+      "condition": "No random noise",
+      "clean_test_acc": 0.9343,
+      "aug_test_acc": 0.916,
+      "ecinn_correct": 13,
+      "ecinn_acc": 0.7222,
+      "sheng_correct": 23,
+      "sheng_acc": 0.7667,
+      "sheng_clear_ec": "8/10",
+      "sheng_per_set": "4/5"
+    },
+    {
+      "condition": "No scan/sign flips",
+      "clean_test_acc": 0.9675,
+      "aug_test_acc": 0.9507,
+      "ecinn_correct": 15,
+      "ecinn_acc": 0.8333,
+      "sheng_correct": 23,
+      "sheng_acc": 0.7667,
+      "sheng_clear_ec": "10/10",
+      "sheng_per_set": "4/5"
+    }
+  ],
+  "elapsed_s": 615.5
+}

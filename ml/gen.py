@@ -8,6 +8,7 @@ here — they are applied at training time so every epoch sees fresh ones.
 
 Usage: python3 gen.py <per_class> <out.npz> [seed]
 """
+import os
 import sys
 import math
 import numpy as np
@@ -30,11 +31,14 @@ def sample(cls: str, rng):
     lowest = 0.0
     p = {"alpha": alpha}
     if cls == "Reversible":
-        p["lam"] = logu(rng, 10, 1e4)
+        # Matsuda-Ayabe reversibility limit: Λ ≥ 15 (ΔEp ≤ 61 mV)
+        p["lam"] = logu(rng, 15, 1e4)
         m = mech_E(p["lam"], alpha)
     elif cls == "Quasi-E":
-        # quasi-reversible down to fully irreversible electron transfer
-        p["lam"] = logu(rng, 1e-4, 1.5)
+        # Quasi-reversible (ΔEp ≥ ~64 mV) down to fully irreversible electron transfer.
+        # Narrow transition band 8 < Λ < 15 (ΔEp ≈ 61-63.5 mV) is physically
+        # indistinguishable from reversible on a single CV under typical iR/noise.
+        p["lam"] = logu(rng, 1e-4, 8.0)
         m = mech_E(p["lam"], alpha)
         slow = max(0.0, math.log(1.0 / p["lam"]))
         lowest = -2.0 - slow / alpha
@@ -108,7 +112,8 @@ def main():
     jobs = [(ci, base_seed * 10_000_000 + ci * 1_000_000 + k)
             for k in range(per_class) for ci in only]
     labels, starts, switches, curves, params = [], [], [], [], []
-    with Pool(2) as pool:
+    n_workers = min(8, os.cpu_count() or 2)
+    with Pool(n_workers) as pool:
         for n, (ci, st, sw, cur, p) in enumerate(pool.imap_unordered(work, jobs, chunksize=8)):
             labels.append(ci); starts.append(st); switches.append(sw)
             curves.append(cur); params.append(repr(p))

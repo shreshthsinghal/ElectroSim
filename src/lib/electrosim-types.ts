@@ -125,11 +125,21 @@ export interface ScanResult {
   confidence: number;
 }
 
+export interface OodInfo {
+  score: number;
+  isOutOfDomain: boolean;
+  reconRatio: number;
+  mahaRatio: number;
+  flaggedScans?: number;
+  totalScans?: number;
+}
+
 export interface ExtractResponse {
   engineVersion?: string;
   /** "multi-scan" when several CVs of the same system were combined. */
   mechanismMode?: "single" | "multi-scan";
   scans?: ScanResult[];
+  ood?: OodInfo;
   peaks: ExtractedPeak[];
   mechanisms: MechanismGuess[];
   parameters: ExtractedParameter[];

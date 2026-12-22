@@ -73,7 +73,7 @@ def pick_cycle(E: np.ndarray):
 
 
 def _bin_resample(u: np.ndarray, y: np.ndarray) -> np.ndarray:
-    order = np.argsort(u)
+    order = np.argsort(u, kind="stable")
     us, ys = u[order], y[order]
     out = np.empty(len(GRID))
     for g, gv in enumerate(GRID):

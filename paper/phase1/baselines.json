@@ -1,0 +1,1185 @@
+{
+  "results": [
+    {
+      "model": "Classical rules (\u0394Ep, ratio, plateau, peaks)",
+      "test_acc": 0.4108,
+      "test_wilson_95": [
+        0.3956,
+        0.4261
+      ],
+      "test_macro_f1": 0.3716,
+      "val_acc": 0.4037,
+      "real_data": {
+        "ecinn": {
+          "correct": 14,
+          "total": 18,
+          "acc": 0.7778,
+          "wilson_95": [
+            0.5479,
+            0.91
+          ]
+        },
+        "sheng_dev": {
+          "per_curve_correct": 26,
+          "per_curve_total": 30,
+          "substrate_free": "0/6",
+          "clear_ec_nich_le_070": "10/10"
+        }
+      },
+      "params": {
+        "cat_plateau": 0.85,
+        "cat_rev_max": 0.1,
+        "ce_plateau": 0.68,
+        "rev_dEp_max": 66.0,
+        "ec_ratio_max": 0.75
+      }
+    },
+    {
+      "model": "Logistic Regression (linear)",
+      "test_acc": 0.8745,
+      "test_wilson_95": [
+        0.8639,
+        0.8844
+      ],
+      "test_macro_f1": 0.8736,
+      "val_acc": 0.8666,
+      "real_data": {
+        "ecinn": {
+          "correct": 17,
+          "total": 18,
+          "acc": 0.9444,
+          "wilson_95": [
+            0.7424,
+            0.9901
+          ],
+          "by_system": {
+            "Ru(NH3)6^3+ / GCE": "4/4",
+            "Ru(NH3)6^3+ / GCE (rep.)": "4/4",
+            "Fe3+/Fe2+ / GCE": "5/5",
+            "Fe3+/Fe2+ / Pt": "4/5"
+          },
+          "ood_flagged_gt1": 0,
+          "max_ood_score": 0.0,
+          "rows": [
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "25 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9812,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "50 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9893,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "100 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9914,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "200 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9935,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "25 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9812,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "50 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9893,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "100 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9914,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "200 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9935,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "10 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 1.0,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "20 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 1.0,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "50 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.9999,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "100 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.9997,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "200 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.9995,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "10 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.7352,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "20 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.742,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "50 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.8312,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "100 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.5586,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "200 mV s-1",
+              "true": "Quasi-E",
+              "pred": "CE",
+              "prob": 0.8713,
+              "ok": false,
+              "ood_score": 0.0
+            }
+          ]
+        },
+        "sheng_dev": {
+          "per_curve_correct": 26,
+          "per_curve_total": 30,
+          "substrate_free": "6/6",
+          "clear_ec_nich_le_070": "10/10",
+          "per_set_match": "4/5",
+          "ec_prob_trend": {
+            "0": {
+              "ec_prob_pct": 0.0,
+              "e_prob_pct": 96.0,
+              "pred": "E"
+            },
+            "5": {
+              "ec_prob_pct": 12.0,
+              "e_prob_pct": 88.0,
+              "pred": "E"
+            },
+            "10": {
+              "ec_prob_pct": 62.9,
+              "e_prob_pct": 37.1,
+              "pred": "EC"
+            },
+            "15": {
+              "ec_prob_pct": 91.7,
+              "e_prob_pct": 8.3,
+              "pred": "EC"
+            },
+            "20": {
+              "ec_prob_pct": 97.3,
+              "e_prob_pct": 0.0,
+              "pred": "EC"
+            }
+          },
+          "ood_flagged_gt1": 0,
+          "max_ood_score": 0.0
+        }
+      }
+    },
+    {
+      "model": "Random Forest (300 trees)",
+      "test_acc": 0.907,
+      "test_wilson_95": [
+        0.8976,
+        0.9156
+      ],
+      "test_macro_f1": 0.9058,
+      "val_acc": 0.8941,
+      "real_data": {
+        "ecinn": {
+          "correct": 13,
+          "total": 18,
+          "acc": 0.7222,
+          "wilson_95": [
+            0.4913,
+            0.875
+          ],
+          "by_system": {
+            "Ru(NH3)6^3+ / GCE": "4/4",
+            "Ru(NH3)6^3+ / GCE (rep.)": "4/4",
+            "Fe3+/Fe2+ / GCE": "5/5",
+            "Fe3+/Fe2+ / Pt": "0/5"
+          },
+          "ood_flagged_gt1": 0,
+          "max_ood_score": 0.0,
+          "rows": [
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "25 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9133,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "50 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9167,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "100 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.91,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "200 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9067,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "25 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9133,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "50 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9167,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "100 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.91,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "200 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9067,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "10 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.9333,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "20 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.9333,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "50 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.9367,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "100 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.9667,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "200 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.95,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "10 mV s-1",
+              "true": "Quasi-E",
+              "pred": "CE",
+              "prob": 0.3767,
+              "ok": false,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "20 mV s-1",
+              "true": "Quasi-E",
+              "pred": "CE",
+              "prob": 0.4933,
+              "ok": false,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "50 mV s-1",
+              "true": "Quasi-E",
+              "pred": "CE",
+              "prob": 0.5767,
+              "ok": false,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "100 mV s-1",
+              "true": "Quasi-E",
+              "pred": "CE",
+              "prob": 0.67,
+              "ok": false,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "200 mV s-1",
+              "true": "Quasi-E",
+              "pred": "CE",
+              "prob": 0.7033,
+              "ok": false,
+              "ood_score": 0.0
+            }
+          ]
+        },
+        "sheng_dev": {
+          "per_curve_correct": 24,
+          "per_curve_total": 30,
+          "substrate_free": "5/6",
+          "clear_ec_nich_le_070": "10/10",
+          "per_set_match": "5/5",
+          "ec_prob_trend": {
+            "0": {
+              "ec_prob_pct": 1.4,
+              "e_prob_pct": 81.8,
+              "pred": "E"
+            },
+            "5": {
+              "ec_prob_pct": 23.2,
+              "e_prob_pct": 54.0,
+              "pred": "E"
+            },
+            "10": {
+              "ec_prob_pct": 37.4,
+              "e_prob_pct": 40.2,
+              "pred": "E"
+            },
+            "15": {
+              "ec_prob_pct": 52.0,
+              "e_prob_pct": 27.3,
+              "pred": "EC"
+            },
+            "20": {
+              "ec_prob_pct": 86.4,
+              "e_prob_pct": 2.2,
+              "pred": "EC"
+            }
+          },
+          "ood_flagged_gt1": 0,
+          "max_ood_score": 0.0
+        }
+      }
+    },
+    {
+      "model": "HistGradientBoosting",
+      "test_acc": 0.921,
+      "test_wilson_95": [
+        0.9122,
+        0.929
+      ],
+      "test_macro_f1": 0.9203,
+      "val_acc": 0.91,
+      "real_data": {
+        "ecinn": {
+          "correct": 13,
+          "total": 18,
+          "acc": 0.7222,
+          "wilson_95": [
+            0.4913,
+            0.875
+          ],
+          "by_system": {
+            "Ru(NH3)6^3+ / GCE": "4/4",
+            "Ru(NH3)6^3+ / GCE (rep.)": "4/4",
+            "Fe3+/Fe2+ / GCE": "5/5",
+            "Fe3+/Fe2+ / Pt": "0/5"
+          },
+          "ood_flagged_gt1": 0,
+          "max_ood_score": 0.0,
+          "rows": [
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "25 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9994,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "50 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9997,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "100 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9998,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "200 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9998,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "25 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9994,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "50 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9997,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "100 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9998,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "200 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9998,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "10 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 1.0,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "20 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 1.0,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "50 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 1.0,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "100 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.9999,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "200 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.9998,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "10 mV s-1",
+              "true": "Quasi-E",
+              "pred": "CE",
+              "prob": 0.7541,
+              "ok": false,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "20 mV s-1",
+              "true": "Quasi-E",
+              "pred": "CE",
+              "prob": 0.666,
+              "ok": false,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "50 mV s-1",
+              "true": "Quasi-E",
+              "pred": "CE",
+              "prob": 0.9535,
+              "ok": false,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "100 mV s-1",
+              "true": "Quasi-E",
+              "pred": "CE",
+              "prob": 0.9866,
+              "ok": false,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "200 mV s-1",
+              "true": "Quasi-E",
+              "pred": "CE",
+              "prob": 0.9994,
+              "ok": false,
+              "ood_score": 0.0
+            }
+          ]
+        },
+        "sheng_dev": {
+          "per_curve_correct": 23,
+          "per_curve_total": 30,
+          "substrate_free": "6/6",
+          "clear_ec_nich_le_070": "10/10",
+          "per_set_match": "4/5",
+          "ec_prob_trend": {
+            "0": {
+              "ec_prob_pct": 0.0,
+              "e_prob_pct": 99.7,
+              "pred": "E"
+            },
+            "5": {
+              "ec_prob_pct": 36.8,
+              "e_prob_pct": 61.6,
+              "pred": "E"
+            },
+            "10": {
+              "ec_prob_pct": 72.8,
+              "e_prob_pct": 26.2,
+              "pred": "EC"
+            },
+            "15": {
+              "ec_prob_pct": 89.6,
+              "e_prob_pct": 9.7,
+              "pred": "EC"
+            },
+            "20": {
+              "ec_prob_pct": 100.0,
+              "e_prob_pct": 0.0,
+              "pred": "EC"
+            }
+          },
+          "ood_flagged_gt1": 0,
+          "max_ood_score": 0.0
+        }
+      }
+    },
+    {
+      "model": "Single MLP (256\u2192128, seed 0)",
+      "test_acc": 0.9447,
+      "test_wilson_95": [
+        0.9372,
+        0.9514
+      ],
+      "test_macro_f1": 0.9444,
+      "val_acc": 0.9353,
+      "real_data": {
+        "ecinn": {
+          "correct": 18,
+          "total": 18,
+          "acc": 1.0,
+          "wilson_95": [
+            0.8241,
+            1.0
+          ],
+          "by_system": {
+            "Ru(NH3)6^3+ / GCE": "4/4",
+            "Ru(NH3)6^3+ / GCE (rep.)": "4/4",
+            "Fe3+/Fe2+ / GCE": "5/5",
+            "Fe3+/Fe2+ / Pt": "5/5"
+          },
+          "ood_flagged_gt1": 0,
+          "max_ood_score": 0.0,
+          "rows": [
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "25 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9823,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "50 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9913,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "100 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9959,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "200 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9954,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "25 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9823,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "50 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9913,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "100 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9959,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "200 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9954,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "10 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 1.0,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "20 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 1.0,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "50 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 1.0,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "100 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 1.0,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "200 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 1.0,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "10 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.931,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "20 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.9484,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "50 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.988,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "100 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.9595,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "200 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.813,
+              "ok": true,
+              "ood_score": 0.0
+            }
+          ]
+        },
+        "sheng_dev": {
+          "per_curve_correct": 27,
+          "per_curve_total": 30,
+          "substrate_free": "6/6",
+          "clear_ec_nich_le_070": "10/10",
+          "per_set_match": "4/5",
+          "ec_prob_trend": {
+            "0": {
+              "ec_prob_pct": 0.0,
+              "e_prob_pct": 100.0,
+              "pred": "E"
+            },
+            "5": {
+              "ec_prob_pct": 0.5,
+              "e_prob_pct": 99.1,
+              "pred": "E"
+            },
+            "10": {
+              "ec_prob_pct": 55.8,
+              "e_prob_pct": 41.1,
+              "pred": "EC"
+            },
+            "15": {
+              "ec_prob_pct": 90.7,
+              "e_prob_pct": 8.2,
+              "pred": "EC"
+            },
+            "20": {
+              "ec_prob_pct": 100.0,
+              "e_prob_pct": 0.0,
+              "pred": "EC"
+            }
+          },
+          "ood_flagged_gt1": 0,
+          "max_ood_score": 0.0
+        }
+      }
+    },
+    {
+      "model": "ElectroSim v2.0 (3-MLP ensemble)",
+      "test_acc": 0.952,
+      "test_wilson_95": [
+        0.9449,
+        0.9582
+      ],
+      "test_macro_f1": 0.9517,
+      "val_acc": 0.9487,
+      "real_data": {
+        "ecinn": {
+          "correct": 18,
+          "total": 18,
+          "acc": 1.0,
+          "wilson_95": [
+            0.8241,
+            1.0
+          ],
+          "by_system": {
+            "Ru(NH3)6^3+ / GCE": "4/4",
+            "Ru(NH3)6^3+ / GCE (rep.)": "4/4",
+            "Fe3+/Fe2+ / GCE": "5/5",
+            "Fe3+/Fe2+ / Pt": "5/5"
+          },
+          "ood_flagged_gt1": 0,
+          "max_ood_score": 0.0,
+          "rows": [
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "25 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9835,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "50 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9936,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "100 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.997,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE",
+              "scan_rate": "200 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.997,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "25 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9835,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "50 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.9936,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "100 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.997,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Ru(NH3)6^3+ / GCE (rep.)",
+              "scan_rate": "200 mV s-1",
+              "true": "Reversible",
+              "pred": "Reversible",
+              "prob": 0.997,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "10 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 1.0,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "20 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 1.0,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "50 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 1.0,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "100 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 1.0,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / GCE",
+              "scan_rate": "200 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 1.0,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "10 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.9666,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "20 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.9726,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "50 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.9368,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "100 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.7324,
+              "ok": true,
+              "ood_score": 0.0
+            },
+            {
+              "system": "Fe3+/Fe2+ / Pt",
+              "scan_rate": "200 mV s-1",
+              "true": "Quasi-E",
+              "pred": "Quasi-E",
+              "prob": 0.6874,
+              "ok": true,
+              "ood_score": 0.0
+            }
+          ]
+        },
+        "sheng_dev": {
+          "per_curve_correct": 25,
+          "per_curve_total": 30,
+          "substrate_free": "6/6",
+          "clear_ec_nich_le_070": "10/10",
+          "per_set_match": "4/5",
+          "ec_prob_trend": {
+            "0": {
+              "ec_prob_pct": 0.0,
+              "e_prob_pct": 99.8,
+              "pred": "E"
+            },
+            "5": {
+              "ec_prob_pct": 0.6,
+              "e_prob_pct": 99.0,
+              "pred": "E"
+            },
+            "10": {
+              "ec_prob_pct": 79.2,
+              "e_prob_pct": 19.0,
+              "pred": "EC"
+            },
+            "15": {
+              "ec_prob_pct": 97.3,
+              "e_prob_pct": 2.4,
+              "pred": "EC"
+            },
+            "20": {
+              "ec_prob_pct": 100.0,
+              "e_prob_pct": 0.0,
+              "pred": "EC"
+            }
+          },
+          "ood_flagged_gt1": 0,
+          "max_ood_score": 0.0
+        }
+      }
+    }
+  ],
+  "echemnet_note": "EchemNet (Hoar et al., ACS Electrochem. 2025, 1, 52; github.com/ZeroWeight/redox-detecting) is licensed CC-BY-NC-ND 4.0, uses a distinct 8-class multi-redox schema (E, ECa, ECb, ECE, ECP, DISP, SR, T) with Faster R-CNN on 1-6 scan rates, and does not distribute pretrained checkpoints in its GitHub repository. Direct evaluation awaits pretrained weights from the authors.",
+  "elapsed_s": 229.3
+}

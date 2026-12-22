@@ -2,6 +2,7 @@
 
 python3 build.py <out.npz> <n_aug> <seed> <in1.npz> [in2.npz ...]
 """
+import os
 import sys
 import numpy as np
 from multiprocessing import Pool
@@ -34,7 +35,8 @@ def main():
     labels, starts, switches, curves, classes = load(sys.argv[4:])
     jobs = [(k, starts[k], switches[k], curves[k], n_aug, seed) for k in range(len(curves))]
     X, y, src = [], [], []
-    with Pool(2) as pool:
+    n_workers = min(8, os.cpu_count() or 2)
+    with Pool(n_workers) as pool:
         for idx, feats in pool.imap_unordered(work, jobs, chunksize=64):
             for f in feats:
                 X.append(f); y.append(labels[idx]); src.append(idx)

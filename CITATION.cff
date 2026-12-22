@@ -17,8 +17,9 @@ abstract: >-
   Fick's law, Butler-Volmer kinetics and first-order chemistry, and identifies
   the mechanism of an uploaded voltammogram (E, quasi-reversible E, EC, CE, ECE,
   EE, EC' or ECEC) with an ensemble of neural networks trained on simulated
-  curves. Each answer is reported with classical diagnostics and a close-call
-  warning. Mechanism engine version es-mech-v1.1.
+  curves. Each answer is reported with calibrated probabilities, classical
+  diagnostics, close-call warnings, and an out-of-domain detector. Mechanism
+  engine version es-mech-v2.0 (v1.0.0 Zenodo archive shipped es-mech-v1.1).
 keywords:
   - cyclic voltammetry
   - electrochemistry

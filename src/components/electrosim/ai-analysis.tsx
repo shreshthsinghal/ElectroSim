@@ -512,6 +512,32 @@ export function AiAnalysis() {
                       )}
                     </motion.div>
 
+                    {result.ood?.isOutOfDomain && (
+                      <motion.div
+                        initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.3, ease: EASE }}
+                        className="rounded-xl p-4 flex items-start gap-3"
+                        style={{
+                          background: `color-mix(in srgb, ${T.warning} 10%, ${T.surface})`,
+                          border: `1px solid color-mix(in srgb, ${T.warning} 35%, transparent)`,
+                        }}
+                      >
+                        <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" style={{ color: T.warning }} />
+                        <div className="text-[12px] leading-relaxed" style={{ color: T.text, fontFamily: SANS }}>
+                          <div className="font-semibold">
+                            Out-of-domain trace detected (OOD score {result.ood.score.toFixed(2)} &gt; 1.00)
+                          </div>
+                          <div className="mt-0.5" style={{ color: T.textSec }}>
+                            This voltammogram lies outside the 8-mechanism planar-diffusion training domain
+                            (for example, a blank/capacitive sweep, surface-adsorbed Laviron wave, clipped
+                            current, heavy noise, or more than two redox couples). Do not rely on the forced
+                            mechanism label below without independent verification.
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       {/* Detected Peaks */}
                       <motion.div
@@ -727,6 +753,22 @@ export function AiAnalysis() {
                                   </div>
                                 ))}
                               </div>
+                              {result.ood && (
+                                <div
+                                  className="mt-4 pt-3 flex flex-wrap items-center justify-between gap-2 text-[11.5px]"
+                                  style={{ borderTop: `1px solid ${T.border}`, color: T.textSec, fontFamily: SANS }}
+                                >
+                                  <span>
+                                    Domain check:{" "}
+                                    <strong style={{ color: result.ood.isOutOfDomain ? T.warning : T.success }}>
+                                      {result.ood.isOutOfDomain ? "Out-of-domain" : "In-domain"}
+                                    </strong>
+                                  </span>
+                                  <span className="tabular-nums">
+                                    OOD score {result.ood.score.toFixed(2)} (recon {result.ood.reconRatio.toFixed(2)}, maha {result.ood.mahaRatio.toFixed(2)}, threshold 1.00)
+                                  </span>
+                                </div>
+                              )}
                             </div>
                           </motion.div>
                         )}

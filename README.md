@@ -9,7 +9,7 @@ Live: **https://electrosim.vercel.app**. No installation, no sign-in.
 ElectroSim has two linked parts:
 
 1. **A simulator** that computes cyclic voltammograms from Fick's second law, Butler–Volmer electron transfer and first-order chemistry (implicit finite differences on an expanding grid, in dimensionless form).
-2. **A mechanism engine** that reads an uploaded CV and assigns one of eight mechanisms (E, quasi-reversible E, EC, CE, ECE, EE, EC′, ECEC). It uses an ensemble of three small neural networks trained on 48,000 simulated CVs with realistic laboratory imperfections. Each answer comes with the runner-up, classical evidence (ΔEp, Nicholson-corrected peak ratio, peak width), a close-call warning for physically ambiguous pairs, and kinetic parameters only where the classical theory applies.
+2. **A mechanism engine (`es-mech-v2.0`)** that reads an uploaded CV and assigns one of eight mechanisms (E, quasi-reversible E, EC, CE, ECE, EE, EC′, ECEC). It uses a temperature-calibrated ensemble of three neural networks trained on 48,000 simulated CVs with realistic laboratory imperfections, paired with a PCA + class-conditional Mahalanobis out-of-domain (OOD) detector. Each answer comes with calibrated probabilities, the runner-up, classical evidence (ΔEp, Nicholson-corrected peak ratio, peak width), close-call and out-of-domain warnings, and kinetic parameters only where the classical theory applies.
 
 The site also has teaching tools: tutorials, a parameter explorer, a scan-rate overlay, guided foot-of-the-wave analysis, a mechanism quiz and a lecture mode.
 
@@ -17,7 +17,7 @@ The site also has teaching tools: tutorials, a parameter explorer, a scan-rate o
 
 - **Simulator in the browser:** the live Simulation Studio covers **E and EC′**. The research simulator (`ml/sim.py`) covers all eight mechanisms and generated the training data.
 - **Mechanism engine:** one main redox event per CV, planar diffusion, first-order chemistry, no adsorbed species.
-- **Accuracy:** 95.7 % on 3,200 held-out *simulated* CVs. Experimental tests so far cover the E family and EC only (48 published CVs, details in [`ml/README.md`](ml/README.md)); the EC test was not fully blind. CE, ECE, EE, EC′ and ECEC are validated on simulations only.
+- **Accuracy (`es-mech-v2.0`):** **95.2%** (95% CI 94.5–95.8%) on 4,000 strictly disjoint held-out *simulated* CVs (99.2% accuracy on the 81.3% of CVs without a close-call flag; calibrated ECE `0.0054`; OOD detector AUROC `0.983` with `0/48` false flags on real lab CVs). Experimental tests so far cover the E family (`18/18` on ECINN) and EC (`25/30` overall, `6/6` substrate-free, `10/10` clear EC on Sheng et al. 2024 development set — details in [`ml/README.md`](ml/README.md) and [`paper/phase1/PHASE1_SUMMARY.md`](paper/phase1/PHASE1_SUMMARY.md)). CE, ECE, EE, EC′ and ECEC await blind laboratory validation.
 - **Single curves are ambiguous for some pairs** (quasi-E/CE, EC/ECE, EC′/ECEC). Upload several scan rates of the same sample where possible.
 - **No user accounts yet.** Saved Workspace sessions are visible to every visitor; assignments and grading are switched off until instructor sign-in exists.
 
@@ -49,12 +49,13 @@ Everything needed to regenerate the training data, retrain the ensemble and reru
 
 | Step | Script |
 |---|---|
-| Simulator validation | `ml/validate.py`, `ml/accuracy_test.ts` |
-| Training data | `ml/gen.py`, `ml/build.py` |
+| Simulator validation & convergence | `ml/validate.py`, `ml/validate_full.py`, `ml/accuracy_test.ts` |
+| Training / val / test data | `ml/gen.py`, `ml/build.py` |
 | Preprocessing and augmentation | `ml/features.py` (mirrored in `src/lib/mechanism/features.ts`) |
-| Training and held-out test | `ml/train_final.py` |
-| Experimental tests | `ml/eval_real.py` (ECINN data), `ml/eval_sheng.py` (Zenodo 10587576) |
-| Python ↔ website parity | `ml/parity_check.ts` |
+| Training, calibration & OOD (`v2.0`) | `ml/train_v2.py` (legacy `v1.1`: `ml/train_final.py`) |
+| Baselines, ablations & multi-scan | `ml/baselines.py`, `ml/ablations.py`, `ml/eval_multiscan.py` |
+| Experimental dev benchmarks | `ml/real_datasets.py`, `ml/eval_real.py` (ECINN), `ml/eval_sheng.py` (Zenodo 10587576) |
+| Python ↔ website parity | `ml/parity_check.ts`, `ml/quiz_check.ts`, `ml/parse_test.ts` |
 
 Experimental datasets are not redistributed here; the scripts say where to download them.
 
@@ -63,7 +64,7 @@ Experimental datasets are not redistributed here; the scripts say where to downl
 | Path | Contents |
 |---|---|
 | `src/app` | Next.js pages and API routes (`/api/simulate`, `/api/extract`, …) |
-| `src/lib/mechanism` | Mechanism engine: parser, features, ensemble weights (`model-weights.json`, version `es-mech-v1.1`) |
+| `src/lib/mechanism` | Mechanism engine: parser, features, calibrated ensemble + OOD detector (`model-weights.json`, version `es-mech-v2.0`) |
 | `src/components/electrosim` | User interface |
 | `ml/` | Research simulator, training pipeline and evaluation scripts |
 | `prisma/` | Database schema |

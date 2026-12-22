@@ -7,20 +7,21 @@ voltammograms. Everything needed to reproduce it lives here.
 | File | Purpose |
 |---|---|
 | `sim.py` | Implicit finite-difference CV simulator (dimensionless, banded solve per step). Butler–Volmer couples + first-order chemistry; per-species diffusion coefficients. |
-| `validate.py` | Checks the simulator against textbook results. |
-| `gen.py` | Samples mechanism parameters and simulates clean CVs. `python3 gen.py 500 data/train_1.npz 1` (≈90 s per 4,000 curves on 2 cores). |
+| `validate.py` / `validate_full.py` | Checks the simulator against limiting textbook values (`validate.py`) and full intermediate-kinetics curves + spatial/temporal grid convergence (`validate_full.py`). |
+| `gen.py` | Samples mechanism parameters (gap-closed `v2.0` kinetic ranges) and simulates clean CVs across 8 workers. |
 | `features.py` | Preprocessing shared with `src/lib/mechanism/features.ts`, plus training-time lab-artifact augmentation. |
-| `build.py` | Applies fresh artifacts and featurizes. |
-| `train_final.py` | Trains the 3-network ensemble and writes `src/lib/mechanism/model-weights.json`. |
-| `eval_real.py` | Scores the model on published experimental CVs. |
-| `parity_check.ts` / `route_test.ts` / `parse_test.ts` | Check the TypeScript engine against Python, the API route end-to-end, and the file parser. Run with `npx tsx`. |
+| `build.py` | Applies fresh artifacts and featurizes in parallel. |
+| `train_v2.py` | Trains the `es-mech-v2.0` 3-MLP ensemble with strictly disjoint validation early stopping, fits post-hoc temperature scaling ($T = 0.931$) and the PCA(24) + class-conditional Mahalanobis OOD detector, and exports `model-weights-v2.0.json`. |
+| `baselines.py` / `ablations.py` / `eval_multiscan.py` | Benchmark classical rules, Logistic Regression, Random Forest, HistGradientBoosting vs. `v2.0`; 8-condition lab-artifact ablations; 1,200 physical 6-scan-rate series. |
+| `real_datasets.py` / `eval_real.py` / `eval_sheng.py` | Score models on published experimental CVs (ECINN & Sheng et al. dev set). |
+| `parity_check.ts` / `quiz_check.ts` / `parse_test.ts` | Verify exact Python ↔ TypeScript parity (features, probabilities, OOD score), 24 quiz curves, and CV file parsing. Run with `bun` or `npx tsx`. |
 
 ## Classes and simulated parameter ranges (dimensionless)
 
 | Class | Mechanism | Key ranges |
 |---|---|---|
-| Reversible | A + e ⇌ B | Λ 10–10⁴ |
-| Quasi-E | A + e ⇌ B (slow ET, down to irreversible) | Λ 10⁻⁴–1.5 |
+| Reversible | A + e ⇌ B | Λ 15–10⁴ (Matsuda–Ayabe criterion; `v1.1` used 10–10⁴) |
+| Quasi-E | A + e ⇌ B (slow ET, down to irreversible) | Λ 10⁻⁴–8.0 (closes `v1.1`'s 1.5–10 gap) |
 | EC | + B → C | K 0.08–100 |
 | CE | Z ⇌ A, then A + e ⇌ B | K_eq 10⁻³–0.1, λ_CE = K_eq√(k_f+k_b) 0.08–1.5 |
 | EE | A + e ⇌ B, B + e ⇌ C | E₂ − E₁ = −150 to −360 mV (resolved waves only) |
@@ -46,38 +47,32 @@ units/offsets, oxidation-first scans, US/IUPAC sign conventions.
 | EE peaks (E₂ − E₁ = −206 mV) | −29, −231 mV | −28, −234 mV |
 | E½ shift, D_B/D_A = 0.5 | −9.2 mV | −8.9 mV |
 
-## Accuracy
+## Accuracy (`es-mech-v2.0`, see `paper/phase1/PHASE1_SUMMARY.md` for full tables & figures)
 
-**Held-out simulated test set** (3,200 curves, unseen seeds, with artifacts): **95.7 %**.
-Main confusion: EC′ ↔ ECEC (both catalytic plateaus; a single CV rarely
-separates them).
+- **Strictly disjoint simulated test set** (`4,000` curves, unseen simulation seeds, with lab artifacts): **95.20%** (95% CI `94.49–95.82%`, macro-F1 `0.952`; single networks `94.48–95.18%`; beats classical rules `41.1%`, Logistic Regression `87.5%`, Random Forest `90.7%`, and HistGradientBoosting `92.1%`). Main confusion remains catalytic plateau ambiguity `EC′ ↔ ECEC`.
+- **Calibration & selective classification:** Temperature scaling ($T = 0.931$) reduces test ECE from `0.0085` → `0.0054`; unflagged predictions ($p_2 \le 10\%$) achieve **99.23% accuracy at 81.27% coverage**.
+- **Out-of-domain (OOD) detection:** PCA ($k = 24$) reconstruction residual + class-conditional Mahalanobis distance achieves **AUROC `0.983`** across 5 out-of-scope curve families (`1.20%` ID test FPR, **`0/48` false flags** on ECINN + Sheng lab CVs).
 
-### Real data 1 — E family (Chen & Compton, `nmerovingian/ECINN`, GPL-3.0; `eval_real.py`)
+### Real data 1 — E family (Chen & Compton, `nmerovingian/ECINN`, GPL-3.0)
 
-| System | Expected | Correct |
-|---|---|---|
-| Ru(NH₃)₆³⁺ / glassy carbon, 25–200 mV/s (2 series) | Reversible | 8 / 8 |
-| Fe³⁺/Fe²⁺ / glassy carbon, 1 M H₂SO₄, 10–200 mV/s | Quasi-E (ΔEp 466–710 mV) | 5 / 5 |
-| Fe³⁺/Fe²⁺ / Pt, 1 M H₂SO₄, 10–200 mV/s | Quasi-E (ΔEp 78–115 mV) | 2 / 5 (rest → CE, flagged as a close call) |
-| **Total** | | **15 / 18** |
+| System | Expected | `v1.1` | `v2.0` |
+|---|---|---:|---:|
+| Ru(NH₃)₆³⁺ / glassy carbon, 25–200 mV/s (2 series) | Reversible | 8 / 8 | **8 / 8** |
+| Fe³⁺/Fe²⁺ / glassy carbon, 1 M H₂SO₄, 10–200 mV/s | Quasi-E (ΔEp 466–710 mV) | 5 / 5 | **5 / 5** |
+| Fe³⁺/Fe²⁺ / Pt, 1 M H₂SO₄, 10–200 mV/s | Quasi-E (ΔEp 78–115 mV) | 2 / 5 | **5 / 5** |
+| **Total** | | 15 / 18 | **18 / 18** (95% CI 82.4–100.0%, `0/18` OOD) |
 
-### Real data 2 — EC (Sheng et al., *Nat. Commun.* 15, 2781 (2024), Zenodo 10587576; `eval_sheng.py`)
+### Real data 2 — EC development set (Sheng et al., *Nat. Commun.* 15, 2781 (2024), Zenodo 10587576)
 
-Co(II/I)TPP in DMF with 0–20 mM n-BuBr, 6 scan rates per concentration (30 CVs).
-Labels come from the paper: its own multi-scan deep-learning model gives
-0, 0, 27, 65, 88 % EC propensity for 0, 5, 10, 15, 20 mM; per-curve
-i_pa/i_pc values are from its Fig. 2c.
+Co(II/I)TPP in DMF with 0–20 mM n-BuBr, 6 scan rates per concentration (30 CVs). Reported as a **development set** (influenced `v1.1` augmentation design; never claimed as a blind test).
 
-| Group | Correct |
+| Group | `v2.0` result |
 |---|---|
-| Per set (6 scan rates averaged), vs paper labels | **4 / 5** (miss: 10 mM, paper 27 % EC — borderline) |
-| No substrate (pure E) | 6 / 6 Reversible |
-| Clear EC (paper i_pa/i_pc ≤ 0.70) | 11 / 11 EC |
-| Transition zone (i_pa/i_pc 0.70–0.92) | mixed — EC-family (EC/ECE) or Reversible |
-
-Note: the window-edge onset and stronger charging augmentations, and the
-≥150 mV rule for EE, were added after first looking at this dataset, so
-these numbers are not a fully blind test.
+| Per-curve accuracy vs. concentration-set labels | **25 / 30** (83.3%, 95% CI 66.4–92.7%, up from `22/30` on `v1.1`) |
+| Per-set (6 scan rates averaged) | **4 / 5** (monotonic EC prob: `0.0 / 0.6 / 79.2 / 97.3 / 100.0%`; miss is borderline 10 mM) |
+| No substrate (`0 mM`, pure E) | **6 / 6** Reversible |
+| Clear EC (Nicholson $i_{pa}/i_{pc} \le 0.70$) | **10 / 10** EC |
+| Out-of-domain false positives | **0 / 30** (max score `0.228`) |
 
 Known limits: one CV at one scan rate cannot always separate quasi-reversible
 E from CE, weak EC from ECE, or EC′ from ECEC; the API says so when the top
